@@ -34,13 +34,28 @@ Research behind it: [docs/research/private-launches-2026-12.md](../research/priv
 - **Source:** we take it from Sourcify, not from a GitHub repo. A script records the hash of every file, so "unchanged" can be checked.
 
 ### 2.2 What "as it is" still leaves to us
-- **The address suffix.** `TOKEN_ADDRESS_SUFFIX = 0xcccc` is a constant (V). Kept, every Bootr coin ends in `cccc` like a Clanker coin. Changing it to, say, `0xb007` changes one constant and nothing else. Owner decision D1.
-- **The protocol fee.** The factory's protocol share (`protocolTaxShare`, `minimum/maximumProtocolFeeRate`, `protocolFeeRecipient` in `TaxFeeMath`) is set by the owner (V). On our copy the owner is Bootr, so the whole protocol share is Bootr's. On agent coins Clanker takes this share today. Rates: owner decision D2.
+- **The address suffix.** `TOKEN_ADDRESS_SUFFIX = 0xcccc` is a constant (V). Decided (D1): our copy uses `0xbbbb`. This is the only change to the copied code. The web mines the salt the same way, and the work is the same, since both suffixes are 16 bits.
+- **The protocol fee.** The factory's protocol share (`protocolTaxShare`, `minimum/maximumProtocolFeeRate`, `protocolFeeRecipient` in `TaxFeeMath`) is set by the owner (V). On our copy the owner is Bootr, so the whole protocol share is Bootr's. On agent coins Clanker takes this share today. Decided (D2): we use Clanker's live settings, which are listed below.
+
+  Clanker's `taxPolicy()` on Base, 2026-12-02 (V):
+
+  | Setting | Value |
+  | --- | --- |
+  | Buy and sell tax | 1% to 10% each |
+  | Protocol share | 10% of the tax, never below 0.5% or above 1% of the trade |
+  | Anti-snipe | starts at 99% total fee and lasts 20 s |
+  | Minimum holding for dividends | 10,000 coins |
+
+  For example, a coin with 5% tax pays 0.5% of every trade to the protocol, and the other 4.5% goes to the coin's slots.
 - **Ownership.** The factory is `onlyOwner` for the band template, tax policy and bounds, launch supply, tick spacing, launch fee, quote registry and price updater (V). The owner is a Bootr multisig, not the deployer key. `renounceOwnership` is blocked while launches are on or a price updater is set (V).
 - **The start price of each pair.** Each quote token has a start tick that the owner or `priceUpdater` sets (V). Clanker updates them: AAPLc is at revision 10 (V, `quoteRevision`).
-  - With 438 stocks, a job has to keep these start ticks near market, or a new coin opens at a stale market cap.
-  - The job needs a price source per stock, plus a key that holds only the `priceUpdater` role.
-  - This is the one piece of ongoing work the stock pairs bring.
+  - Over 32 days Clanker moved the start ticks of AAPLc 10 times, XYZc 13, XOMc 11, cbBTC 18, and USDC once (V, `quoteRevision`). That is about every two to three days, when a price moves about one tick-spacing step.
+  - Without updates, a new coin opens at a stale market cap. A stock that rose 10% gives a new coin a starting market cap 10% off.
+  - Recommended (D5): **mirror Clanker's start ticks.**
+    - A daily supervisor job reads `quoteConfig` for all 457 pairs from Clanker's factory (one multicall) and compares them with ours.
+    - It sends the differences through `batchSetQuoteStartTicks`, 64 per transaction, with a key that holds only the `priceUpdater` role.
+    - We need no price feed, and the job is small.
+    - If Clanker stops updating a pair, the job sees the revision stall and stops new launches on that pair (`unregisterQuote`), so no coin opens at an old price. A price feed is built only if that happens.
 
 ### 2.3 Pairs
 - The list is [docs/research/data/v5-base-quote-tokens.json](../research/data/v5-base-quote-tokens.json): 457 tokens. All are registered on Clanker's factory, and their symbol and decimals match on chain (V, 2026-12-01).
@@ -132,17 +147,17 @@ What it costs and protects:
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | Address suffix: keep `0xcccc` or change the one constant | Change to a Bootr suffix (e.g. `0xb007`), so our coins are not read as Clanker's |
-| D2 | Protocol share and launch fee on our factory | Same as Clanker's today, read from their factory before deploy |
+| D1 | Address suffix | **Decided 2026-12-02: `0xbbbb`** |
+| D2 | Protocol share and launch fee on our factory | **Decided 2026-12-02: Clanker's live settings, the share goes to Bootr** (section 2.2) |
 | D3 | Move agent coins to our factory too | Later, after agentless launches run for a few weeks |
 | D4 | Wrappers for the stock tokens themselves | No |
-| D5 | Source of stock prices for the start-tick job | Open: needs a price feed per stock |
+| D5 | How pair start prices stay current | Mirror Clanker's start ticks daily, and pause a pair whose updates stall (section 2.2) |
 | D6 | Private buy/sell through the router on by default on the coin page | Yes, with the plain swap one click away |
 
 ## 8. Order of work
 
-1. **Factory copy.** Source hashes, deploy script, a fork test that launches against ETH, USDC and one stock token, and a check that the bytecode matches Clanker's apart from D1.
-2. **Pairs.** Register the 457 pairs. Build the start-tick job (D5) before stock pairs open.
+1. **Factory copy.** Source hashes, deploy script, a fork test that launches against ETH, USDC and one stock token, and a check that the bytecode matches Clanker's apart from the `0xbbbb` suffix.
+2. **Pairs.** Register the 457 pairs, then build the job that mirrors their start ticks (D5) before launches open.
 3. **Launcher.** The agentless launcher with the wrapper call, plus the vault's dividend exclusion.
 4. **Indexer.** The new factory, the new launcher, and the wrappers' wrap/unwrap events. That is a new `DATABASE_SCHEMA` through the live switch.
 5. **Web.** The launch form for agentless coins (plain and stock pairs), and the wallet page.
