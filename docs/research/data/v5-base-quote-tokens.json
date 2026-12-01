@@ -1,0 +1,3207 @@
+{
+ "chainId": 8453,
+ "factory": "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+ "source": "clanker-devco/DOCS references/supported-quote-tokens.md (updated 2026-11-28)",
+ "verifiedOnChain": "2026-12-01: quoteConfig(address) registered=true and symbol/decimals match for all entries",
+ "tokens": [
+  {
+   "kind": "crypto",
+   "symbol": "ETH",
+   "name": "Ether (ETH)",
+   "address": "0x0000000000000000000000000000000000000000",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "USDC",
+   "name": "USD Coin (USDC)",
+   "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+   "decimals": 6
+  },
+  {
+   "kind": "crypto",
+   "symbol": "cbBTC",
+   "name": "Coinbase Wrapped BTC (cbBTC)",
+   "address": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+   "decimals": 8
+  },
+  {
+   "kind": "crypto",
+   "symbol": "cbDOGE",
+   "name": "Coinbase Wrapped DOGE (cbDOGE)",
+   "address": "0xcbD06E5A2B0C65597161de254AA074E489dEb510",
+   "decimals": 8
+  },
+  {
+   "kind": "crypto",
+   "symbol": "cbXRP",
+   "name": "Coinbase Wrapped XRP (cbXRP)",
+   "address": "0xcb585250f852C6c6bf90434AB21A00f02833a4af",
+   "decimals": 6
+  },
+  {
+   "kind": "crypto",
+   "symbol": "cbLTC",
+   "name": "Coinbase Wrapped LTC (cbLTC)",
+   "address": "0xcb17C9Db87B595717C857a08468793f5bAb6445F",
+   "decimals": 8
+  },
+  {
+   "kind": "crypto",
+   "symbol": "cbADA",
+   "name": "Coinbase Wrapped ADA (cbADA)",
+   "address": "0xcbADA732173e39521CDBE8bf59a6Dc85A9fc7b8c",
+   "decimals": 6
+  },
+  {
+   "kind": "crypto",
+   "symbol": "cbMEGA",
+   "name": "Coinbase Wrapped MEGA (cbMEGA)",
+   "address": "0xcb111E6A2a3bde90856D299d61341ac302167D23",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "cbZEC",
+   "name": "Coinbase Wrapped ZEC (cbZEC)",
+   "address": "0xB2000000000000000000008501b13360000cb2EC",
+   "decimals": 8
+  },
+  {
+   "kind": "crypto",
+   "symbol": "cbHYPE",
+   "name": "Coinbase Wrapped Hyperliquid (cbHYPE)",
+   "address": "0xB200000000000000000000451d033a5000cb479e",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "Basecat",
+   "name": "Basecat (Basecat)",
+   "address": "0xB2000000000000000000004c27f6523082f41D01",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "BLUECHIP",
+   "name": "BLUE CHIP (BLUECHIP)",
+   "address": "0xB200000000000000000000cFbdF64a8706a94a01",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "worth",
+   "name": "one life, its worth an attempt (worth)",
+   "address": "0xB200000000000000000000585fd80C20af698f01",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "BNKR",
+   "name": "BankrCoin (BNKR)",
+   "address": "0x22aF33FE49fD1Fa80c7149773dDe5890D3c76F3b",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "CLANKER",
+   "name": "tokenbot (CLANKER)",
+   "address": "0x1bc0c42215582d5A085795f4baDbaC3ff36d1Bcb",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "VVV",
+   "name": "Venice Token (VVV)",
+   "address": "0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "DIEM",
+   "name": "Diem (DIEM)",
+   "address": "0xF4d97F2da56e8c3098f3a8D538DB630A2606a024",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "AERO",
+   "name": "Aerodrome (AERO)",
+   "address": "0x940181a94A35A4569E4529A3CDfB74e38FD98631",
+   "decimals": 18
+  },
+  {
+   "kind": "crypto",
+   "symbol": "MORPHO",
+   "name": "Morpho Token (MORPHO)",
+   "address": "0xBAa5CC21fd487B8Fcc2F632f3F4E8D37262a0842",
+   "decimals": 18
+  },
+  {
+   "kind": "stock",
+   "symbol": "AALc",
+   "name": "American Airlines Group Inc.",
+   "address": "0xB2000000000000000000004FeB8D277Dd14b08Bb",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AAOIc",
+   "name": "Applied Optoelectronics Inc",
+   "address": "0xb200000000000000000000cf36D05963A3E2205c",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AAPc",
+   "name": "Advance Auto Parts, Inc.",
+   "address": "0xB200000000000000000000B576d2d93De1e93c8e",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AAPLc",
+   "name": "Apple Inc.",
+   "address": "0xb200000000000000000000C2e324d24d7eEcd1fb",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ABNBc",
+   "name": "Airbnb, Inc.",
+   "address": "0xb200000000000000000000045beafafBE0Dc7664",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ABSIc",
+   "name": "Absci Corporation",
+   "address": "0xb20000000000000000000010718397ACA876A20a",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ABTc",
+   "name": "Abbott Laboratories",
+   "address": "0xb200000000000000000000D6351D2Eb7ED29bf0b",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ACHRc",
+   "name": "Archer Aviation Inc.",
+   "address": "0xb2000000000000000000008a494D531D88cF55d6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ACIc",
+   "name": "Albertsons Companies, Inc.",
+   "address": "0xB200000000000000000000964eeD57D188766e55",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ACMRc",
+   "name": "ACM Research, Inc.",
+   "address": "0xB200000000000000000000Bd0EA991Ec5B5A8A03",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ADBEc",
+   "name": "Adobe Inc.",
+   "address": "0xB20000000000000000000034533Ed3961f222Cd4",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ADIc",
+   "name": "Analog Devices, Inc.",
+   "address": "0xB200000000000000000000c33e458d1f892A7917",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ADSKc",
+   "name": "Autodesk, Inc.",
+   "address": "0xb200000000000000000000aA6470078CC929CF50",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AEHRc",
+   "name": "Aehr Test Systems",
+   "address": "0xb2000000000000000000001775Bd17f2289DE527",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AEOc",
+   "name": "American Eagle Outfitters, Inc.",
+   "address": "0xB2000000000000000000006064f8EC027f042294",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AFRMc",
+   "name": "Affirm Holdings, Inc.",
+   "address": "0xb200000000000000000000896d4cF2f1866d9bCe",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AIc",
+   "name": "C3.ai, Inc.",
+   "address": "0xb20000000000000000000072B5C2B2D18Ee8A2a5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ALABc",
+   "name": "Astera Labs, Inc.",
+   "address": "0xb200000000000000000000476C5a355AbE1a2794",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ALLc",
+   "name": "The Allstate Corporation",
+   "address": "0xb2000000000000000000009B05748Ece723cc6A6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ALNTc",
+   "name": "Allient Inc.",
+   "address": "0xB20000000000000000000011EEA811eAEdb29156",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AMATc",
+   "name": "Applied Materials, Inc.",
+   "address": "0xb2000000000000000000009C1A6794874DdAb197",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AMCc",
+   "name": "AMC Entertainment Holdings, Inc.",
+   "address": "0xB200000000000000000000CD7e6b8042cb7c2BB5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AMDc",
+   "name": "Advanced Micro Devices, Inc.",
+   "address": "0xB2000000000000000000000d8Ce462E99ee7A47B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AMGNc",
+   "name": "Amgen Inc.",
+   "address": "0xB20000000000000000000049d38a179C97E33381",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AMKRc",
+   "name": "Amkor Technology, Inc.",
+   "address": "0xb2000000000000000000002C8b0e3d7Ff26f81a0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AMPXc",
+   "name": "Amprius Technologies, Inc.",
+   "address": "0xB2000000000000000000007c7088757Cb3703648",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AMZNc",
+   "name": "Amazon.com Inc.",
+   "address": "0xb200000000000000000000d9192b6B456483C2E8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ANETc",
+   "name": "Arista Networks, Inc.",
+   "address": "0xB200000000000000000000E71D4E45D1421251cb",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ANFc",
+   "name": "Abercrombie & Fitch Co.",
+   "address": "0xb20000000000000000000019641B253b3e2c8A24",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ANNXc",
+   "name": "Annexon, Inc.",
+   "address": "0xB200000000000000000000473F033036350312Da",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ANTc",
+   "name": "Anthropic, PBC",
+   "address": "0xb20000000000000000000016e38FD364d271Ba28",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "APLDc",
+   "name": "Applied Digital Corporation",
+   "address": "0xb2000000000000000000007Cbdf8fa3861E51721",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "APPc",
+   "name": "AppLovin Corporation",
+   "address": "0xb20000000000000000000006f910a0e7BBD3c168",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ARMc",
+   "name": "Arm Holdings plc",
+   "address": "0xB20000000000000000000026215D755356E5043f",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ASSTc",
+   "name": "Strive, Inc.",
+   "address": "0xb2000000000000000000002Cd78D7C981e97c330",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ASTSc",
+   "name": "AST SpaceMobile, Inc.",
+   "address": "0xB200000000000000000000B1a29cF17A1819288a",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AURc",
+   "name": "Aurora Innovation, Inc.",
+   "address": "0xb200000000000000000000cF62D7125cC77D2F96",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AVAVc",
+   "name": "AeroVironment, Inc.",
+   "address": "0xb200000000000000000000D0d00a5e1f2D2eb61A",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AVGOc",
+   "name": "Broadcom Inc.",
+   "address": "0xB200000000000000000000Fc737aeA6196aB5a4c",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AXONc",
+   "name": "Axon Enterprise, Inc.",
+   "address": "0xb2000000000000000000004cc3E96cEb78541d33",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AXPc",
+   "name": "American Express Company",
+   "address": "0xb2000000000000000000009CFe164A21cB5a11C5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "AXTIc",
+   "name": "AXT Inc",
+   "address": "0xb200000000000000000000A640Ec8C1de0EFb484",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BAc",
+   "name": "The Boeing Company",
+   "address": "0xB200000000000000000000Fd10D35a781efB5C2F",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BACc",
+   "name": "Bank of America Corporation",
+   "address": "0xB200000000000000000000E3e784CDF88Df2959d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BALLc",
+   "name": "Ball Corporation",
+   "address": "0xb200000000000000000000747BFfA52Fe2C2510B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BBAIc",
+   "name": "BigBear.ai Holdings, Inc.",
+   "address": "0xb200000000000000000000898eD394469DB1845C",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BEAMc",
+   "name": "Beam Therapeutics Inc.",
+   "address": "0xB200000000000000000000dA21e7163dC02c0616",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BEc",
+   "name": "Bloom Energy Corporation",
+   "address": "0xb20000000000000000000016f9dfe862feBA122b",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BIDUc",
+   "name": "Baidu, Inc.",
+   "address": "0xb200000000000000000000d2b7D9aeE52F6C6BEf",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BIIBc",
+   "name": "Biogen Inc.",
+   "address": "0xB20000000000000000000077bbd6469ecFE8c0b4",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BILIc",
+   "name": "Bilibili Inc.",
+   "address": "0xb200000000000000000000ca7C6D1438e7245eb6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BILLc",
+   "name": "BILL Holdings, Inc.",
+   "address": "0xb2000000000000000000005d391f5778C856A625",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BIRDc",
+   "name": "Smartbird, Inc.",
+   "address": "0xB200000000000000000000535fE96f18204BFD96",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BJc",
+   "name": "BJ's Wholesale Club Holdings, Inc.",
+   "address": "0xB200000000000000000000082f7FEA8F2eE8f438",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BKSYc",
+   "name": "BlackSky Technology Inc.",
+   "address": "0xB200000000000000000000bC4d895DF1eEeD1d06",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BLNKc",
+   "name": "Blink Charging Co.",
+   "address": "0xB2000000000000000000004EC7c19212979672F9",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BMNRc",
+   "name": "BitMine Immersion Technologies, Inc.",
+   "address": "0xB200000000000000000000eA2df44A307CaB279C",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BNCc",
+   "name": "BNB Standard Corporation",
+   "address": "0xb2000000000000000000008c1bAD82Fa061F818a",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BOOTc",
+   "name": "Boot Barn Holdings, Inc.",
+   "address": "0xB2000000000000000000003E5e2892158e25DD7b",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BOXc",
+   "name": "Box, Inc.",
+   "address": "0xb200000000000000000000Fe850D3B1339314e46",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BRK.Bc",
+   "name": "Berkshire Hathaway Inc. Class B",
+   "address": "0xb20000000000000000000024170488e788CBbCb4",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BROSc",
+   "name": "Dutch Bros Inc.",
+   "address": "0xB2000000000000000000001ECFAcCd9047D3B544",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BUDc",
+   "name": "Anheuser-Busch InBev SA/NV",
+   "address": "0xB200000000000000000000c36ce081Dd09e86cA2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BWc",
+   "name": "Babcock & Wilcox Enterprises, Inc.",
+   "address": "0xb200000000000000000000F9274fE22C626373F2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BXc",
+   "name": "Blackstone Inc.",
+   "address": "0xB200000000000000000000645c1Ec509E4261682",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BYNDc",
+   "name": "Beyond Meat, Inc.",
+   "address": "0xB200000000000000000000801830b13b8E493423",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "BZFDc",
+   "name": "BuzzFeed, Inc.",
+   "address": "0xB20000000000000000000084B031036E4dc7515B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CADLc",
+   "name": "Candel Therapeutics, Inc.",
+   "address": "0xb200000000000000000000593460934fEC1b43Dc",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CAKEc",
+   "name": "Cheesecake Factory Inc",
+   "address": "0xb200000000000000000000f215E4C890CFb7176B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CANc",
+   "name": "Canaan Inc.",
+   "address": "0xB200000000000000000000f32d61BA597EDdFbfd",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CATc",
+   "name": "Caterpillar Inc.",
+   "address": "0xB2000000000000000000005de7f2E0AcA219c070",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CAVAc",
+   "name": "CAVA Group, Inc.",
+   "address": "0xb2000000000000000000001b6e407239EB31EDCf",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CBRSc",
+   "name": "Cerebras Systems Inc.",
+   "address": "0xb200000000000000000000720133EeDF525f93E2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CCc",
+   "name": "The Chemours Company",
+   "address": "0xB200000000000000000000E359b2ca361E1905C9",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CEGc",
+   "name": "Constellation Energy Corporation",
+   "address": "0xb200000000000000000000Da9874B62B55e791b5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CELCc",
+   "name": "Celcuity Inc.",
+   "address": "0xb2000000000000000000008f7ee7D4321CEcF830",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CELHc",
+   "name": "Celsius Holdings, Inc.",
+   "address": "0xB2000000000000000000004161B4168d03841511",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CGNXc",
+   "name": "Cognex Corporation",
+   "address": "0xB2000000000000000000002451aF655AE942308D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CHPTc",
+   "name": "ChargePoint Holdings, Inc.",
+   "address": "0xB2000000000000000000001cA01a48688eC7D3CC",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CHWYc",
+   "name": "Chewy, Inc.",
+   "address": "0xb200000000000000000000A5E12a1842DfcDb118",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CIENc",
+   "name": "Ciena Corporation",
+   "address": "0xB2000000000000000000008258e8647CEa5F4A19",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CIFRc",
+   "name": "Cipher Digital Inc.",
+   "address": "0xB200000000000000000000690275843B6e246286",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CLFc",
+   "name": "Cleveland-Cliffs Inc.",
+   "address": "0xb200000000000000000000bf75A42183508f2614",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CLOVc",
+   "name": "Clover Health Investments, Corp.",
+   "address": "0xb20000000000000000000055e63C4c1cDC6b7A36",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CLSKc",
+   "name": "CleanSpark, Inc.",
+   "address": "0xB200000000000000000000fa63cFFF5c794dbB95",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CMCSAc",
+   "name": "Comcast Corporation",
+   "address": "0xb2000000000000000000003bd46dbdE905508B16",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CMGc",
+   "name": "Chipotle Mexican Grill, Inc.",
+   "address": "0xB200000000000000000000E4A60215E10D6D8c2b",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "COHRc",
+   "name": "Coherent Corp.",
+   "address": "0xB200000000000000000000A8C925F62e6D194715",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "COHUc",
+   "name": "Cohu, Inc.",
+   "address": "0xb20000000000000000000007b4Fcc48E2d70dCc6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "COINc",
+   "name": "Coinbase Global Inc.",
+   "address": "0xb200000000000000000000c85a31389D71F3ecfb",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "COMPc",
+   "name": "Compass, Inc.",
+   "address": "0xB200000000000000000000A1d16a625A68F38811",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "COPc",
+   "name": "ConocoPhillips",
+   "address": "0xB200000000000000000000eC622942B76a2d3b21",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CORZc",
+   "name": "Core Scientific, Inc.",
+   "address": "0xB2000000000000000000001aaa9010Cd65f82c5E",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CPNGc",
+   "name": "Coupang, Inc.",
+   "address": "0xB20000000000000000000038e9982fE875b7E066",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CRCLc",
+   "name": "Circle Internet Group Inc.",
+   "address": "0xB20000000000000000000019f6E7C675b73C2e4D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CRMc",
+   "name": "Salesforce, Inc.",
+   "address": "0xB2000000000000000000006432a3a7991e718DBB",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CRMDc",
+   "name": "CorMedix Inc.",
+   "address": "0xb200000000000000000000386f243773D48a4Be7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CROXc",
+   "name": "Crocs, Inc.",
+   "address": "0xb200000000000000000000431a5C1E48E3b1d130",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CRVSc",
+   "name": "Corvus Pharmaceuticals, Inc.",
+   "address": "0xB200000000000000000000Cf9b4854BEb312e351",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CRWDc",
+   "name": "CrowdStrike Holdings, Inc.",
+   "address": "0xb200000000000000000000A0dE75786C9f8fC58c",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CRWVc",
+   "name": "CoreWeave, Inc.",
+   "address": "0xB200000000000000000000F111184A74720787E6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CSCOc",
+   "name": "Cisco Systems, Inc.",
+   "address": "0xb20000000000000000000015776Ea82655C4F034",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CVNAc",
+   "name": "Carvana Co.",
+   "address": "0xb200000000000000000000Ffb10718f880A48274",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "CVXc",
+   "name": "Chevron Corporation",
+   "address": "0xB2000000000000000000003bf350E420c13e431a",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DASHc",
+   "name": "DoorDash, Inc.",
+   "address": "0xb200000000000000000000bf391678bf2e38CedB",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DAVEc",
+   "name": "Dave Inc.",
+   "address": "0xb2000000000000000000009BBA9A926f19cfF8e7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DDOGc",
+   "name": "Datadog, Inc.",
+   "address": "0xb2000000000000000000002C99976e240eD773E6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DECKc",
+   "name": "Deckers Outdoor Corporation",
+   "address": "0xb200000000000000000000B85ffF48d4a26C3145",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DELLc",
+   "name": "Dell Technologies Inc.",
+   "address": "0xb20000000000000000000050fE6d1Ef35B02E8fD",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DHRc",
+   "name": "Danaher Corporation",
+   "address": "0xB2000000000000000000001bcF0441201d513Fa5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DISc",
+   "name": "The Walt Disney Company",
+   "address": "0xb2000000000000000000000bD75bF439A38bF7DF",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DJTc",
+   "name": "Trump Media & Technology Group Corp.",
+   "address": "0xb200000000000000000000428E3a3eebBb20692B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DKNGc",
+   "name": "DraftKings Inc.",
+   "address": "0xb2000000000000000000009b870441031D4d8A41",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DKSc",
+   "name": "DICK'S Sporting Goods, Inc.",
+   "address": "0xB2000000000000000000008463bf2557B483AbF9",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DNAc",
+   "name": "Ginkgo Bioworks Holdings, Inc.",
+   "address": "0xB200000000000000000000CC17EEa8c9495E1499",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DNUTc",
+   "name": "Krispy Kreme, Inc.",
+   "address": "0xB2000000000000000000005c41b0018612629072",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DOCNc",
+   "name": "DigitalOcean Holdings, Inc.",
+   "address": "0xB20000000000000000000005bEFA57b9B871E737",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DRIc",
+   "name": "Darden Restaurants, Inc.",
+   "address": "0xB2000000000000000000008451dB06977dEF7b3A",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "DUOLc",
+   "name": "Duolingo, Inc.",
+   "address": "0xb200000000000000000000A613D12dEAfBBb1Db7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "EATc",
+   "name": "Brinker International, Inc.",
+   "address": "0xB200000000000000000000808E9CCA9ED8e4Da61",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "EBAYc",
+   "name": "eBay Inc.",
+   "address": "0xB2000000000000000000007578836b0Ff7780EB4",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ELFc",
+   "name": "e.l.f. Beauty, Inc.",
+   "address": "0xb2000000000000000000006b7f6966EE0453E251",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "EMRc",
+   "name": "Emerson Electric Co.",
+   "address": "0xB200000000000000000000FCD9C2A4Ee4A2B5481",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ENPHc",
+   "name": "Enphase Energy, Inc.",
+   "address": "0xB2000000000000000000007a90b2D9Ed101035A8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ENVXc",
+   "name": "Enovix Corporation",
+   "address": "0xB200000000000000000000BBc68170Eb0b049E42",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ESc",
+   "name": "Eversource Energy",
+   "address": "0xb200000000000000000000E90b1aC2DA02106417",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ETSYc",
+   "name": "Etsy, Inc.",
+   "address": "0xB200000000000000000000Ba75b2046AAD1C0a13",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "EVERc",
+   "name": "EverQuote, Inc.",
+   "address": "0xb200000000000000000000ad4Ca95Ce451578243",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "EXELc",
+   "name": "Exelixis, Inc.",
+   "address": "0xB200000000000000000000a396b64e3df80d5f0f",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "Fc",
+   "name": "Ford Motor Company",
+   "address": "0xB200000000000000000000CE4f8fC7ba5cA0359b",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FIGc",
+   "name": "Figma, Inc.",
+   "address": "0xb2000000000000000000003Fa80315bFd87eFed8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FIGRc",
+   "name": "Figure Technology Solutions, Inc.",
+   "address": "0xb2000000000000000000005A41bef59807119850",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FIGSc",
+   "name": "FIGS, Inc.",
+   "address": "0xB2000000000000000000003EbE6a3A1Df07DB619",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FIZZc",
+   "name": "National Beverage Corp.",
+   "address": "0xB200000000000000000000ee6fD7De967ea1A0DC",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FLNCc",
+   "name": "Fluence Energy, Inc.",
+   "address": "0xB200000000000000000000695b10DD3E1B0EA070",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FLYc",
+   "name": "Firefly Aerospace Inc.",
+   "address": "0xB2000000000000000000004fc7a0C25178A0D633",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FMCc",
+   "name": "FMC Corporation",
+   "address": "0xB2000000000000000000002756093a39E13E08c6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FOURc",
+   "name": "Shift4 Payments, Inc.",
+   "address": "0xB2000000000000000000008C02BE39ba2CbdA822",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FPSc",
+   "name": "Forgent Power Solutions, Inc.",
+   "address": "0xb20000000000000000000095528Fb26aC48Bda96",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FSLRc",
+   "name": "First Solar, Inc.",
+   "address": "0xb200000000000000000000b096f2f6021Ac39617",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FUBOc",
+   "name": "FuboTV Inc.",
+   "address": "0xB200000000000000000000FfADA41C4ed20B8D0F",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FUNc",
+   "name": "Six Flags Entertainment Corporation",
+   "address": "0xb2000000000000000000000199aE48796c61909e",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "FWDIc",
+   "name": "Forward Industries, Inc.",
+   "address": "0xB2000000000000000000001e838D4bEb66cf8FB7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GAMEc",
+   "name": "GameSquare Holdings, Inc.",
+   "address": "0xb2000000000000000000005550e8506124236271",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GAPc",
+   "name": "The Gap, Inc.",
+   "address": "0xb200000000000000000000bBA79A25EdfD4B66c0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GEc",
+   "name": "General Electric Company",
+   "address": "0xb200000000000000000000F5049c6a6F3a47348d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GEMIc",
+   "name": "Gemini Space Station, Inc.",
+   "address": "0xB2000000000000000000009C52748e1D1Cbd5fd6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GERNc",
+   "name": "Geron Corporation",
+   "address": "0xB2000000000000000000008310362a22b2F33304",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GILDc",
+   "name": "Gilead Sciences, Inc.",
+   "address": "0xb200000000000000000000AcccFe56da68b19a0D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GLWc",
+   "name": "Corning Incorporated",
+   "address": "0xB2000000000000000000008C06c1B3E7590ac982",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GLXYc",
+   "name": "Galaxy Digital Inc.",
+   "address": "0xB2000000000000000000006de7888c3FffD803ac",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GMEc",
+   "name": "GameStop Corp.",
+   "address": "0xb2000000000000000000007790ed6E48e06eD935",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GOOGLc",
+   "name": "Alphabet Inc.",
+   "address": "0xb2000000000000000000002D0BA3164cc74f58B7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GPROc",
+   "name": "GoPro, Inc.",
+   "address": "0xB200000000000000000000F0e13d9C1cdfd211C8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GRPNc",
+   "name": "Groupon, Inc.",
+   "address": "0xB2000000000000000000004637e5A787885C720D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GSATc",
+   "name": "Globalstar, Inc.",
+   "address": "0xb2000000000000000000007E032680bAd472032f",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GSc",
+   "name": "The Goldman Sachs Group, Inc.",
+   "address": "0xB200000000000000000000a82a0C88DD258eD141",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GTc",
+   "name": "The Goodyear Tire & Rubber Company",
+   "address": "0xb200000000000000000000264d3A9dea68aA6631",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "GTLBc",
+   "name": "GitLab Inc.",
+   "address": "0xb200000000000000000000df14B76C292A32982d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HDc",
+   "name": "The Home Depot, Inc.",
+   "address": "0xB200000000000000000000b11c7e7295fE11fBa7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HEc",
+   "name": "Hawaiian Electric Industries, Inc.",
+   "address": "0xb200000000000000000000D2a1ee1F57Be718E71",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HIMSc",
+   "name": "Hims & Hers Health, Inc.",
+   "address": "0xB20000000000000000000043a599976181Bcf336",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HOGc",
+   "name": "Harley-Davidson, Inc.",
+   "address": "0xB2000000000000000000001FaA7Fa5eF4184eDE5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HONc",
+   "name": "Honeywell International Inc.",
+   "address": "0xB200000000000000000000aB665a0775E19F0Dc5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HOODc",
+   "name": "Robinhood Markets, Inc.",
+   "address": "0xb2000000000000000000006F944897540579D3f2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HPEc",
+   "name": "Hewlett Packard Enterprise Company",
+   "address": "0xB200000000000000000000d8aEccF70906AB125d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HPQc",
+   "name": "HP Inc.",
+   "address": "0xB2000000000000000000009a3602cF5d020afA98",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HRBc",
+   "name": "H&R Block, Inc.",
+   "address": "0xB2000000000000000000003C5564b8161680C86D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HSAIc",
+   "name": "Hesai Group",
+   "address": "0xb200000000000000000000f3049F4aa834b23b64",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HSYc",
+   "name": "The Hershey Company",
+   "address": "0xb200000000000000000000F327a373aa86Ac86A8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HTZc",
+   "name": "Hertz Global Holdings, Inc.",
+   "address": "0xb2000000000000000000002601C5C94F435da168",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HUBSc",
+   "name": "HubSpot, Inc.",
+   "address": "0xB2000000000000000000002505CADf02C8a515ED",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HUTc",
+   "name": "Hut 8 Corp.",
+   "address": "0xb2000000000000000000006Ee1C139a723872e09",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "HYMCc",
+   "name": "Hycroft Mining Holding Corporation",
+   "address": "0xb200000000000000000000fbC17101E786511A5E",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "IBMc",
+   "name": "International Business Machines Corporation",
+   "address": "0xb2000000000000000000009DB9ea88c3583B1EC8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "IBRXc",
+   "name": "ImmunityBio, Inc.",
+   "address": "0xB20000000000000000000077D13D6c79B6C11c5A",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "INCYc",
+   "name": "Incyte Corporation",
+   "address": "0xb200000000000000000000A2fda6767891924F2d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "INFQc",
+   "name": "Infleqtion, Inc.",
+   "address": "0xb200000000000000000000b387255897C96fA9B1",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "INFYc",
+   "name": "Infosys Limited",
+   "address": "0xb200000000000000000000F6b0417af5F52341FC",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "INTCc",
+   "name": "Intel Corporation",
+   "address": "0xB2000000000000000000004AFF16039bA04bdFBc",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "INTUc",
+   "name": "Intuit Inc.",
+   "address": "0xb200000000000000000000989432cD85947EE845",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "IONQc",
+   "name": "IonQ, Inc.",
+   "address": "0xb20000000000000000000058F143099d5F79b0ec",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "IONSc",
+   "name": "Ionis Pharmaceuticals, Inc.",
+   "address": "0xB2000000000000000000001997390508A5617d47",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "IOTc",
+   "name": "Samsara Inc.",
+   "address": "0xB200000000000000000000828945c9970fe196b3",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "IRONc",
+   "name": "Disc Medicine, Inc.",
+   "address": "0xb200000000000000000000bfeaBea0524c94AF03",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ISRGc",
+   "name": "Intuitive Surgical, Inc.",
+   "address": "0xB2000000000000000000002F7Bd112b645574214",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ITc",
+   "name": "Gartner, Inc.",
+   "address": "0xB20000000000000000000042CBbae483635C3774",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "JACKc",
+   "name": "Jack in the Box Inc.",
+   "address": "0xb200000000000000000000B44f193b3fFdF17037",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "JBLUc",
+   "name": "JetBlue Airways Corporation",
+   "address": "0xB20000000000000000000064832d0d2d38E2F4fc",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "JNJc",
+   "name": "Johnson & Johnson",
+   "address": "0xb20000000000000000000090658e3f9b29E2f5C2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "JPMc",
+   "name": "JPMorgan Chase & Co.",
+   "address": "0xB200000000000000000000FDe956536A25725156",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "KDc",
+   "name": "Kyndryl Holdings, Inc.",
+   "address": "0xB200000000000000000000A8fff5B07C6c45a5d2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "KLACc",
+   "name": "KLA Corporation",
+   "address": "0xB200000000000000000000DBa9e310296C1066C0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "KMBc",
+   "name": "Kimberly-Clark Corporation",
+   "address": "0xB200000000000000000000A8F1c97d05a15e89e2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "KOc",
+   "name": "The Coca-Cola Company",
+   "address": "0xb200000000000000000000ffef181DB6dC5ed6A3",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "KODKc",
+   "name": "Eastman Kodak Company",
+   "address": "0xb200000000000000000000a63E35E673e3776B88",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "KRMNc",
+   "name": "Karman Holdings Inc.",
+   "address": "0xB200000000000000000000A70e43DfF7aCC203B0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "KSSc",
+   "name": "Kohl's Corporation",
+   "address": "0xB200000000000000000000105A1f43ff3605C5De",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "KTOSc",
+   "name": "Kratos Defense & Security Solutions, Inc.",
+   "address": "0xB200000000000000000000e47c019ec313AaD347",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "KURAc",
+   "name": "Kura Oncology, Inc.",
+   "address": "0xB2000000000000000000006B1E307720e41eA08C",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LCIDc",
+   "name": "Lucid Group, Inc.",
+   "address": "0xB20000000000000000000081050Ac3d4395Df527",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LEUc",
+   "name": "Centrus Energy Corp.",
+   "address": "0xB200000000000000000000fab55ad3773F2c8eF1",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LFMDc",
+   "name": "LifeMD, Inc.",
+   "address": "0xB200000000000000000000db15c02E133a9dAB99",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LIc",
+   "name": "Li Auto Inc.",
+   "address": "0xb200000000000000000000D61eFD9F54A23ef9eB",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LITEc",
+   "name": "Lumentum Holdings Inc",
+   "address": "0xB200000000000000000000eDA6C2c6F11E0F838f",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LLYc",
+   "name": "Eli Lilly & Co",
+   "address": "0xB200000000000000000000f1a0F91e34892E4718",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LOVEc",
+   "name": "The Lovesac Company",
+   "address": "0xb200000000000000000000C3e498043bb44E8CbF",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LRCXc",
+   "name": "Lam Research Corporation",
+   "address": "0xB20000000000000000000034975347FF1848AAb9",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LULUc",
+   "name": "lululemon athletica inc.",
+   "address": "0xB200000000000000000000989dc22D3656717734",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LUNRc",
+   "name": "Intuitive Machines, Inc.",
+   "address": "0xB200000000000000000000674E1325DBdF06B309",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LUVc",
+   "name": "Southwest Airlines Company",
+   "address": "0xb200000000000000000000d5c0393796E92FCAB0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LWLGc",
+   "name": "Lightwave Logic, Inc.",
+   "address": "0xb200000000000000000000Ba4309E1E35bc09F54",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LYFTc",
+   "name": "Lyft, Inc.",
+   "address": "0xB20000000000000000000005717Baa337022c782",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "LYVc",
+   "name": "Live Nation Entertainment, Inc.",
+   "address": "0xb2000000000000000000001347ccD9e83d5Bf3e0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MARAc",
+   "name": "MARA Holdings, Inc.",
+   "address": "0xB200000000000000000000a310e034E09186Fb2d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MCDc",
+   "name": "McDonald's Corporation",
+   "address": "0xb200000000000000000000d2f4cf2f7DEBB244BB",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MDBc",
+   "name": "MongoDB, Inc.",
+   "address": "0xB20000000000000000000086ffFb23cBfbb1F1D8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MDGLc",
+   "name": "Madrigal Pharmaceuticals, Inc.",
+   "address": "0xB2000000000000000000008D426f3543BaBeE7bB",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MEDc",
+   "name": "Medifast, Inc.",
+   "address": "0xb200000000000000000000C7d6120C543159aC73",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "METAc",
+   "name": "Meta Platforms Inc.",
+   "address": "0xb2000000000000000000008bC8786B856E61707C",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MIRc",
+   "name": "Mirion Technologies, Inc.",
+   "address": "0xb20000000000000000000009614107be6f562BA8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MNSTc",
+   "name": "Monster Beverage Corporation",
+   "address": "0xb2000000000000000000005BCdE0a6926919FEF9",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MPc",
+   "name": "MP Materials Corp.",
+   "address": "0xB2000000000000000000003958003d801724F9d3",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MRKc",
+   "name": "Merck & Co., Inc.",
+   "address": "0xb200000000000000000000241fe94fe97FcBf034",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MRNAc",
+   "name": "Moderna, Inc.",
+   "address": "0xB200000000000000000000e215e9B76ecBA02468",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MRVLc",
+   "name": "Marvell Technology, Inc.",
+   "address": "0xB200000000000000000000eC3c4c7395Cc609813",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MSFTc",
+   "name": "Microsoft Corporation",
+   "address": "0xB200000000000000000000Ab99cFa739E253872B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MSTRc",
+   "name": "Strategy Inc.",
+   "address": "0xb2000000000000000000004884b426556b92883d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MTCHc",
+   "name": "Match Group, Inc.",
+   "address": "0xB200000000000000000000441EC9266133F611ef",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MTNc",
+   "name": "Vail Resorts, Inc.",
+   "address": "0xb200000000000000000000EE80a37e1f888644b3",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MUc",
+   "name": "Micron Technology Inc.",
+   "address": "0xb200000000000000000000Fd2f87532B90095211",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "MVISc",
+   "name": "MicroVision, Inc.",
+   "address": "0xB2000000000000000000001BCf8E5022d7f61919",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NCNOc",
+   "name": "nCino, Inc.",
+   "address": "0xB200000000000000000000BE12213c22Be20Bd15",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NDSNc",
+   "name": "Nordson Corporation",
+   "address": "0xb2000000000000000000005B1E5aD3c6aeaBedDd",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NEMc",
+   "name": "Newmont Corporation",
+   "address": "0xb2000000000000000000003AA0410688bAf4Da88",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NEXTc",
+   "name": "NextDecade Corporation",
+   "address": "0xb2000000000000000000007c92881e458338B34d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NFLXc",
+   "name": "Netflix Inc",
+   "address": "0xb20000000000000000000058B8c947e44011dFE6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NIOc",
+   "name": "NIO Inc.",
+   "address": "0xb2000000000000000000002D2B5dc53c61f1bA06",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NKEc",
+   "name": "NIKE, Inc.",
+   "address": "0xB20000000000000000000071F6c75C5892b09Beb",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NKTRc",
+   "name": "Nektar Therapeutics",
+   "address": "0xb2000000000000000000009B6D9e39d1667cabE1",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NNc",
+   "name": "NextNav Inc.",
+   "address": "0xB2000000000000000000005D6Afb89705Cd203eA",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NNEc",
+   "name": "NANO Nuclear Energy Inc.",
+   "address": "0xB20000000000000000000069d694d397b9388dAC",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NOCc",
+   "name": "Northrop Grumman Corporation",
+   "address": "0xb200000000000000000000C5B17C065e5378d2A5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NOKc",
+   "name": "Nokia Corporation",
+   "address": "0xB2000000000000000000005ac674f707E357409c",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NOWc",
+   "name": "ServiceNow, Inc.",
+   "address": "0xB20000000000000000000082Cd2C7801305808Df",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NRGc",
+   "name": "NRG Energy, Inc.",
+   "address": "0xb2000000000000000000008cE554342C043602a4",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NRGVc",
+   "name": "Energy Vault Holdings, Inc.",
+   "address": "0xB2000000000000000000003ac3D02891f0FC785e",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NTAPc",
+   "name": "NetApp, Inc.",
+   "address": "0xb200000000000000000000e6D729A9705303bd2B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NTLAc",
+   "name": "Intellia Therapeutics, Inc.",
+   "address": "0xB20000000000000000000054a4a3659B55272125",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NUVBc",
+   "name": "Nuvation Bio Inc.",
+   "address": "0xB2000000000000000000000dE6A780902Db4eC09",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NVAXc",
+   "name": "Novavax Inc",
+   "address": "0xB200000000000000000000C597c476FCf9Aed3a8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NVDAc",
+   "name": "NVIDIA Corporation",
+   "address": "0xb20000000000000000000078ee7ce2fE4908108C",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NVOc",
+   "name": "Novo Nordisk A/S",
+   "address": "0xb2000000000000000000008D5328e9208773dC58",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "NVTSc",
+   "name": "Navitas Semiconductor Corporation",
+   "address": "0xb2000000000000000000002a0EC8F8861cE98983",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OKLOc",
+   "name": "Oklo Inc.",
+   "address": "0xB2000000000000000000009188EDFd2FCc8cc81e",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OKTAc",
+   "name": "Okta, Inc.",
+   "address": "0xb2000000000000000000002570652530A5E0F771",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OLLIc",
+   "name": "Ollie's Bargain Outlet Holdings, Inc.",
+   "address": "0xB20000000000000000000097CA7d4003399C67E6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OLMAc",
+   "name": "Olema Oncology, Inc.",
+   "address": "0xB200000000000000000000E27eE68303D79914F1",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OMERc",
+   "name": "Omeros Corporation",
+   "address": "0xb200000000000000000000178D4c37485ea47eF6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ONc",
+   "name": "ON Semiconductor Corporation",
+   "address": "0xB20000000000000000000085367ee92c15B5F613",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ONDSc",
+   "name": "Ondas Inc.",
+   "address": "0xB200000000000000000000e7137cA231c5e35f25",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OPADc",
+   "name": "Offerpad Solutions Inc.",
+   "address": "0xB2000000000000000000003086b1355bd43e25Da",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OPENc",
+   "name": "Opendoor Technologies Inc.",
+   "address": "0xb200000000000000000000259694B27Bf052E7d7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OPNWc",
+   "name": "OpenWorld, Inc.",
+   "address": "0xb2000000000000000000002a3E91E59fFc3CeD94",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OPRAc",
+   "name": "Opera Limited",
+   "address": "0xB200000000000000000000fE6b283199e6BD432d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ORCLc",
+   "name": "Oracle Corporation",
+   "address": "0xb200000000000000000000347AFbA223D7B6b63C",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OUSTc",
+   "name": "Ouster, Inc.",
+   "address": "0xB200000000000000000000314B9f5F580168766a",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "OWLc",
+   "name": "Blue Owl Capital Inc.",
+   "address": "0xb200000000000000000000b1E11478cdd89Ef7B2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PANWc",
+   "name": "Palo Alto Networks, Inc.",
+   "address": "0xb2000000000000000000008b934a18e189efe90f",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PATHc",
+   "name": "UiPath, Inc.",
+   "address": "0xB2000000000000000000006D02167C4864e72bD2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PCTc",
+   "name": "PureCycle Technologies, Inc.",
+   "address": "0xB200000000000000000000796c05DD2536C7f91c",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PDDc",
+   "name": "PDD Holdings Inc.",
+   "address": "0xB200000000000000000000c8A7223510467D8563",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PENGc",
+   "name": "Penguin Solutions, Inc.",
+   "address": "0xb200000000000000000000EF65AFE26a07bab24e",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PEPc",
+   "name": "PepsiCo, Inc.",
+   "address": "0xB2000000000000000000006d1bC7Faa266Eb099D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PFEc",
+   "name": "Pfizer Inc",
+   "address": "0xB20000000000000000000018FE7eC7d6DfeeB528",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PGc",
+   "name": "The Procter & Gamble Company",
+   "address": "0xb200000000000000000000c25611C4BdA138d298",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PINSc",
+   "name": "Pinterest, Inc.",
+   "address": "0xB2000000000000000000001dFD8c413Ecd6EC630",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PLAYc",
+   "name": "Dave & Buster\u2019s Entertainment, Inc.",
+   "address": "0xB20000000000000000000087d144F2C70cd1A5F6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PLc",
+   "name": "Planet Labs PBC",
+   "address": "0xB200000000000000000000cB6B2f4e33f0471556",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PLNTc",
+   "name": "Planet Fitness, Inc.",
+   "address": "0xb20000000000000000000011b20aebe0Bd567F1c",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PLTRc",
+   "name": "Palantir Technologies Inc.",
+   "address": "0xb2000000000000000000007d16372840dF4dAbbe",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PLUGc",
+   "name": "Plug Power Inc.",
+   "address": "0xB200000000000000000000C6dbAe193C95C4E056",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PMc",
+   "name": "Philip Morris International Inc.",
+   "address": "0xB2000000000000000000008FC2A8C23cf5937b66",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PRc",
+   "name": "Permian Resources Corporation",
+   "address": "0xB200000000000000000000a0390525880C1ac72B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PRMEc",
+   "name": "Prime Medicine, Inc.",
+   "address": "0xb200000000000000000000351bd76098B359ADa8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PSc",
+   "name": "Pershing Square Inc.",
+   "address": "0xb200000000000000000000A071d80FA5B480c448",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PTONc",
+   "name": "Peloton Interactive, Inc.",
+   "address": "0xB2000000000000000000009272A491812842Aa84",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PUMPc",
+   "name": "ProPetro Holding Corp.",
+   "address": "0xB200000000000000000000E1b0b17fD671771813",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PURRc",
+   "name": "Hyperliquid Strategies Inc",
+   "address": "0xB20000000000000000000065ca0F772a5502E976",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PYPLc",
+   "name": "PayPal Holdings, Inc.",
+   "address": "0xb200000000000000000000450ad3abE5d4846c6E",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "PZZAc",
+   "name": "Papa John\u2019s International, Inc.",
+   "address": "0xb20000000000000000000068987dacde1dB79Cd4",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "QBTSc",
+   "name": "D-Wave Quantum Inc.",
+   "address": "0xb2000000000000000000000d46361d597f543d06",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "QCOMc",
+   "name": "Qualcomm Incorporated",
+   "address": "0xB2000000000000000000005672D78eFF30D24665",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "QNTc",
+   "name": "Quantinuum Inc.",
+   "address": "0xb2000000000000000000003963C3bEAA3eba9bfc",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "QSc",
+   "name": "QuantumScape Corporation",
+   "address": "0xb200000000000000000000bD938fa95e3E20c5A1",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "QUBTc",
+   "name": "Quantum Computing Inc.",
+   "address": "0xb200000000000000000000CA425ab42e07C35bC3",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "QUITc",
+   "name": "Achieve Life Sciences, Inc.",
+   "address": "0xb200000000000000000000426663e7212288FA97",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "QXOc",
+   "name": "QXO, Inc.",
+   "address": "0xB2000000000000000000000Cd31253817b36f88a",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RBLXc",
+   "name": "Roblox Corporation",
+   "address": "0xB2000000000000000000005bd7AE89b9E6189Bb5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RBRKc",
+   "name": "Rubrik, Inc.",
+   "address": "0xb200000000000000000000B6354bC256DbCD93a8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RCATc",
+   "name": "Red Cat Holdings, Inc.",
+   "address": "0xB200000000000000000000a67C3271F0584F6C1D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RDDTc",
+   "name": "Reddit, Inc.",
+   "address": "0xb20000000000000000000066242d4067724cB7A1",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RDWc",
+   "name": "Redwire Corporation",
+   "address": "0xB200000000000000000000cd7dFaef0423F1f103",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "REALc",
+   "name": "The RealReal, Inc.",
+   "address": "0xb200000000000000000000211a2ED33FAD95B0B3",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "REGNc",
+   "name": "Regeneron Pharmaceuticals, Inc.",
+   "address": "0xb2000000000000000000006377b3C06A3e3e9ae5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RGTIc",
+   "name": "Rigetti Computing, Inc.",
+   "address": "0xb200000000000000000000C22fFF2785Bb27b39A",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RHc",
+   "name": "RH",
+   "address": "0xB20000000000000000000080bAE0f654B5cC762C",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RIGLc",
+   "name": "Rigel Pharmaceuticals, Inc.",
+   "address": "0xB200000000000000000000966Cbe5b99Be9b981a",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RIOTc",
+   "name": "Riot Platforms, Inc.",
+   "address": "0xb200000000000000000000bd0C7627b663c581A6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RIVNc",
+   "name": "Rivian Automotive, Inc.",
+   "address": "0xB2000000000000000000003e4249C65bd6c037d9",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RKLBc",
+   "name": "Rocket Lab Corporation",
+   "address": "0xb200000000000000000000e8E50CBbb9a3861a3C",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RKTc",
+   "name": "Rocket Companies, Inc.",
+   "address": "0xb200000000000000000000000D3176ee4af1102d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ROKc",
+   "name": "Rockwell Automation, Inc.",
+   "address": "0xb200000000000000000000252C42b75F49DacF59",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ROOTc",
+   "name": "Root, Inc.",
+   "address": "0xB2000000000000000000004AA2B559CA0a0bbF5D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RRc",
+   "name": "Richtech Robotics Inc.",
+   "address": "0xB20000000000000000000020790305A981E88a67",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RTXc",
+   "name": "RTX Corporation",
+   "address": "0xB200000000000000000000e6Eb8A05D09d73DAD5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RUMc",
+   "name": "RUM Group Inc.",
+   "address": "0xb2000000000000000000000F28146Eb28ea2835B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RUNc",
+   "name": "Sunrun Inc.",
+   "address": "0xb200000000000000000000b1b9200405Fb52A8cF",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "RXRXc",
+   "name": "Recursion Pharmaceuticals, Inc.",
+   "address": "0xb200000000000000000000501Ef81F911eB57656",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SAILc",
+   "name": "SailPoint, Inc.",
+   "address": "0xb2000000000000000000005f70980A7864dA6FA6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SAMc",
+   "name": "The Boston Beer Company, Inc.",
+   "address": "0xb200000000000000000000e410ae30ABDdA3Aee0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SANAc",
+   "name": "Sana Biotechnology, Inc.",
+   "address": "0xb200000000000000000000Bc043Cf5053540A588",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SANc",
+   "name": "Banco Santander, S.A.",
+   "address": "0xB20000000000000000000017BB66E9301E913A99",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SAPc",
+   "name": "SAP SE",
+   "address": "0xb200000000000000000000da6F64c306234127E0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SBETc",
+   "name": "Sharplink, Inc.",
+   "address": "0xb200000000000000000000559eC0BEdaacf436eA",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SBUXc",
+   "name": "Starbucks Corporation",
+   "address": "0xb200000000000000000000C3dE197eAC6faA1e64",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "Sc",
+   "name": "SentinelOne, Inc.",
+   "address": "0xb2000000000000000000008CaE79B36e9269Eb86",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SEc",
+   "name": "Sea Limited",
+   "address": "0xB2000000000000000000003088798F6d0722AaAC",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SERVc",
+   "name": "Serve Robotics Inc.",
+   "address": "0xB2000000000000000000001A114de6d32433F3C0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SEZLc",
+   "name": "Sezzle Inc.",
+   "address": "0xb2000000000000000000000C1F8aCD3c4496a762",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SGc",
+   "name": "Sweetgreen, Inc.",
+   "address": "0xB200000000000000000000b57f99Acec3A7490D0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SHAKc",
+   "name": "Shake Shack Inc.",
+   "address": "0xb2000000000000000000005C16DD6f675BF8Ceb7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SHAZc",
+   "name": "SharonAI Holdings Inc.",
+   "address": "0xB2000000000000000000000D9947c759429e7fE5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SIDUc",
+   "name": "Sidus Space, Inc.",
+   "address": "0xb2000000000000000000002B9AC07a0544688079",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SKHYc",
+   "name": "SK hynix Inc.",
+   "address": "0xb200000000000000000000187f7071D6E321a7d2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SKYDc",
+   "name": "Skydance Corporation",
+   "address": "0xB200000000000000000000a21B5ae62fEA392B73",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SLDPc",
+   "name": "Solid Power, Inc.",
+   "address": "0xb200000000000000000000dF3EB2AF7316B29122",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SLSc",
+   "name": "SELLAS Life Sciences Group, Inc.",
+   "address": "0xB2000000000000000000000C431e2a7c0CE7Ea31",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SMc",
+   "name": "SM Energy Company",
+   "address": "0xb200000000000000000000DD40740E9c445E211b",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SMCIc",
+   "name": "Super Micro Computer, Inc.",
+   "address": "0xB20000000000000000000065F11d53A1e442bB84",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SMMTc",
+   "name": "Summit Therapeutics Inc.",
+   "address": "0xb200000000000000000000Bd5C201c8b3030EfC2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SMPLc",
+   "name": "The Simply Good Foods Company",
+   "address": "0xB2000000000000000000001409f816682b7772b7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SMRc",
+   "name": "NuScale Power Corporation",
+   "address": "0xb200000000000000000000978546Fe604b8dcbC6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SNAPc",
+   "name": "Snap Inc.",
+   "address": "0xb2000000000000000000003F265aB1f74Dd89AC0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SNDKc",
+   "name": "Sandisk Corporation",
+   "address": "0xb200000000000000000000397293Cb8cda9a10c5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SNDXc",
+   "name": "Syndax Pharmaceuticals, Inc.",
+   "address": "0xB2000000000000000000005B8CEcE4a5F9306bb4",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SNOWc",
+   "name": "Snowflake Inc.",
+   "address": "0xB2000000000000000000004AcDC9A922FCfBCc7f",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SOc",
+   "name": "The Southern Company",
+   "address": "0xB200000000000000000000F814b4666c2d70a670",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SOCc",
+   "name": "Sable Offshore Corp.",
+   "address": "0xb2000000000000000000001fAb744De0b829EeD1",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SOFIc",
+   "name": "SoFi Technologies, Inc.",
+   "address": "0xB2000000000000000000003eF37a7c863DC1482A",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SONYc",
+   "name": "Sony Group Corporation",
+   "address": "0xb200000000000000000000a26326a922FFA87f6C",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SOUNc",
+   "name": "SoundHound AI, Inc.",
+   "address": "0xB2000000000000000000002137743D4a01Fe4e88",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SPBc",
+   "name": "Spectrum Brands Holdings, Inc.",
+   "address": "0xb200000000000000000000Ec3cD781ACaD151fDC",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SPCEc",
+   "name": "Virgin Galactic Holdings, Inc.",
+   "address": "0xb200000000000000000000d65c9253b025Af8C56",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SPCXc",
+   "name": "Space Exploration Technologies Corp.",
+   "address": "0xb2000000000000000000007b9fcbd005511aCBd5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SPHRc",
+   "name": "Sphere Entertainment Co.",
+   "address": "0xb200000000000000000000aBaDF9B1FDb845DB73",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SRPTc",
+   "name": "Sarepta Therapeutics, Inc.",
+   "address": "0xB200000000000000000000964b7F3f335d7e70B5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "STZc",
+   "name": "Constellation Brands, Inc.",
+   "address": "0xB2000000000000000000001AC12227a8aE0Ef3Ac",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SWBIc",
+   "name": "Smith & Wesson Brands, Inc.",
+   "address": "0xb2000000000000000000003FE90a64263B7F9E74",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SWKSc",
+   "name": "Skyworks Solutions, Inc.",
+   "address": "0xB200000000000000000000d154b5666b2d1e5A02",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "SYMc",
+   "name": "Symbotic Inc.",
+   "address": "0xb20000000000000000000047984EcaE84db5fcF9",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TAPc",
+   "name": "Molson Coors Beverage Company",
+   "address": "0xb200000000000000000000e0B9460c97F38f412F",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TDCc",
+   "name": "Teradata Corporation",
+   "address": "0xb200000000000000000000C7AE77BA53222f80B0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TDOCc",
+   "name": "Teladoc Health, Inc.",
+   "address": "0xB200000000000000000000A49b5EED0c1CF792BA",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TEAMc",
+   "name": "Atlassian Corporation",
+   "address": "0xB2000000000000000000004217B9b4f6f6aCb7B8",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TEMc",
+   "name": "Tempus AI, Inc.",
+   "address": "0xb200000000000000000000d033253ABB1104107b",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TERc",
+   "name": "Teradyne, Inc.",
+   "address": "0xB2000000000000000000006BC65AF32d24870A2d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TGTc",
+   "name": "Target Corporation",
+   "address": "0xb200000000000000000000c715439d0CC5A8c67d",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TGTXc",
+   "name": "TG Therapeutics, Inc.",
+   "address": "0xb2000000000000000000003A67b9f116f25513d6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TKOc",
+   "name": "TKO Group Holdings, Inc.",
+   "address": "0xB200000000000000000000b8f841940325DB6B2c",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TKRc",
+   "name": "The Timken Company",
+   "address": "0xB20000000000000000000049B9fC3b3c8C9402ff",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TMDXc",
+   "name": "TransMedics Group, Inc.",
+   "address": "0xb200000000000000000000AA0aA80F99c33081E1",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TNDMc",
+   "name": "Tandem Diabetes Care, Inc.",
+   "address": "0xB2000000000000000000001F6B9c31e43560a924",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TNGXc",
+   "name": "Tango Therapeutics, Inc.",
+   "address": "0xb200000000000000000000cD740c7A29AfAe38a4",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TOSTc",
+   "name": "Toast, Inc.",
+   "address": "0xB200000000000000000000cF2593D5FFC13Bd817",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TRIPc",
+   "name": "Tripadvisor, Inc.",
+   "address": "0xb2000000000000000000002f12AfA8f583b6CE85",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TRONc",
+   "name": "Tron Inc.",
+   "address": "0xb2000000000000000000000A22ac22D031B657DA",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TSLAc",
+   "name": "Tesla Inc.",
+   "address": "0xb2000000000000000000001e800a7f5189430cD0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TTDc",
+   "name": "The Trade Desk, Inc.",
+   "address": "0xB2000000000000000000008baF7bb82e4C37743f",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TTMIc",
+   "name": "TTM Technologies, Inc.",
+   "address": "0xB2000000000000000000007292D3D91c6b559058",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TTWOc",
+   "name": "Take-Two Interactive Software, Inc.",
+   "address": "0xB200000000000000000000f720C26062Bc3067Da",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TWLOc",
+   "name": "Twilio Inc.",
+   "address": "0xB2000000000000000000001Efb895a436EF861c6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "TWSTc",
+   "name": "Twist Bioscience Corporation",
+   "address": "0xB200000000000000000000A15628dCEA6934EDE0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "UAAc",
+   "name": "Under Armour, Inc.",
+   "address": "0xb200000000000000000000879A74C76C73a27d71",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "UALc",
+   "name": "United Airlines Holdings, Inc.",
+   "address": "0xb200000000000000000000Cdbf3E786FF34DBE51",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "UBERc",
+   "name": "Uber Technologies, Inc.",
+   "address": "0xb200000000000000000000cAE20cb1446462e24c",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "Uc",
+   "name": "Unity Software Inc.",
+   "address": "0xB200000000000000000000902F48CBa1f39149F7",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "UIc",
+   "name": "Ubiquiti Inc.",
+   "address": "0xb2000000000000000000003fC6f17C8B775bcA78",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ULc",
+   "name": "Unilever Plc",
+   "address": "0xB200000000000000000000349ef3Aa93a0897476",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ULTAc",
+   "name": "Ulta Beauty, Inc.",
+   "address": "0xb20000000000000000000053d000bAC95662D1e4",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "UMACc",
+   "name": "Unusual Machines, Inc.",
+   "address": "0xb2000000000000000000003aE0817C304acBB1DE",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "UNHc",
+   "name": "UnitedHealth Group Incorporated",
+   "address": "0xb200000000000000000000c367d37d07150182A2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "UPSc",
+   "name": "United Parcel Service, Inc.",
+   "address": "0xb2000000000000000000008D84C0d360848dBbdE",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "UPSTc",
+   "name": "Upstart Holdings, Inc.",
+   "address": "0xB2000000000000000000007A8a3Ab2d3b319036D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "USARc",
+   "name": "USA Rare Earth, Inc.",
+   "address": "0xB200000000000000000000D80D163781a37A20F6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "USDEc",
+   "name": "StablecoinX Inc.",
+   "address": "0xB2000000000000000000009426B660396eBCf343",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VALEc",
+   "name": "Vale S.A.",
+   "address": "0xB20000000000000000000063376b142C0764B489",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "Vc",
+   "name": "Visa Inc.",
+   "address": "0xB20000000000000000000054b11Fd279a4f7D4EF",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VCc",
+   "name": "Visteon Corporation",
+   "address": "0xb20000000000000000000030945cB9c538D0B326",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VERAc",
+   "name": "Vera Therapeutics, Inc.",
+   "address": "0xB200000000000000000000Ef7F9A89256Fa06887",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VKTXc",
+   "name": "Viking Therapeutics, Inc.",
+   "address": "0xb200000000000000000000979eF4Dd6A001b58b1",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VOYGc",
+   "name": "Voyager Technologies, Inc.",
+   "address": "0xb2000000000000000000004F13a2441D3C82eE54",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VPGc",
+   "name": "Vishay Precision Group, Inc.",
+   "address": "0xb20000000000000000000051B531471096C5CAf6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VRDNc",
+   "name": "Viridian Therapeutics, Inc.",
+   "address": "0xb200000000000000000000ef8D64f65302eC1FB2",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VRTc",
+   "name": "Vertiv Holdings Co",
+   "address": "0xB200000000000000000000b2E8dBA585B1ffB158",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VRTXc",
+   "name": "Vertex Pharmaceuticals Incorporated",
+   "address": "0xb200000000000000000000B92922f6d0c592a456",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VSTc",
+   "name": "Vistra Corp.",
+   "address": "0xB20000000000000000000079DC24fe2FBD09110f",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VSTMc",
+   "name": "Verastem, Inc.",
+   "address": "0xb2000000000000000000002aF8913bDeef12eE0A",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VSXYc",
+   "name": "Victoria's Secret & Co.",
+   "address": "0xB200000000000000000000a9dabFD3F0c5f21304",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "VVVc",
+   "name": "Valvoline Inc",
+   "address": "0xb200000000000000000000FEC679b39992F67627",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WAYc",
+   "name": "Waystar Holding Corp.",
+   "address": "0xB2000000000000000000003496C04Fcfee6997E0",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "Wc",
+   "name": "Wayfair Inc.",
+   "address": "0xb20000000000000000000089BC72C3E637a02AdB",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WDAYc",
+   "name": "Workday, Inc.",
+   "address": "0xB200000000000000000000439057aBbEbD3164E6",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WDCc",
+   "name": "Western Digital Corporation",
+   "address": "0xb2000000000000000000008fde21a1F5c69FeC0b",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WENc",
+   "name": "Wendy's Co",
+   "address": "0xB20000000000000000000044E3CD7a0E1028E57a",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WGSc",
+   "name": "GeneDx Holdings Corp.",
+   "address": "0xB200000000000000000000c6F4B26Bd2BE77F18D",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WHRc",
+   "name": "Whirlpool Corporation",
+   "address": "0xb2000000000000000000006448A906E8942850fa",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WINGc",
+   "name": "Wingstop Inc.",
+   "address": "0xB200000000000000000000281C973bf2555dD94B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WKHSc",
+   "name": "Workhorse Group Inc.",
+   "address": "0xb200000000000000000000DfA6C77AEa5329D187",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WMTc",
+   "name": "Walmart Inc.",
+   "address": "0xb2000000000000000000008a7508619c717A7106",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WOLFc",
+   "name": "Wolfspeed, Inc.",
+   "address": "0xB2000000000000000000008Df9Bc22Db1d7dA2a5",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WOOFc",
+   "name": "Petco Health and Wellness Company, Inc.",
+   "address": "0xB200000000000000000000b5e07d13B2D68D60Dd",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WRDc",
+   "name": "WeRide Inc.",
+   "address": "0xb200000000000000000000e88EFe88D8aDE3f0dA",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WTIc",
+   "name": "W&T Offshore, Inc.",
+   "address": "0xb200000000000000000000d2f94f19Aa759f4690",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WUc",
+   "name": "The Western Union Company",
+   "address": "0xb20000000000000000000033be01089Cf02a2025",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WULFc",
+   "name": "TeraWulf Inc.",
+   "address": "0xb200000000000000000000432a1d2Bd864ACEc82",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "WWc",
+   "name": "WW International, Inc.",
+   "address": "0xb20000000000000000000089221e238277d52515",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "XNCRc",
+   "name": "Xencor, Inc.",
+   "address": "0xb2000000000000000000004bfc005c86Bb282E68",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "XOMc",
+   "name": "ExxonMobil Holdings Corporation",
+   "address": "0xb20000000000000000000065F7d0D6aac5fD4Bfd",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "XXIc",
+   "name": "Twenty One Capital, Inc.",
+   "address": "0xB200000000000000000000115bf2283265FB04Db",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "XYZc",
+   "name": "Block, Inc.",
+   "address": "0xB20000000000000000000067C8C151f24E1c9924",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "YELPc",
+   "name": "Yelp Inc.",
+   "address": "0xB2000000000000000000006454926Ad8576DC50e",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "YETIc",
+   "name": "YETI Holdings, Inc.",
+   "address": "0xb200000000000000000000613C15F118DF2b189B",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "YOUc",
+   "name": "CLEAR Secure, Inc.",
+   "address": "0xb2000000000000000000003cdB2c0F94e4EBf605",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "YUMc",
+   "name": "YUM! Brands, Inc.",
+   "address": "0xB2000000000000000000005C8324136dE0f4134a",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ZBRAc",
+   "name": "Zebra Technologies Corporation",
+   "address": "0xb200000000000000000000e2C4CB0F18B68Cc776",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ZMc",
+   "name": "Zoom Communications, Inc.",
+   "address": "0xB2000000000000000000000E63b7B0b6BC5B9213",
+   "decimals": 8
+  },
+  {
+   "kind": "stock",
+   "symbol": "ZSc",
+   "name": "Zscaler, Inc.",
+   "address": "0xB20000000000000000000076A288B15B61Ec78F6",
+   "decimals": 8
+  }
+ ]
+}
