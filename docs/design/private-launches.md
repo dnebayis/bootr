@@ -8,14 +8,14 @@ Research behind it: [docs/research/private-launches-2026-12.md](../research/priv
 
 ## 0. The idea in six lines
 
-1. Bootr deploys its own copy of Clanker v5's contracts, unchanged, for coins launched without an agent. The Clanker name appears nowhere.
+1. Bootr deploys its own copy of Clanker v5's contracts for every new coin, with or without an agent. The only change is the address suffix. The Clanker name appears nowhere.
 2. Every pair Clanker offers on Base comes with it: ETH, USDC, 17 crypto tokens and 438 stock tokens.
-3. Every coin from this factory gets a private version on Inco at launch, so a holder can keep a private balance and send privately.
+3. The creator chooses at launch: a plain coin, or a coin with privacy. A coin with privacy gets a private version on Inco in the launch transaction, so a holder can keep a private balance and send privately.
 4. One factory serves both kinds of launch. A coin is always a plain ERC-20 that trades on Uniswap v4. "Private" is something a holder does with it, not a different token.
 5. A router turns "buy, then shield" and "unshield, then sell" into one transaction each.
 6. The model is privacycash.fun: amounts and balances are hidden; wallets and pool trades stay public. There is no platform trading desk.
 
-## 1. Decisions the owner already made (2026-12-01)
+## 1. Decisions the owner already made (2026-12-01 and 2026-12-02)
 
 - Take v5 as it is. Do not trim the tax, dividend or RWA code.
 - Never use the Clanker name in contracts, the site or the copy.
@@ -23,6 +23,10 @@ Research behind it: [docs/research/private-launches-2026-12.md](../research/priv
 - Take every pair from Clanker's list.
 - Inco is the privacy layer.
 - No "Ghost fill" (a platform desk swapping private balances): its cost and risk outweigh what it adds (section 6).
+- Privacy is the creator's choice at launch: a coin launches plain or with privacy (section 3.1).
+- New agent coins launch through our factory too. Agent coins already launched stay where they are and stay visible on the site; nothing is migrated (section 2.4).
+- No private versions of the stock tokens themselves (section 3.5).
+- On a coin with privacy, private buy and sell is the default on the coin page, with the plain swap one click away.
 
 ## 2. Part A: Bootr's own v5 factory
 
@@ -65,13 +69,25 @@ Research behind it: [docs/research/private-launches-2026-12.md](../research/priv
   - They answer the ERC-20 calls Clanker's pools use, since Clanker launches against them today. Whether the issuer can freeze an address or restrict who holds them is unknown (U). That matters for the privacy part (section 3.5).
 
 ### 2.4 Who launches through it
-- Agentless coins launch through a small Bootr launcher that calls our factory: the launch fee, the platform's locked slot, the creator's settings, and the wrapper call from section 3.1.
-- `BootrClankerLauncherV5` stays as it is for agent coins. Its `factory` is immutable (V, line 207), so moving agent coins to our factory means a new launcher. That is not part of this note: owner decision D3.
+- **Agentless coins** launch through a small Bootr launcher that calls our factory: the launch fee, the platform's locked slot, the creator's settings, and the privacy choice from section 3.1.
+- **New agent coins** launch through our factory too (decided, D3).
+  - `BootrClankerLauncherV5` binds its `factory`, `hook` and `feeEscrow` at deploy (V, immutables at lines 207-209). So the same launcher is deployed again against our factory, with the privacy choice added.
+  - The agent's and the platform's locked slots stay as they are (5% and 30% of the pool after the protocol share). The protocol share, which Clanker takes today, goes to Bootr.
+  - Privacy on an agent coin is for its holders. The agent's treasury keeps a plain balance: an agent holding or sending privately is not part of this note.
+  - Whether one contract serves both agent and agentless launches is settled at build (U).
+- **Agent coins already launched** stay on Clanker's factory.
+  - Their liquidity is locked there for good, so they cannot move and cannot get the protocol share back.
+  - The indexer keeps reading them and the site keeps showing them.
+  - Once the new launcher is live, the old one stops taking launches (`pause`).
 
 ## 3. Part B: privacy with Inco
 
-### 3.1 A private version for every coin
-- The launcher calls Inco's `WrapperFactory.createWrapper(token)` (V, `0x6f9a0ECD77C3Dade8Dc14a507cAbABFD746575f8`, permissionless) in the launch transaction. Each coin then has its confidential twin from the first block.
+### 3.1 Plain or with privacy: the creator's choice
+- The launch form has one switch, **Privacy**. It is one flag in the launch parameters.
+- **With privacy:** the launcher calls Inco's `WrapperFactory.createWrapper(token)` (V, `0x6f9a0ECD77C3Dade8Dc14a507cAbABFD746575f8`, permissionless) in the launch transaction and records the wrapper for the coin. The coin has its private version from the first block. The coin page defaults to private buy and sell, and the wallet page lists the coin.
+- **Plain:** no wrapper is created. The coin page is today's plain swap, and nothing about privacy is shown.
+- **What the switch cannot do.** Inco's `createWrapper` is open to anyone, so a stranger can create a private version of a plain coin later. Bootr's site shows only the wrappers its own launcher recorded, so a plain coin stays plain on Bootr.
+- **Turning it on later** (D7). The creator of a plain coin can switch privacy on afterwards through the launcher. It cannot be switched off, because holders would already have private balances.
 - The wrapper follows Inco's `IncoERC7984` standard (ERC-7984 with `euint256` handles). The coin itself sits in Inco's shared `CommonVault` (V, `0x35A3…7E55`).
 - Wrap and unwrap pay no Inco fee. Each encrypted input costs 0.000001 ETH (V, `getFee()`).
 
@@ -98,8 +114,8 @@ What it costs and protects:
   - It is weaker than privacycash.fun's irrevocable viewing pass, and it is honest about that.
 
 ### 3.5 Stock-paired coins and stock tokens
-- **Coins paired with a stock token:** these are plain v5 coins and get the same wrapper. Nothing special.
-- **Stock tokens themselves:** we do **not** create wrappers for them (owner decision D4 if wanted).
+- **Coins paired with a stock token:** these are ordinary v5 coins, and the creator's privacy choice works the same way. Nothing special.
+- **Stock tokens themselves:** we do **not** create wrappers for them (decided, D4).
   - All wrapped units would sit in Inco's one vault address, so one freeze by the issuer would lock every private holder at once.
   - Corporate actions would reach the vault, not the holders.
 
@@ -149,18 +165,19 @@ What it costs and protects:
 |---|---|---|
 | D1 | Address suffix | **Decided 2026-12-02: `0xbbbb`** |
 | D2 | Protocol share and launch fee on our factory | **Decided 2026-12-02: Clanker's live settings, the share goes to Bootr** (section 2.2) |
-| D3 | Move agent coins to our factory too | Later, after agentless launches run for a few weeks |
-| D4 | Wrappers for the stock tokens themselves | No |
+| D3 | Move agent coins to our factory too | **Decided 2026-12-02: yes for new agent coins; launched ones stay and stay visible** (section 2.4) |
+| D4 | Wrappers for the stock tokens themselves | **Decided 2026-12-02: no** |
 | D5 | How pair start prices stay current | **Decided 2026-12-02: mirror Clanker's start ticks daily, and pause a pair whose updates stall** (section 2.2) |
-| D6 | Private buy/sell through the router on by default on the coin page | Yes, with the plain swap one click away |
+| D6 | Private buy/sell through the router on by default on the coin page | **Decided 2026-12-02: yes on coins with privacy, with the plain swap one click away** |
+| D7 | Can the creator of a plain coin switch privacy on later | Yes, one way: on, never off |
 
 ## 8. Order of work
 
 1. **Factory copy.** Source hashes, deploy script, a fork test that launches against ETH, USDC and one stock token, and a check that the bytecode matches Clanker's apart from the `0xbbbb` suffix.
 2. **Pairs.** Register the 457 pairs, then build the job that mirrors their start ticks (D5) before launches open.
-3. **Launcher.** The agentless launcher with the wrapper call, plus the vault's dividend exclusion.
-4. **Indexer.** The new factory, the new launcher, and the wrappers' wrap/unwrap events. That is a new `DATABASE_SCHEMA` through the live switch.
-5. **Web.** The launch form for agentless coins (plain and stock pairs), and the wallet page.
+3. **Launchers.** The agentless launcher and the agent launcher against our factory, both with the privacy choice, plus the vault's dividend exclusion. The old agent launcher is paused when the new one is live.
+4. **Indexer.** The new factory, the new launchers, each coin's privacy flag, and the wrappers' wrap/unwrap events. That is a new `DATABASE_SCHEMA` through the live switch. Coins on Clanker's factory keep being read.
+5. **Web.** The launch forms (agent and agentless, plain and stock pairs, the Privacy switch), and the wallet page.
 6. **Router.** Then private buy and sell on the coin page.
 7. **Last.** Sub-wallets and viewing access.
 
