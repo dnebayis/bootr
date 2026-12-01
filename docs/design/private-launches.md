@@ -51,7 +51,7 @@ Research behind it: [docs/research/private-launches-2026-12.md](../research/priv
 - **The start price of each pair.** Each quote token has a start tick that the owner or `priceUpdater` sets (V). Clanker updates them: AAPLc is at revision 10 (V, `quoteRevision`).
   - Over 32 days Clanker moved the start ticks of AAPLc 10 times, XYZc 13, XOMc 11, cbBTC 18, and USDC once (V, `quoteRevision`). That is about every two to three days, when a price moves about one tick-spacing step.
   - Without updates, a new coin opens at a stale market cap. A stock that rose 10% gives a new coin a starting market cap 10% off.
-  - Recommended (D5): **mirror Clanker's start ticks.**
+  - Decided (D5, 2026-12-02): **mirror Clanker's start ticks.**
     - A daily supervisor job reads `quoteConfig` for all 457 pairs from Clanker's factory (one multicall) and compares them with ours.
     - It sends the differences through `batchSetQuoteStartTicks`, 64 per transaction, with a key that holds only the `priceUpdater` role.
     - We need no price feed, and the job is small.
@@ -151,7 +151,7 @@ What it costs and protects:
 | D2 | Protocol share and launch fee on our factory | **Decided 2026-12-02: Clanker's live settings, the share goes to Bootr** (section 2.2) |
 | D3 | Move agent coins to our factory too | Later, after agentless launches run for a few weeks |
 | D4 | Wrappers for the stock tokens themselves | No |
-| D5 | How pair start prices stay current | Mirror Clanker's start ticks daily, and pause a pair whose updates stall (section 2.2) |
+| D5 | How pair start prices stay current | **Decided 2026-12-02: mirror Clanker's start ticks daily, and pause a pair whose updates stall** (section 2.2) |
 | D6 | Private buy/sell through the router on by default on the coin page | Yes, with the plain swap one click away |
 
 ## 8. Order of work
