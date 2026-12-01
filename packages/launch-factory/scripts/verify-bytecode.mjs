@@ -8,6 +8,7 @@
 //   (b) The sources as committed compile to the same bytecode as (a) for every contract, except the factory,
 //       which differs only at the address-suffix constant (once in its getter, once in the check) and at its
 //       metadata hash.
+//   It also checks that the package's own out/, when built, holds exactly the build from (b).
 //
 //   node scripts/verify-bytecode.mjs [--keep]
 //
@@ -410,6 +411,33 @@ try {
     ['artifact', 'runtime', 'creation', 'notes'],
     rowsB,
   );
+
+  // The package's own out/ is what the deploy script and the tests use. When it exists it must hold the
+  // build that was just checked.
+  const packageOut = path.join(root, 'out');
+  if (fs.existsSync(packageOut)) {
+    const built = readArtifacts(packageOut);
+    let matching = 0;
+    const stale = [];
+    for (const [name, artifact] of ours) {
+      const other = built.get(name);
+      if (
+        other &&
+        other.bytecode.object === artifact.bytecode.object &&
+        other.deployedBytecode.object === artifact.deployedBytecode.object
+      ) {
+        matching++;
+      } else {
+        stale.push(name);
+      }
+    }
+    if (stale.length) {
+      failures.push(`out/ does not hold this build for ${stale.join(', ')} (run forge build)`);
+    }
+    console.log(`\nout/ of this package: ${matching} of ${ours.size} artifacts identical to the build checked above`);
+  } else {
+    console.log('\nout/ of this package: not built');
+  }
 
   if (failures.length) {
     console.error(`\nFAILED: ${failures.length} unexplained difference(s)`);
