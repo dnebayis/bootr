@@ -1,0 +1,14 @@
+{
+  "name": "@bootr/launch-factory",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "setup": "node scripts/fetch-sources.mjs && forge install --no-git foundry-rs/forge-std@v1.17.0",
+    "check-sources": "node scripts/fetch-sources.mjs --check",
+    "verify-bytecode": "node scripts/verify-bytecode.mjs",
+    "build": "forge build",
+    "test": "forge test",
+    "typecheck": "echo \"n/a (solidity)\"",
+    "lint": "echo \"n/a (solidity)\""
+  }
+}

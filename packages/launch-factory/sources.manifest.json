@@ -1,0 +1,1486 @@
+{
+  "about": "Hashes of every Solidity source file of this package as fetched, and the one line that differs from the fetched sources. Checked by scripts/fetch-sources.mjs.",
+  "provenance": {
+    "origin": "Clanker v5 on Base mainnet: the full-source verification bundles of each deployed contract on Sourcify. The sources are not published in a public repository.",
+    "chainId": 8453,
+    "api": "https://sourcify.dev/server/v2/contract/8453/<address>?fields=sources",
+    "fetchedAt": "2026-12-01T21:40:00Z",
+    "contracts": [
+      {
+        "name": "TaxLaunchOperations",
+        "fullyQualifiedName": "src/tax/TaxLaunchOperations.sol:TaxLaunchOperations",
+        "address": "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "role": "linked library of the factory",
+        "howFound": "compilerSettings.libraries of the factory bundle on Sourcify; link reference in the factory bytecode",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "58268538",
+          "verifiedAt": "2026-11-03T21:45:40Z"
+        },
+        "deployment": {
+          "transactionHash": "0x92e8955726a7faf89610478640453ac4dd8638876c0e7a94faec634b9955ebb1",
+          "blockNumber": 53331367,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {},
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 62
+      },
+      {
+        "name": "TaxLaunchHook",
+        "fullyQualifiedName": "src/tax/TaxLaunchHook.sol:TaxLaunchHook",
+        "address": "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "role": "swap hook",
+        "howFound": "factory.hook() and factory constructor argument 2",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "58268558",
+          "verifiedAt": "2026-11-03T21:45:52Z"
+        },
+        "deployment": {
+          "transactionHash": "0xe821dd396043bded7dc48c6a5eed01c7203ff8f5a2e5b2d1bab1d49958479580",
+          "blockNumber": 53331368,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {},
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 44
+      },
+      {
+        "name": "FeeEscrow",
+        "fullyQualifiedName": "src/FeeEscrow.sol:FeeEscrow",
+        "address": "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "role": "fee escrow",
+        "howFound": "hook.feeEscrow()",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "57826651",
+          "verifiedAt": "2026-11-03T21:45:58Z"
+        },
+        "deployment": {
+          "transactionHash": "0x1f050eabd670ec3fa970f314e404ab7f6c97c2f1c116328c2e0fa963c4b1b909",
+          "blockNumber": 53331369,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {},
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 17
+      },
+      {
+        "name": "TaxLaunchTokenDeployer",
+        "fullyQualifiedName": "src/tax/TaxLaunchTokenDeployer.sol:TaxLaunchTokenDeployer",
+        "address": "0xc25FfE6374EdcCb5bFCcA3b9684046a426AbCE6A",
+        "role": "token deployer",
+        "howFound": "factory.tokenDeployer() and factory constructor argument 3",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "57826655",
+          "verifiedAt": "2026-11-03T21:46:05Z"
+        },
+        "deployment": {
+          "transactionHash": "0x3dbfad1d28255b1d24d0492636e550286a5f9a04b4523c3d326ba5d2de9d8c69",
+          "blockNumber": 53331370,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {},
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 6
+      },
+      {
+        "name": "TaxDividendClaimHelper",
+        "fullyQualifiedName": "src/tax/TaxDividendClaimHelper.sol:TaxDividendClaimHelper",
+        "address": "0xe896454E417400a9d7766497764e4dEBf91534BD",
+        "role": "dividend claim helper",
+        "howFound": "dividendDeployer.implementation().claimHelper()",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "57826656",
+          "verifiedAt": "2026-11-03T21:46:09Z"
+        },
+        "deployment": {
+          "transactionHash": "0x8fb57f274a6f0793b2eca1a1701da90e968a05f3f5b9fad0e8e3c8fbc99617e2",
+          "blockNumber": 53331371,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {},
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 5
+      },
+      {
+        "name": "TaxDividend",
+        "fullyQualifiedName": "src/tax/TaxDividend.sol:TaxDividend",
+        "address": "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "role": "dividend tracker implementation (cloned per coin)",
+        "howFound": "dividendDeployer.implementation()",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "57826667",
+          "verifiedAt": "2026-11-03T21:46:19Z"
+        },
+        "deployment": {
+          "transactionHash": "0xcbdf7b671c34994a03084783cb37ed679e2e8c5a66fcbef71ca902c2189126a6",
+          "blockNumber": 53331372,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {},
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 30
+      },
+      {
+        "name": "TaxDividendDeployer",
+        "fullyQualifiedName": "src/tax/TaxDividendDeployer.sol:TaxDividendDeployer",
+        "address": "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "role": "dividend deployer",
+        "howFound": "factory.dividendDeployer() and factory constructor argument 4",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "57826682",
+          "verifiedAt": "2026-11-03T21:46:28Z"
+        },
+        "deployment": {
+          "transactionHash": "0x15bc1fba8b23c0d1ac0a2236eaf7f90189a0bd6141ac113ca948ca9f2db20668",
+          "blockNumber": 53331373,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {},
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 32
+      },
+      {
+        "name": "TaxRWAERC20LaunchpadFactory",
+        "fullyQualifiedName": "src/tax/TaxRWAERC20LaunchpadFactory.sol:TaxRWAERC20LaunchpadFactory",
+        "address": "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "role": "factory",
+        "howFound": "starting point",
+        "sourcify": {
+          "match": "match",
+          "creationMatch": "match",
+          "runtimeMatch": "match",
+          "matchId": "58268672",
+          "verifiedAt": "2026-11-03T21:47:01Z"
+        },
+        "deployment": {
+          "transactionHash": "0x3e8d497dd733d44855f5a7230f355ed73604a75729582fd310442a7b2287de62",
+          "blockNumber": 53331374,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {
+            "src/tax/TaxLaunchOperations.sol": {
+              "TaxLaunchOperations": "0x533179df1316420a83c20e6bd6ec092ae82aa967"
+            }
+          },
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 65
+      },
+      {
+        "name": "TaxLaunchValidation",
+        "fullyQualifiedName": "src/tax/TaxLaunchValidation.sol:TaxLaunchValidation",
+        "address": "0x830feA2a841318876b0496181aBD006C6A145033",
+        "role": "launch validation (created by the factory constructor)",
+        "howFound": "factory.launchValidation()",
+        "sourcify": {
+          "match": "match",
+          "creationMatch": null,
+          "runtimeMatch": "match",
+          "matchId": "58268703",
+          "verifiedAt": "2026-11-03T21:47:16Z"
+        },
+        "deployment": {
+          "transactionHash": null,
+          "blockNumber": null,
+          "deployer": null
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {
+            "src/tax/TaxLaunchOperations.sol": {
+              "TaxLaunchOperations": "0x533179df1316420a83c20e6bd6ec092ae82aa967"
+            }
+          },
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 62
+      },
+      {
+        "name": "AnnouncementRegistry",
+        "fullyQualifiedName": "src/AnnouncementRegistry.sol:AnnouncementRegistry",
+        "address": "0x1B417526da9737cA99956e32cdfB674d6C9f097a",
+        "role": "announcement registry",
+        "howFound": "factory.announcementRegistry()",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "57826697",
+          "verifiedAt": "2026-11-03T21:47:24Z"
+        },
+        "deployment": {
+          "transactionHash": "0xe83173ba104849dbb685b519a4094e59121a3bcb408774c0052b7fd98b5d0d95",
+          "blockNumber": 53331378,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {},
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 1
+      },
+      {
+        "name": "MetaDexSwapXLaunchBuyAdapter",
+        "fullyQualifiedName": "src/MetaDexSwapXLaunchBuyAdapter.sol:MetaDexSwapXLaunchBuyAdapter",
+        "address": "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544",
+        "role": "launch-buy adapter (live)",
+        "howFound": "hook.launchBuyAdapter(); verified on Basescan, imported into Sourcify on 2026-12-01 through POST /server/v2/verify/etherscan/8453/<address>",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "60429079",
+          "verifiedAt": "2026-12-01T21:38:50Z"
+        },
+        "deployment": {
+          "transactionHash": "0x615bc2caec7d5a891b3886150845249587cf71be89315f1d5147557547d0c759",
+          "blockNumber": 61377531,
+          "deployer": "0x89dcDFe8625aa04840C03cEFb9aE8eA63F4a79C4"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "erc4626-tests/=lib/v4-core/lib/openzeppelin-contracts/lib/erc4626-tests/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 34
+      },
+      {
+        "name": "SwapXLaunchBuyAdapter",
+        "fullyQualifiedName": "src/SwapXLaunchBuyAdapter.sol:SwapXLaunchBuyAdapter",
+        "address": "0x5C65823dC5eaf0C37205F73213fC2f73D359DA4d",
+        "role": "launch-buy adapter (superseded, no longer wired to the hook)",
+        "howFound": "packages/shared/src/addresses.ts; replaced on chain by the live adapter above",
+        "sourcify": {
+          "match": "exact_match",
+          "creationMatch": "exact_match",
+          "runtimeMatch": "exact_match",
+          "matchId": "57826737",
+          "verifiedAt": "2026-11-03T21:47:30Z"
+        },
+        "deployment": {
+          "transactionHash": "0xbf32e8c466bd1b641ac1df036eaca22df0b0af1072f74f68e1f0530ae5c15bef",
+          "blockNumber": 53331394,
+          "deployer": "0x4e45AfD0939FcBf8e0e1EeBC65af727AA86a0eC7"
+        },
+        "compilerVersion": "0.8.26+commit.8a97fa7a",
+        "compilerSettings": {
+          "viaIR": true,
+          "metadata": {
+            "appendCBOR": true,
+            "bytecodeHash": "ipfs",
+            "useLiteralContent": false
+          },
+          "libraries": {},
+          "optimizer": {
+            "runs": 200,
+            "enabled": true
+          },
+          "evmVersion": "cancun",
+          "remappings": [
+            "forge-std/=lib/forge-std/src/",
+            "base-std/=lib/base-std/src/",
+            "base-std-test/=lib/base-std/test/",
+            "v4-core/=lib/v4-core/",
+            "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+            "solmate/=lib/v4-core/lib/solmate/",
+            "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+            "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+            "hardhat/=lib/v4-core/node_modules/hardhat/",
+            "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/"
+          ]
+        },
+        "fileCount": 32,
+        "superseded": true,
+        "differs": {
+          "src/SwapXLaunchBuyAdapter.sol": "15e62ff87cbf1c0b762537d3fcfb6109b4d3afa4318cb846e60aac547feb663c"
+        }
+      }
+    ]
+  },
+  "hashAlgorithm": "sha256 of the file bytes as returned by Sourcify (UTF-8)",
+  "change": {
+    "path": "src/tax/TaxRWAERC20LaunchpadFactory.sol",
+    "line": 21,
+    "from": "    uint16 public constant TOKEN_ADDRESS_SUFFIX = 0xcccc;",
+    "to": "    uint16 public constant TOKEN_ADDRESS_SUFFIX = 0xbbbb;",
+    "sha256Before": "0305f8ce6141de801f12901e0345135b41e6bc895a4e786e74e3cd6e09c6fff6",
+    "sha256After": "308ceb3561e3bd3cc8a4be13a11c1c9bf9b1a7fabe095a49bf002072a3fa3d2b"
+  },
+  "files": {
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/access/Ownable.sol": {
+      "sha256": "38578bd71c0a909840e67202db527cc6b4e6b437e0f39f0c909da32c1e30cb81",
+      "bytes": 3102,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/access/Ownable2Step.sol": {
+      "sha256": "90f1f1cdd07ce4b90e987065e82899fdaa6ef967d1996915143c6e39818e160c",
+      "bytes": 1993,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/interfaces/draft-IERC6093.sol": {
+      "sha256": "4aea87243e6de38804bf8737bf86f750443d3b5e63dd0fd0b7ad92f77cdbd3e3",
+      "bytes": 6532,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0xc25FfE6374EdcCb5bFCcA3b9684046a426AbCE6A",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/proxy/Clones.sol": {
+      "sha256": "aa3a7affee5a2bc8adb1d8bfca65ce3d6ebda77cdfbf5b6a0b68a73faef27ec5",
+      "bytes": 4160,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol": {
+      "sha256": "a8b7eafa0fdc7cb5a644c8c61a8e4c51e031d5e1e6f268f72dbe18b768ead56e",
+      "bytes": 8910,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol": {
+      "sha256": "6f2faae462e286e24e091d7718575179644dc60e79936ef0c92e2d1ab3ca3cee",
+      "bytes": 2779,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0xc25FfE6374EdcCb5bFCcA3b9684046a426AbCE6A",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/token/ERC20/extensions/IERC20Metadata.sol": {
+      "sha256": "1d079c20a192a135308e99fa5515c27acfbb071e6cdb0913b13634e630865939",
+      "bytes": 683,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0xc25FfE6374EdcCb5bFCcA3b9684046a426AbCE6A",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/token/ERC20/extensions/IERC20Permit.sol": {
+      "sha256": "912509e0e9bf74e0f8a8c92d031b5b26d2d35c6d4abf3f56251be1ea9ca946bf",
+      "bytes": 3803,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/token/ERC20/utils/SafeERC20.sol": {
+      "sha256": "471157c89111d7b9eab456b53ebe9042bc69504a64cb5cc980d38da9103379ae",
+      "bytes": 5770,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/utils/Address.sol": {
+      "sha256": "b3710b1712637eb8c0df81912da3450da6ff67b0b3ed18146b033ed15b1aa3b9",
+      "bytes": 6262,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/utils/Context.sol": {
+      "sha256": "847fda5460fee70f56f4200f59b82ae622bb03c79c77e67af010e31b7e2cc5b6",
+      "bytes": 963,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/utils/ReentrancyGuard.sol": {
+      "sha256": "8d0bac508a25133c9ff80206f65164cef959ec084645d1e7b06050c2971ae0fc",
+      "bytes": 3240,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0xe896454E417400a9d7766497764e4dEBf91534BD",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/lib/openzeppelin-contracts/contracts/utils/math/Math.sol": {
+      "sha256": "a6ee779fc42e6bf01b5e6a963065706e882b016affbedfd8be19a71ea48e6e15",
+      "bytes": 15118,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/src/interfaces/IExtsload.sol": {
+      "sha256": "9421ef4ba198d94058cd9a4c9fd2d663c61fc682f7dafa449a873456853f0025",
+      "bytes": 1023,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/interfaces/IExttload.sol": {
+      "sha256": "c21643d2c7f48d2d2407438a64a3ff0f376324cf6a0c62608977713652308c9e",
+      "bytes": 699,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/interfaces/IHooks.sol": {
+      "sha256": "aca1db9898026d9a4b8740752fb0dbfc6a55e4bede6a949c6af4e07d626f6900",
+      "bytes": 8300,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/interfaces/IPoolManager.sol": {
+      "sha256": "173a3f93aeb39373271ebe2bfb961d824922378a39b7a5e983acbb1c122d296e",
+      "bytes": 13449,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/interfaces/IProtocolFees.sol": {
+      "sha256": "807d68adea106ec2aa51a8009155de09ebfe09e1ee7053d5a5ae448d7e840654",
+      "bytes": 2489,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/interfaces/callback/IUnlockCallback.sol": {
+      "sha256": "2e4a514730654da2e08a82eff5b3eabae12dc1c6198951396e1d466d4c0e223e",
+      "bytes": 488,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/src/interfaces/external/IERC20Minimal.sol": {
+      "sha256": "5e966a2d22b3b234a56af4b17e36bf7be90f9b29b1ddb6a15bfefc0b6dab4282",
+      "bytes": 3041,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/interfaces/external/IERC6909Claims.sol": {
+      "sha256": "1cd65496c829036bc6aee67bc71363ab5fb6989c65e793087d0e1e2379f7d7d8",
+      "bytes": 3162,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/BitMath.sol": {
+      "sha256": "e8a45eb3d57f9427fc47bbb2543c1a6a5f394113b378123ac7ca9f113a7502b4",
+      "bytes": 2609,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/CurrencyReserves.sol": {
+      "sha256": "b38f1d3807d90bbccb865c0d96caf1ef92d6df9b69adbbe43b1d12e1241523c9",
+      "bytes": 1289,
+      "license": "BUSL-1.1",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/src/libraries/CustomRevert.sol": {
+      "sha256": "9d3dbe6b742cb1ac30f57df89d879ade9649389de1165fc637114bd062d39fca",
+      "bytes": 5174,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/FixedPoint128.sol": {
+      "sha256": "1ca2f55160697b73bd66fd27c8724d79a57108121ce1e8a0ab8b79f38bb58fbb",
+      "bytes": 297,
+      "license": "MIT",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/FixedPoint96.sol": {
+      "sha256": "66ee26d4fb3ac639124bdfa27d3256d196970997fa127c09e9bf7154e30d4590",
+      "bytes": 366,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/src/libraries/FullMath.sol": {
+      "sha256": "a9607255a6fd604d9c92f6b7416811c38b9d86e5dfdb0c345a494ebd35f7a4a3",
+      "bytes": 5463,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/Hooks.sol": {
+      "sha256": "f6012d7f627259f8f32816ee8e10b1d6244067c602a178072732bcaa32086b17",
+      "bytes": 16485,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/src/libraries/LPFeeLibrary.sol": {
+      "sha256": "e96c3fa7deac991dc09b6c5e560a340d01d6c68ccba483d4b29f8a66e5aa44e0",
+      "bytes": 3596,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/LiquidityMath.sol": {
+      "sha256": "67a39e58732340af4870342ba9230691f35501d89ed8725ca1b338deaa0eb26a",
+      "bytes": 742,
+      "license": "MIT",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/Lock.sol": {
+      "sha256": "29cd41a53de22514164e638e7bc965ccf4d9f34b455b43a1a15e06a8cb86e7f1",
+      "bytes": 930,
+      "license": "BUSL-1.1",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/src/libraries/NonzeroDeltaCount.sol": {
+      "sha256": "0ae35ca64da2527b4e1f7afa4ca10c4b65af952dc473c33b6663101e8d199f40",
+      "bytes": 1460,
+      "license": "BUSL-1.1",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/src/libraries/ParseBytes.sol": {
+      "sha256": "6a6f3d1cec0143fd70ea68c34e6dce3bde72f368b213f1a225ada23dbfd99bb8",
+      "bytes": 1200,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/src/libraries/Position.sol": {
+      "sha256": "3dc4e2ad1564fa94eddf3ff06ce9ac592c9d578ea64ca194050382da454c8fcb",
+      "bytes": 4813,
+      "license": "BUSL-1.1",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/SafeCast.sol": {
+      "sha256": "c1a815a41607be5b4c86ca588a951f368156da8ee21bdfc18b5d51b58a0f27be",
+      "bytes": 2269,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/StateLibrary.sol": {
+      "sha256": "eebdbc1b6e431072ce5521b9e1b603d43831e3b6e062743e6665e070d5cf8a1a",
+      "bytes": 16027,
+      "license": "MIT",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/TickMath.sol": {
+      "sha256": "272d4f6d3ff9ae33596ebcdb84a71a3c2d4542ae8fb5c88ddf1aca8043f5d06b",
+      "bytes": 12382,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/libraries/TransientStateLibrary.sol": {
+      "sha256": "9835fca9df8b3f649def66835c5d7ee68de6a6cbe92bf255eb5d8b92a6a8d60e",
+      "bytes": 2361,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/src/types/BalanceDelta.sol": {
+      "sha256": "320d9c13dec135c3903729e66d3a1040fe86d537a7ee53728915012ca183af32",
+      "bytes": 2339,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/types/BeforeSwapDelta.sol": {
+      "sha256": "6aee06f1553e879f5909e8f4c0eac26ec23dd4821a7e56e4d5077db39a227e12",
+      "bytes": 1466,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/types/Currency.sol": {
+      "sha256": "ba6726fd24fbc66848208dfbb2899116c10729c505e6e5552316ac2444f1dfc3",
+      "bytes": 5458,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/types/PoolId.sol": {
+      "sha256": "548424ac50ad58212545da70207283fb8990731578c115c85d5acbcb0e1d3c9f",
+      "bytes": 539,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/src/types/PoolKey.sol": {
+      "sha256": "99e1afe285b5c614ebc9586ab5196db9d24a63fd924a449f5d99f490a6a6d6a9",
+      "bytes": 805,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "lib/v4-core/test/utils/CurrencySettler.sol": {
+      "sha256": "afe4d7de04f55f35f25bae046a96baa4137709b9df13d90b76c643a1317df6b8",
+      "bytes": 2406,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "lib/v4-core/test/utils/LiquidityAmounts.sol": {
+      "sha256": "2c766733b2696500b84f8dc129aed21dcc92d4af0929ae14684e0bf3cda15a95",
+      "bytes": 6737,
+      "license": "UNLICENSED",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/AnnouncementRegistry.sol": {
+      "sha256": "98dd5fb8cc734a625e81256159a604b5a7912bec303a7491b2eb77ead1f3e709",
+      "bytes": 2147,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0x1B417526da9737cA99956e32cdfB674d6C9f097a"
+      ]
+    },
+    "src/FeeEscrow.sol": {
+      "sha256": "21a7f81a3038297c77d1af81b578f2d76e64bb6ce9ac55bf30b0dbe7cfa589e4",
+      "bytes": 5012,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x5dd237d1f716C65426CCd2FAe82B95109825FA61",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/LaunchBuyAdapterBase.sol": {
+      "sha256": "36bcbe5ed82022bac326db11f9d3d5091e97d7c122ccbf23c494f01fb46427dc",
+      "bytes": 8558,
+      "license": "MIT",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "src/MetaDexSwapXLaunchBuyAdapter.sol": {
+      "sha256": "0203a5261ce93cfa27dc332ba3af9d91d4414335e921b8bdbd9ce93277c5f054",
+      "bytes": 3975,
+      "license": "MIT",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "src/SwapXLaunchBuyAdapter.sol": {
+      "sha256": "3fce1d6163d1df533f4c1431ce04d271ddf4154f756f38648345c71b9a591290",
+      "bytes": 16320,
+      "license": "MIT",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "src/base/BaseHook.sol": {
+      "sha256": "74ec634e0d5c41088d3b30e6b0c602f393e0e2102a4494fc6780a9324eece414",
+      "bytes": 7040,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/interfaces/IAerodromeCLFactory.sol": {
+      "sha256": "1686cd0cfaca7dee956e3931e2c1cf277d6f1976d4afa88fe3d61ba22c71d0ee",
+      "bytes": 509,
+      "license": "MIT",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "src/interfaces/IAerodromeCLPool.sol": {
+      "sha256": "6d68c601cb5a0c342b35d99e85b2e566117f23d6e7ae30a8517b83c6c331c3db",
+      "bytes": 143,
+      "license": "MIT",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "src/interfaces/ICreatorRightsReceiver.sol": {
+      "sha256": "5b6587f2a1bc09e42671a7142c3455c7045f659e4fdfa01c98b5d34141e705b4",
+      "bytes": 268,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/interfaces/ILaunchBuyAdapter.sol": {
+      "sha256": "4d1e9c7795fedf89a91853137170ea4daf32a209fd7c7b21bd694eef0bf3763b",
+      "bytes": 1029,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033",
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "src/interfaces/ILaunchTokenMetadata.sol": {
+      "sha256": "2652fa170505442fcc4a9b8d6fd99b541b72fe99cb0d02b3741d1977a24e602a",
+      "bytes": 390,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/interfaces/IRWAQuoteRegistry.sol": {
+      "sha256": "c88f2c3055c9517e7647fdfb832519400177b238158edb9af3e60da5fe746d2d",
+      "bytes": 1706,
+      "license": "MIT",
+      "bundles": [
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0"
+      ]
+    },
+    "src/interfaces/ISwapX.sol": {
+      "sha256": "a013710f41c92a94bad3da34b4a11f94598fc3622192abd0736ee1c28deebcb6",
+      "bytes": 1134,
+      "license": "MIT",
+      "bundles": [
+        "0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544"
+      ]
+    },
+    "src/tax/LaunchConsent.sol": {
+      "sha256": "6a471e8d8d596fc4dcb574f9ece076f0b2581f3a65440c2bce6fc84ee6f78d9d",
+      "bytes": 3646,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxDividend.sol": {
+      "sha256": "47ecd6cf003edf6d720b90f73ec074f467ec52a253da73601a24bff13dcc6b1f",
+      "bytes": 20051,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxDividendClaimHelper.sol": {
+      "sha256": "33194f57a9b96f8f058c2cc62db28b3e4f14c4db6dc09278804d5a7621fd8c0e",
+      "bytes": 3615,
+      "license": "MIT",
+      "bundles": [
+        "0xe896454E417400a9d7766497764e4dEBf91534BD"
+      ]
+    },
+    "src/tax/TaxDividendDeployer.sol": {
+      "sha256": "7c39c2c70df5c2600484788f416c413d7913ab94fe069a4a4e4a5a77df4b0f94",
+      "bytes": 1791,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxERC20FactoryBase.sol": {
+      "sha256": "0e5055db70c685b253b147c95049c3e6385fb8ae674c15ab1edb73f0cdf3043e",
+      "bytes": 3036,
+      "license": "MIT",
+      "bundles": [
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0"
+      ]
+    },
+    "src/tax/TaxFeeMath.sol": {
+      "sha256": "810c1653234afe841a41ab88957151f9217c28d22a2198176d9a9599ded36457",
+      "bytes": 11377,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxLaunchHook.sol": {
+      "sha256": "f73e717570e57c0a6bc218e66533c6223c9e5754e6e4c9f42c680ef0cc1869c0",
+      "bytes": 39547,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxLaunchOperations.sol": {
+      "sha256": "6907796156bc746762cf82b8367c16c87d6510a55c38fcad95fc35adec549955",
+      "bytes": 10843,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxLaunchToken.sol": {
+      "sha256": "c9a5eafb0b2efdeedb0a648f1aff682decf09c65b5d26d75112f187d13d36dae",
+      "bytes": 8164,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0xc25FfE6374EdcCb5bFCcA3b9684046a426AbCE6A",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxLaunchTokenDeployer.sol": {
+      "sha256": "6e06c1beda1b8b1f8e459b7da1596508898dc82e99940fa7c5029a41ef93de08",
+      "bytes": 3066,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0xc25FfE6374EdcCb5bFCcA3b9684046a426AbCE6A",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxLaunchValidation.sol": {
+      "sha256": "984363fcc1804e6f352010811979f312b16e5c86241786960c630ad358296cd7",
+      "bytes": 17010,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxLaunchpadFactoryCore.sol": {
+      "sha256": "83ef4d5796b856570a49bb59cc4f2e36896e639b6bb0a3acbae7c089848ab285",
+      "bytes": 36725,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/TaxRWAERC20LaunchpadFactory.sol": {
+      "sha256": "0305f8ce6141de801f12901e0345135b41e6bc895a4e786e74e3cd6e09c6fff6",
+      "bytes": 9505,
+      "license": "MIT",
+      "bundles": [
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0"
+      ]
+    },
+    "src/tax/TaxSuiteConstants.sol": {
+      "sha256": "ac835a9be26bce51ea640f353ba6a8ad687c0517b00b05a222688ce8e7bb8d5d",
+      "bytes": 787,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0xe896454E417400a9d7766497764e4dEBf91534BD",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/interfaces/ILaunchConsent.sol": {
+      "sha256": "3060eb219c76c396a98afdc53550b2561ac57dcaa25d3c58d8f294e84acb1abf",
+      "bytes": 823,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/interfaces/ITaxDividend.sol": {
+      "sha256": "33e638b415126891f2eb3eba6903f8e67edc46872d1d4f2b08c2ff58e85f8d48",
+      "bytes": 1723,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0xc25FfE6374EdcCb5bFCcA3b9684046a426AbCE6A",
+        "0xe896454E417400a9d7766497764e4dEBf91534BD",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/interfaces/ITaxDividendClaimHelper.sol": {
+      "sha256": "8ad0dfa857993d8dc451bb2a5fa35ed4e4deee6065fae01bc8cbc575d209d211",
+      "bytes": 398,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x5E320eA6278107968C119942E57d876c5F922AcC",
+        "0xe896454E417400a9d7766497764e4dEBf91534BD",
+        "0x4C9C5D7Eb2D8092903262b15B720DFCc8d07E78f",
+        "0xaaC0069616eF93337BC73BEB38CD54B883d4521e",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    },
+    "src/tax/interfaces/ITaxFeeAdmin.sol": {
+      "sha256": "ee03459231c239dc34323eb87ebc4d6334d7534983635cadf1b8522d2c04e2e0",
+      "bytes": 1025,
+      "license": "MIT",
+      "bundles": [
+        "0x533179dF1316420a83C20e6bd6EC092Ae82aa967",
+        "0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0",
+        "0x830feA2a841318876b0496181aBD006C6A145033"
+      ]
+    }
+  }
+}

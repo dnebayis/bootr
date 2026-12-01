@@ -1,0 +1,57 @@
+# The compiler settings below are the ones recorded on Sourcify for the deployed contracts this package was
+# taken from (see sources.manifest.json). Changing any of them changes the bytecode or its metadata hash;
+# scripts/verify-bytecode.mjs fails if the build no longer reproduces the on-chain code.
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+test = "test"
+script = "script"
+solc = "0.8.26"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+evm_version = "cancun"
+bytecode_hash = "ipfs"
+cbor_metadata = true
+use_literal_content = false
+auto_detect_remappings = false
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "base-std/=lib/base-std/src/",
+  "base-std-test/=lib/base-std/test/",
+  "v4-core/=lib/v4-core/",
+  "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+  "solmate/=lib/v4-core/lib/solmate/",
+  "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+  "@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+  "hardhat/=lib/v4-core/node_modules/hardhat/",
+  "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/",
+]
+# forge script deploys the linked library through the CREATE2 deployer. With the default salt it would land on
+# the address of the instance the sources were fetched from and reuse it; this salt gives the package its own.
+create2_library_salt = "0x626f6f74722e6c61756e63682d666163746f72792e6c69627261727900000000"
+# The deploy script reads the list of pairs from the research data file.
+fs_permissions = [{ access = "read", path = "../../docs/research/data" }]
+
+# The live launch-buy adapter was deployed later with a slightly different remapping list. Remappings are
+# part of the metadata hash, so reproducing that one contract byte for byte needs its own list.
+[profile.adapter]
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "base-std/=lib/base-std/src/",
+  "base-std-test/=lib/base-std/test/",
+  "v4-core/=lib/v4-core/",
+  "@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+  "solmate/=lib/v4-core/lib/solmate/",
+  "ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+  "erc4626-tests/=lib/v4-core/lib/openzeppelin-contracts/lib/erc4626-tests/",
+  "openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/",
+]
+
+# The copied sources are kept as fetched, so forge's style lints are not applied to them.
+[lint]
+lint_on_build = false
+
+[rpc_endpoints]
+base = "${BASE_RPC_URL}"

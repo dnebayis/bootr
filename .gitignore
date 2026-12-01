@@ -23,5 +23,13 @@ packages/contracts/broadcast/
 # foundry libs are installed via `pnpm --filter @bootr/contracts setup` (no submodules)
 packages/contracts/lib/
 
+# launch-factory: third-party sources are fetched from Sourcify by `pnpm --filter @bootr/launch-factory setup`
+packages/launch-factory/lib/
+packages/launch-factory/out/
+packages/launch-factory/out-adapter/
+packages/launch-factory/cache/
+packages/launch-factory/cache-adapter/
+packages/launch-factory/broadcast/
+
 # local application assets (demo videos)
 docs/applications/*.mp4
