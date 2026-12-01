@@ -53,5 +53,9 @@ remappings = [
 [lint]
 lint_on_build = false
 
+# `forge fmt` must never rewrite them either.
+[fmt]
+ignore = ["src/**"]
+
 [rpc_endpoints]
 base = "${BASE_RPC_URL}"
