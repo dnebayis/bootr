@@ -2,7 +2,8 @@ import { ponder } from 'ponder:registry';
 import * as schema from 'ponder:schema';
 import type { Address, Hex } from 'viem';
 
-import { LaunchHookAbi, LaunchTokenAbi } from '../abis/LaunchSuite';
+import { BootrCoinLauncherAbi } from '../abis/BootrCoinLauncher';
+import { LaunchFactoryAbi, LaunchHookAbi, LaunchTokenAbi } from '../abis/LaunchSuite';
 import { safeMessage } from '../rpc-budget';
 import {
   coinEditPatch,
@@ -45,6 +46,27 @@ import { lc, type Ctx } from './lib/store';
 /** A printable symbol of at most 32 characters from a token's own `symbol()`. */
 function cleanSymbol(raw: unknown): string {
   return typeof raw === 'string' ? raw.replace(/[^\x20-\x7e]/g, '').trim().slice(0, 32) : '';
+}
+
+const validDecimals = (v: unknown): number | null => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= 36 ? n : null;
+};
+
+/**
+ * The decimals of a paired asset: as the factory registered it (the factory named by the env, else the launcher's own
+ * `factory()`), else what `own()` reads from the token, else 18.
+ */
+async function quoteDecimals(context: Ctx, factory: Address | null, launcher: Address, quote: Address, own: () => Promise<unknown>): Promise<number> {
+  try {
+    const address = factory ?? (await context.client.readContract({ abi: BootrCoinLauncherAbi, address: launcher, functionName: 'factory' }));
+    const [registered, decimals] = await context.client.readContract({ abi: LaunchFactoryAbi, address, functionName: 'quoteConfig', args: [quote] });
+    const n = registered ? validDecimals(decimals) : null;
+    if (n !== null) return n;
+  } catch (err) {
+    console.warn(`[indexer] quoteConfig(${quote}) failed, reading the token's own decimals: ${safeMessage(err)}`);
+  }
+  return validDecimals(await own()) ?? 18;
 }
 
 if (enabledSources().BootrCoinLauncher) {
@@ -93,12 +115,13 @@ if (enabledSources().BootrCoinLauncher) {
     const pairedToken = coinIsToken0 ? key.currency1 : key.currency0;
     const read = <T>(address: Address, fn: 'name' | 'symbol' | 'decimals' | 'totalSupply', fallback: T) =>
       context.client.readContract({ abi: LaunchTokenAbi, address, functionName: fn }).catch(() => fallback) as Promise<T>;
-    // ETH and USDC are known by address and have a USD price; any other registered asset is named by its own views.
+    // ETH and USDC are known by address and have a USD price. Any other registered asset is named by its own
+    // `symbol()`, and its decimals are the ones the factory registered it with (`quoteConfig`: what the pool's start
+    // price was computed from), else the token's own `decimals()`, else 18.
     const known = quoteAsset(pairedToken, env.addresses);
     const pairedPriced = known.symbol !== '?';
     const pairedSymbol = pairedPriced ? known.symbol : cleanSymbol(await read<unknown>(pairedToken, 'symbol', '')) || '?';
-    const rawDecimals = pairedPriced ? known.decimals : Number(await read<unknown>(pairedToken, 'decimals', 18));
-    const pairedDecimals = Number.isInteger(rawDecimals) && rawDecimals >= 0 && rawDecimals <= 36 ? rawDecimals : 18;
+    const pairedDecimals = pairedPriced ? known.decimals : await quoteDecimals(context, suite.factory, launcher, pairedToken, () => read<unknown>(pairedToken, 'decimals', 18));
 
     const startingTick = facts.startingTick ?? 0;
     if (facts.startingTick === null) console.warn(`[indexer] coin ${token}: no Initialize of pool ${s.poolId} in the launch receipt; its price is unknown until the first trade`);

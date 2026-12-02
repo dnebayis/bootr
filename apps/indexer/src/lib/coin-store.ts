@@ -171,6 +171,23 @@ async function bucketsOf(context: Ctx, coin: Hex): Promise<Bucket[]> {
 /** A coin's hourly buckets, for the snapshot's rolling figures. */
 export const coinBuckets = bucketsOf;
 
+/** The hook's `MAX_FEE_SLOTS`. */
+const MAX_FEE_SLOTS = 7;
+
+/**
+ * A coin's fee slots in slot order, read by key (`<coin>-<slot>`, slots are numbered from 0 without gaps) rather than
+ * by a query: this runs once per swap, and a query makes Ponder write its pending rows out first.
+ */
+async function coinSlots(context: Ctx, coin: Hex) {
+  const out: (typeof schema.coinFeeSlot.$inferSelect)[] = [];
+  for (let slot = 0; slot < MAX_FEE_SLOTS; slot++) {
+    const row = await context.db.find(schema.coinFeeSlot, { id: `${coin}-${slot}` });
+    if (!row) break;
+    out.push(row);
+  }
+  return out;
+}
+
 /**
  * Book one swap of a coin's pool whole (lib/coin-swaps.ts `hookSwaps`): the trade, the coin's pool state, price and
  * rolling figures, and every credit the hook made for it, each to its slot's or kind's balance. Applied once: a swap
@@ -210,7 +227,7 @@ export async function applyHookSwap(context: Ctx, c: CoinRow, g: HookSwap, m: Sw
   await context.db.insert(schema.coinWindow).values({ id: c.id, buckets }).onConflictDoUpdate({ buckets });
 
   // Credits: each slot credit to its slot, in the hook's own order.
-  const slots = await context.db.sql.select().from(schema.coinFeeSlot).where(eq(schema.coinFeeSlot.coin, c.id));
+  const slots = await coinSlots(context, c.id);
   const slotCredits = g.credits.filter((x) => x.kind === 'slot');
   const matched = matchSlots(slotCredits, slots);
   const priced = { ...c, priceUsd: f.market.priceUsd };

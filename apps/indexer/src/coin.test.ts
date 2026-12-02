@@ -39,6 +39,8 @@ const COIN = '0x80ab1162758cb42a32b22f6f7c39749c8906cccc';
 const POOL_ID = '0x545624d7a51f1be9b8981ca5274cd20e875e5774a8920ff120d72ac14d396b2f';
 const CREATOR = '0x2497aaaa2832b6e0ade9e09ec51911a4d955b33f';
 const TRACKER = '0x505d58f1538b6d762db85c1613eb228f08a174ec';
+/** A stock token of the factory's list: a paired asset without a USD price here. */
+const STOCK = '0xb20000000000000000000078ee7ce2fe4908108c';
 /** Inco's shared vault, as a wrapper's `commonVault()` answers. */
 const VAULT = '0x35a38efec618cd1924cbf4fb84be187323fa7e55';
 
@@ -69,15 +71,18 @@ beforeEach(() => {
 });
 
 /** A store with the agent coins' cached ETH/USD in it, and a way to play receipts through whatever Ponder would deliver. */
-async function world() {
+async function world(o: { registry?: 'ok' | 'fails' } = {}) {
   const { db, rows } = fake.fakeDb();
   const receipts = new Map<string, { blockHash: string; from: string; logs: FixtureLog[] }>();
-  const readContract = vi.fn(async ({ functionName }: { functionName: string }) => {
+  const readContract = vi.fn(async ({ functionName, address }: { functionName: string; address: string }) => {
     if (functionName === 'latestRoundData') return [0n, BigInt(ETH_USD) * 10n ** 8n, 0n, 1_796_000_000n, 0n];
     if (functionName === 'name') return 'Night Shift';
-    if (functionName === 'symbol') return 'NIGHT';
+    // A paired asset's own symbol, with characters a page should not get.
+    if (functionName === 'symbol') return address.toLowerCase() === STOCK ? 'AAPLc\u0000\n' : 'NIGHT';
     if (functionName === 'decimals') return 6;
     if (functionName === 'commonVault') return VAULT;
+    // The factory's registry of paired assets: the stock token was registered with 8 decimals.
+    if (functionName === 'quoteConfig' && address.toLowerCase() === OURS.factory && o.registry !== 'fails') return [true, 8, -1];
     throw new Error(`unexpected read ${functionName}`);
   });
   const client = { getTransactionReceipt: vi.fn(async ({ hash }: { hash: string }) => receipts.get(hash)!), readContract };
@@ -353,6 +358,20 @@ describe('a launch with a dev buy (the real receipt 0x2f774b3c…7f94 plus the l
     expect(w.rows('coin')).toEqual([]);
     expect(w.rows('coinPool')).toEqual([]);
     expect(w.rows('coinTrade')).toEqual([]);
+  });
+
+  it('a coin paired with another registered asset: named by the token, decimals as the factory registered it, no USD figures', async () => {
+    const w = await world();
+    await w.play(launch, { extra: launcherLogs({ quoteToken: STOCK }) });
+    expect(await w.coin(COIN)).toMatchObject({ pairedToken: STOCK, pairedSymbol: 'AAPLc', pairedDecimals: 8, pairedPriced: false, coinIsToken0: true, priceUsd: 0, marketCapUsd: 0, volumeTotalUsd: 0, volumeTotalQuote: 4_635_000n });
+    expect((await w.coin(COIN)).priceQuote as number).toBeGreaterThan(0);
+    expect(w.rows('coinPool')[0]).toMatchObject({ currency0: COIN, currency1: STOCK });
+
+    // The registry cannot be read: the token's own decimals() is taken.
+    receiptCache.resetReceipts();
+    const w2 = await world({ registry: 'fails' });
+    await w2.play(launch, { extra: launcherLogs({ quoteToken: STOCK }) });
+    expect(await w2.coin(COIN)).toMatchObject({ pairedSymbol: 'AAPLc', pairedDecimals: 6, pairedPriced: false });
   });
 
   it('a launch with privacy: PrivacyEnabled of the same receipt gives the coin its private version from the first block', async () => {

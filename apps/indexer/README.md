@@ -488,8 +488,9 @@ listed with what it reads, and none names a table of this path).
 
 **Paired assets.** A coin may pair with any asset the factory has registered. ETH and USDC, known by address, have a
 USD price here (`coin.pairedPriced`). Any other asset (the other crypto tokens, the stock tokens) is named by its own
-`symbol()` and `decimals()` and has no USD price yet: its coins carry `priceQuote`, `volumeTotalQuote` and
-`feesTotalQuote` and zero USD figures. A token calling itself USDC is not valued as USDC.
+`symbol()`, takes the decimals the factory registered it with (`quoteConfig`, else the token's `decimals()`) and has
+no USD price yet: its coins carry `priceQuote`, `volumeTotalQuote` and `feesTotalQuote` and zero USD figures. A token
+calling itself USDC is not valued as USDC.
 
 **Privacy.** A coin with privacy has one wrapper contract (Inco's). What its logs make public, and nothing more:
 

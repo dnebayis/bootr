@@ -554,7 +554,7 @@ export const LaunchFeeEscrowAbi = [
   }
 ] as const;
 
-/** `TaxRWAERC20LaunchpadFactory`: the launch events a receipt carries (`LaunchTaxConfigured`: the admitted policy and the tax configuration; `Launched`: supply, quote, tick spacing; `LaunchBuyExecuted`: the dev buy). */
+/** `TaxRWAERC20LaunchpadFactory`: the launch events a receipt carries (`LaunchTaxConfigured`: the admitted policy and the tax configuration; `Launched`: supply, quote, tick spacing; `LaunchBuyExecuted`: the dev buy) and `quoteConfig`, the registry of paired assets with the decimals each was registered with. */
 export const LaunchFactoryAbi = [
   {
     "type": "event",
@@ -811,6 +811,35 @@ export const LaunchFactoryAbi = [
       }
     ],
     "anonymous": false
+  },
+  {
+    "type": "function",
+    "name": "quoteConfig",
+    "inputs": [
+      {
+        "name": "quoteToken",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "registered",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "quoteDecimals",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "startTickToken0Frame",
+        "type": "int24",
+        "internalType": "int24"
+      }
+    ],
+    "stateMutability": "view"
   }
 ] as const;
 
