@@ -13,8 +13,12 @@ import { Empty } from '@/components/ui/Panel';
 import { TokenFilterBar } from './TokenFilterBar';
 import { TokenGrid } from './TokenGrid';
 import { TokenCardSkeleton } from './TokenCard';
-import { CoinsFeed, coinListHref, parseCoinListFilters } from '@/components/coins/CoinsFeed';
+import dynamic from 'next/dynamic';
 import { plainCoinsOn } from '@/lib/coins/feature';
+import { coinListHref, parseCoinListFilters } from '@/lib/coins/view';
+
+/** Loaded when its tab is opened, so the agent lists carry none of it. */
+const CoinsFeed = dynamic(() => import('@/components/coins/CoinsFeed').then((m) => m.CoinsFeed), { ssr: false, loading: () => <GridSkeleton /> });
 
 /** The tab of coins without an agent: a list of its own, offered only where those coins are switched on. */
 const PLAIN_TAB = 'plain';

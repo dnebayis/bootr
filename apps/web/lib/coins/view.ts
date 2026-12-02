@@ -5,7 +5,7 @@
 import { formatUnits, type Address } from 'viem';
 import { num, price, usd } from '../format';
 import { poolIdOf, type PoolKey } from '../swap/core';
-import type { Coin, CoinListFilters } from './types';
+import { COIN_SORTS, type Coin, type CoinListFilters, type CoinSort } from './types';
 
 function big(v: string | null | undefined): bigint {
   try {
@@ -110,4 +110,20 @@ export function coinListQuery(filters: CoinListFilters, after: string | null, li
   if (filters.creator) q.set('creator', filters.creator.toLowerCase());
   if (after) q.set('after', after);
   return q.toString();
+}
+
+/** The list's state as the address carries it: `/?tab=plain&privacy=1&sort=mcap`. */
+export function parseCoinListFilters(params: { get(name: string): string | null }): CoinListFilters {
+  const sort = params.get('sort');
+  return {
+    ...(COIN_SORTS.some((s) => s.id === sort) && sort !== 'bumped' ? { sort: sort as CoinSort } : {}),
+    ...(params.get('privacy') === '1' ? { privacy: true } : {}),
+  };
+}
+
+export function coinListHref(filters: CoinListFilters): string {
+  const q = new URLSearchParams({ tab: 'plain' });
+  if (filters.privacy) q.set('privacy', '1');
+  if (filters.sort && filters.sort !== 'bumped') q.set('sort', filters.sort);
+  return `/?${q}`;
 }

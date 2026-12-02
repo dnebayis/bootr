@@ -19,17 +19,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/Dialog';
 import { EyeOffIcon, LockIcon } from '@/components/ui/GlyphIcons';
 import { KV, Panel } from '@/components/ui/Panel';
-import { PRIVACY_COPY } from './CoinLaunchForm';
-
-/** The small mark of a coin with privacy, the same on the list card and on the coin's page. */
-export function PrivacyMark({ className, label = 'Privacy' }: { className?: string; label?: string }) {
-  return (
-    <span className={`inline-flex h-5 items-center gap-1 rounded-xs border border-hairline bg-canvas-soft px-1.5 text-micro font-medium text-body ${className ?? ''}`} data-testid="privacy-mark" title="Holders can keep a private balance of this coin">
-      <LockIcon size={11} />
-      {label}
-    </span>
-  );
-}
+import { PRIVACY_COPY } from '@/lib/coins/privacy-copy';
 
 /**
  * The privacy block of a plain coin's page. For now it shows state only: whether the coin has privacy, how much of it is

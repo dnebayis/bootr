@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { useCoinFeed } from '@/lib/coins/indexer';
 import { pairByAddress } from '@/lib/coins/pairs';
 import { COIN_SORTS, type Coin, type CoinListFilters, type CoinSort } from '@/lib/coins/types';
-import { coinMarketCap, coinTaxLabel, coinVolume } from '@/lib/coins/view';
+import { coinListHref, coinMarketCap, coinTaxLabel, coinVolume } from '@/lib/coins/view';
 import { age, num } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
 import { CardTilt, TokenCardSkeleton } from '@/components/tokens/TokenCard';
@@ -15,24 +15,8 @@ import { Select } from '@/components/ui/Field';
 import { Empty } from '@/components/ui/Panel';
 import { TokenImage } from '@/components/ui/TokenImage';
 import { cn } from '@/components/ui/cn';
-import { PrivacyMark } from './CoinPrivacyPanel';
+import { PrivacyMark } from './PrivacyMark';
 import { PairKindIcon } from './PairPicker';
-
-/** The list's state as the address carries it: `/?tab=plain&privacy=1&sort=mcap`. */
-export function parseCoinListFilters(params: { get(name: string): string | null }): CoinListFilters {
-  const sort = params.get('sort');
-  return {
-    ...(COIN_SORTS.some((s) => s.id === sort) && sort !== 'bumped' ? { sort: sort as CoinSort } : {}),
-    ...(params.get('privacy') === '1' ? { privacy: true } : {}),
-  };
-}
-
-export function coinListHref(filters: CoinListFilters): string {
-  const q = new URLSearchParams({ tab: 'plain' });
-  if (filters.privacy) q.set('privacy', '1');
-  if (filters.sort && filters.sort !== 'bumped') q.set('sort', filters.sort);
-  return `/?${q}`;
-}
 
 function Datum({ label, value }: { label: string; value: string }) {
   return (
