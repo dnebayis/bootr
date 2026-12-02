@@ -15,7 +15,7 @@ import { TokenGrid } from './TokenGrid';
 import { TokenCardSkeleton } from './TokenCard';
 import dynamic from 'next/dynamic';
 import { plainCoinsOn } from '@/lib/coins/feature';
-import { coinListHref, parseCoinListFilters } from '@/lib/coins/view';
+import { coinListHref, parseCoinListFilters } from '@/lib/coins/list-params';
 
 /** Loaded when its tab is opened, so the agent lists carry none of it. */
 const CoinsFeed = dynamic(() => import('@/components/coins/CoinsFeed').then((m) => m.CoinsFeed), { ssr: false, loading: () => <GridSkeleton /> });
