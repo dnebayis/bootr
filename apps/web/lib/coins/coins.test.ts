@@ -101,7 +101,7 @@ describe('the pair picker', () => {
       { status: 'failure' },
       { status: 'success', result: [false, 0, 0] },
     ]);
-    expect(states.get(zeroAddress)).toEqual({ blocked: false, registered: true });
+    expect(states.get(zeroAddress)).toEqual({ blocked: false, registered: true, startTick: -201_000 });
     expect(states.get(USDC.toLowerCase())).toEqual({ registered: false });
     expect(pairOffered({ address: USDC }, states)).toBe(false);
     const silent = pairStatesFrom(pairs, [{ status: 'failure' }, { status: 'failure' }, { status: 'failure' }, { status: 'failure' }]);

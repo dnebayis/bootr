@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isAddress, type Address } from 'viem';
 import type { MarketDetails } from '@/lib/server/quote-market';
@@ -184,6 +184,24 @@ function MarketDetailsPanel({ asset }: { asset: string }) {
   );
 }
 
+/**
+ * What a coin without an agent changes in this panel (`components/coins/CoinLaunchForm.tsx`): no agent share, its own
+ * words where the agent form names the agent or the factory it launches on, its own pair picker in place of the two
+ * radio cards. Absent, the panel is the agent form’s, unchanged.
+ */
+export type PlainSettings = {
+  /** The Pool block’s content: the pair picker. */
+  pool: ReactNode;
+  /** The paired asset’s symbol, for the sentences that name it. */
+  assetSymbol: string;
+  /** The per-trade footer, computed with the factory’s live policy. */
+  perTradeLines: string[];
+  /** The first buys’ fee: where it starts (percent) and how long it takes to fall to the tax. */
+  antiSnipe: { startPct: number; seconds: number };
+  /** The least holding the factory lets a creator require for dividends, in whole coins. */
+  minHolding: number;
+};
+
 export function TokenSettingsPanel({
   draft,
   onChange,
@@ -191,6 +209,7 @@ export function TokenSettingsPanel({
   bounds,
   problems,
   allowedAssets,
+  plain,
 }: {
   draft: TokenSettingsDraft;
   onChange: (next: TokenSettingsDraft) => void;
@@ -199,6 +218,7 @@ export function TokenSettingsPanel({
   problems: SettingsProblem[];
   /** The symbols the launcher allows for agent coins (`allowedQuote(0, asset)`); null while unknown (all listed are offered). */
   allowedAssets?: ReadonlySet<string> | null;
+  plain?: PlainSettings;
 }) {
   const set = (patch: Partial<TokenSettingsDraft>) => onChange({ ...draft, ...patch });
   const s = settingsFromDraft(draft, creator, bounds);
@@ -219,11 +239,13 @@ export function TokenSettingsPanel({
   const dividends = Number.isFinite(s.dividendsPct) ? s.dividendsPct : 0;
   const burn = Number.isFinite(s.burnPct) ? s.burnPct : 0;
   const taxesOk = !bad('buyTaxPct') && !bad('sellTaxPct') && !bad('burnPct') && !bad('dividendsPct');
-  const lines = taxesOk ? perTradeLines(s, bounds) : [];
+  const lines = taxesOk ? (plain ? plain.perTradeLines : perTradeLines(s, bounds)) : [];
   const allocated = allocatedPct(s.rewards);
   const maxRows = bounds.maxRewardRows;
   const assets = pairedAssetsFor('agent').filter((a) => !allowedAssets || allowedAssets.has(a.symbol));
   const asset = pairedAssetBySymbol(draft.pairedAsset);
+  const assetSymbol = plain ? plain.assetSymbol : (asset?.symbol ?? 'the paired asset');
+  const minHolding = plain ? plain.minHolding : MIN_DIVIDEND_HOLDING;
   // Like Clanker's form: the creator's row shows the connected wallet as admin and recipient; "Custom address" opens
   // the recipient for typing (the admin stays the creator's wallet).
   const [customOwn, setCustomOwn] = useState(() => (draft.rewards[0]?.recipient ?? '') !== '');
@@ -231,7 +253,7 @@ export function TokenSettingsPanel({
 
   return (
     <div className="flex flex-col gap-4" data-testid="token-settings">
-      <Block title="Tax" description={`A tax on every buy and every sell, ${minTax}% to ${maxTax}% each. Clanker keeps its share of it; the rest is split below.`} testId="settings-tax">
+      <Block title="Tax" description={`A tax on every buy and every sell, ${minTax}% to ${maxTax}% each. ${plain ? 'The protocol fee comes out of it first' : 'Clanker keeps its share of it'}; the rest is split below.`} testId="settings-tax">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="buy-tax" hint={`${minTax}–${maxTax}%`}>
@@ -260,7 +282,9 @@ export function TokenSettingsPanel({
               {[
                 { key: 'agent', label: 'Agent', value: `${agentPct}%`, note: 'Locked: the agent’s thinking budget' },
                 { key: 'platform', label: 'Platform', value: `${platformPct}%`, note: 'Locked' },
-              ].map((row) => (
+              ]
+                .filter((row) => !(plain && row.key === 'agent'))
+                .map((row) => (
                 <div key={row.key} className="flex items-center justify-between gap-3 text-sm" data-testid={`allocation-${row.key}`}>
                   <span className="flex items-center gap-2 text-body">
                     <span className="size-2 rounded-[2px]" style={{ background: SEGMENTS.find((x) => x.key === row.key)!.color }} aria-hidden="true" />
@@ -299,11 +323,12 @@ export function TokenSettingsPanel({
           {dividends > 0 ? (
             <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px] sm:items-end">
               <p className="text-caption text-mute">
-                Paid in {asset?.symbol ?? 'the paired asset'} to every wallet holding at least this many coins, which claims it itself. Clanker holds the dividend money;
-                while nobody qualifies, the dividend share goes to Clanker.
+                {plain
+                  ? `Paid in ${assetSymbol} to every wallet holding at least this many coins, which claims it itself. While nobody qualifies, the dividend share goes to Bootr.`
+                  : `Paid in ${assetSymbol} to every wallet holding at least this many coins, which claims it itself. Clanker holds the dividend money; while nobody qualifies, the dividend share goes to Clanker.`}
               </p>
               <div>
-                <Label htmlFor="min-holding" hint={`From ${MIN_DIVIDEND_HOLDING.toLocaleString('en-US')}`}>
+                <Label htmlFor="min-holding" hint={`From ${minHolding.toLocaleString('en-US')}`}>
                   Minimum holding
                 </Label>
                 <Input id="min-holding" inputMode="numeric" mono suffix="coins" value={draft.minHolding} onChange={(e) => set({ minHolding: e.target.value.trim() })} aria-invalid={bad('minDividendHolding')} />
@@ -321,7 +346,11 @@ export function TokenSettingsPanel({
               <label htmlFor="sniper-tax" className="text-sm font-medium text-ink">
                 Sniper tax
               </label>
-              <p className="mt-0.5 text-caption text-mute">Falls from 99% to the tax in 20 seconds; the surcharge goes to Clanker. It keeps bots from taking the first block.</p>
+              <p className="mt-0.5 text-caption text-mute">
+                {plain
+                  ? `Buys in the first ${plain.antiSnipe.seconds} seconds pay a fee that falls from ${plain.antiSnipe.startPct}% to the tax; the extra goes to Bootr. It keeps bots from taking the first block.`
+                  : 'Falls from 99% to the tax in 20 seconds; the surcharge goes to Clanker. It keeps bots from taking the first block.'}
+              </p>
             </div>
             <Switch id="sniper-tax" checked={draft.sniperTax} onChange={(v) => set({ sniperTax: v })} label="Sniper tax" />
           </div>
@@ -330,7 +359,11 @@ export function TokenSettingsPanel({
               <label htmlFor="editable-metadata" className="text-sm font-medium text-ink">
                 Editable metadata
               </label>
-              <p className="mt-0.5 text-caption text-mute">Only you can change the image and metadata after launch, from the coin&rsquo;s console; you can lock it for good there. Name and ticker never change.</p>
+              <p className="mt-0.5 text-caption text-mute">
+                {plain
+                  ? 'Only you can change the image and description after launch, from the coin’s page; you can lock them for good there. Name and ticker never change.'
+                  : 'Only you can change the image and metadata after launch, from the coin’s console; you can lock it for good there. Name and ticker never change.'}
+              </p>
             </div>
             <Switch id="editable-metadata" checked={draft.editableMetadata} onChange={(v) => set({ editableMetadata: v })} label="Editable metadata" />
           </div>
@@ -339,7 +372,11 @@ export function TokenSettingsPanel({
 
       <Block
         title="Rewards"
-        description={`Who receives the creator funds (${Math.max(0, funds)}% of the tax pool), in ${asset?.symbol ?? 'the paired asset'}. Each row’s admin can later change its recipient on Clanker; the agent’s and the platform’s rows are locked.`}
+        description={
+          plain
+            ? `Who receives the creator funds (${Math.max(0, funds)}% of the tax pool), in ${assetSymbol}. Each row’s admin can change its recipient later, on chain; the platform’s share is locked.`
+            : `Who receives the creator funds (${Math.max(0, funds)}% of the tax pool), in ${assetSymbol}. Each row’s admin can later change its recipient on Clanker; the agent’s and the platform’s rows are locked.`
+        }
         testId="settings-rewards"
       >
         {funds <= 0 ? (
@@ -438,6 +475,10 @@ export function TokenSettingsPanel({
       </Block>
 
       <Block title="Pool" description="What the coin trades against. Fees, rewards and dividends are paid in it." testId="settings-pool">
+        {plain ? (
+          plain.pool
+        ) : (
+          <>
         <fieldset>
           <legend className="mb-1.5 text-caption font-medium text-ink">Paired asset</legend>
           <div className="grid gap-2 sm:grid-cols-2" data-testid="paired-asset">
@@ -454,6 +495,8 @@ export function TokenSettingsPanel({
           </div>
         </fieldset>
         <MarketDetailsPanel asset={draft.pairedAsset} />
+          </>
+        )}
       </Block>
 
       {shown.length > 0 ? (

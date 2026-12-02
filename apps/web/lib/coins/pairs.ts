@@ -38,7 +38,12 @@ export function pairGroupOf(pair: LaunchPair): PairGroupId {
  * What the chain said about one pair. A read that failed says nothing: the pair stays offered, and the launcher's own
  * check when the launch is simulated has the last word (`QuoteBlocked`, `QuoteNotRegistered`).
  */
-export type PairState = { blocked?: boolean; registered?: boolean };
+export type PairState = {
+  blocked?: boolean;
+  registered?: boolean;
+  /** The start tick the factory opens a new coin of this pair at (`quoteConfig(pair).startTickToken0Frame`), when registered. */
+  startTick?: number;
+};
 export type PairStates = ReadonlyMap<string, PairState>;
 
 /** True unless a read that succeeded says the pair is blocked on the launcher or gone from the factory. */
@@ -58,7 +63,11 @@ export function pairStatesFrom(
     const config = results[i * 2 + 1];
     const state: PairState = {};
     if (blocked?.status === 'success') state.blocked = blocked.result === true;
-    if (config?.status === 'success') state.registered = (config.result as readonly [boolean, number, number])[0] === true;
+    if (config?.status === 'success') {
+      const [registered, , startTick] = config.result as readonly [boolean, number, number];
+      state.registered = registered === true;
+      if (state.registered) state.startTick = Number(startTick);
+    }
     out.set(lc(p.address), state);
   });
   return out;
