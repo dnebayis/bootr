@@ -86,12 +86,12 @@ import { xHandleOfUrl } from '@/lib/x-link';
 import { shortAddr } from '@/lib/format';
 
 /**
- * One numbered section. The sections come in one after the other when the form mounts (`animate-enter`, a CSS keyframe:
- * 250 ms, once, off under reduced motion) and never move again.
+ * One numbered section. The sections settle into place one after the other when the form mounts (`animate-rise`, a CSS
+ * keyframe on position only: 8px, 250 ms, once, off under reduced motion) and never move again.
  */
 function Section({ n, title, description, children }: { n: number; title: string; description: string; children: ReactNode }) {
   return (
-    <section className="flex animate-enter flex-col gap-5 border-t border-hairline py-8" style={{ animationDelay: `${Math.max(0, n - 1) * 60}ms` }}>
+    <section className="flex animate-rise flex-col gap-5 border-t border-hairline py-8" style={{ animationDelay: `${Math.max(0, n - 1) * 60}ms` }}>
       <div>
         <div className="font-mono text-caption text-mute">{String(n).padStart(2, '0')}</div>
         <h2 className="mt-1 text-display-sm font-semibold text-ink">{title}</h2>

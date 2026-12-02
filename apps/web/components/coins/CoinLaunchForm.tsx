@@ -94,12 +94,12 @@ function useDraftId(): string | null {
 const MOCK_CREATOR = '0x000000000000000000000000000000000000c0de' as Address;
 
 /**
- * One numbered section of the form. The sections come in one after the other when the form mounts (the site's own
- * `animate-enter`, a CSS keyframe: 250 ms, once, off under reduced motion) and never move again.
+ * One numbered section of the form. The sections settle into place one after the other when the form mounts
+ * (`animate-rise`, a CSS keyframe on position only: 8px, 250 ms, once, off under reduced motion) and never move again.
  */
 function Section({ n, title, description, icon, children, testId }: { n: number; title: string; description: string; icon?: ReactNode; children: ReactNode; testId?: string }) {
   return (
-    <section className="flex animate-enter flex-col gap-5 border-t border-hairline py-8" style={{ animationDelay: `${(n - 1) * 60}ms` }} data-testid={testId}>
+    <section className="flex animate-rise flex-col gap-5 border-t border-hairline py-8" style={{ animationDelay: `${(n - 1) * 60}ms` }} data-testid={testId}>
       <div>
         <div className="flex items-center gap-2 font-mono text-caption text-mute">
           <span>{String(n).padStart(2, '0')}</span>
