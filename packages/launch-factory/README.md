@@ -90,6 +90,10 @@ settings. In short:
   and the deployer as `--sender`.
 - Everything else is a constant in the script: the source suite's live settings, read on chain at the block
   named there. The fork test fails if they have changed since.
+- One setting is added to the source's: the default dividend exclusions also name the vault that holds every
+  coin wrapped into its private version (`PRIVACY_VAULT`, design note section 3.6), so wrapped coins earn no
+  dividends and the other holders get that share. The factory copies the list into each coin when the coin is
+  launched.
 - Pairs are registered at the start ticks the source factory has at the time the script runs.
 - The script ends with the factory handed to the owner but not accepted, and with launches disabled. The owner
   calls `acceptOwnership()` and then `setLaunchCreationEnabled(true)`.

@@ -42,7 +42,9 @@ import {TaxRWAERC20LaunchpadFactory} from "../src/tax/TaxRWAERC20LaunchpadFactor
 ///         Settings. The constants below are the live settings of the source factory, read on chain at block
 ///         `SETTINGS_BLOCK`. Two things are not copied: the owner and the protocol fee recipient, which are
 ///         parameters. The source factory's creator admin (its own owner's address) is not copied either: the
-///         owner can set one later with `transferCreatorAdmin`.
+///         owner can set one later with `transferCreatorAdmin`. One thing is added: the default dividend
+///         exclusions are the source factory's five plus the vault that holds every coin wrapped into its
+///         private version (docs/design/private-launches.md section 3.6).
 ///
 ///         Stock tokens. 438 of the pairs are Base-native tokens: their code is the single byte 0xef and the
 ///         chain itself answers calls to them. A local EVM cannot run them, and registering a pair calls the
@@ -280,14 +282,24 @@ contract DeployLaunchFactory is Script {
         });
     }
 
-    /// @dev Holders that never earn dividends on any coin, in the source factory's order.
+    /// @dev Inco's CommonVault on Base: the one address that holds every token wrapped into its private
+    ///      version (`WrapperFactory.commonVault()`, read on chain 2026-12-02). A coin's dividend tracker would
+    ///      credit the dividends of everyone who wrapped to this address, where nobody can claim them, so it is
+    ///      excluded: its share goes to the other holders.
+    address public constant PRIVACY_VAULT = 0x35A38eFec618cD1924CBf4FB84bE187323Fa7E55;
+
+    /// @dev Holders that never earn dividends on any coin: the source factory's five, in its order, then the
+    ///      privacy vault. The factory copies the list into each coin's dividend tracker when the coin is
+    ///      launched, so it has to be complete before the first launch; a coin launched under a shorter list
+    ///      needs `setLaunchDividendExclusions` for itself.
     function defaultDividendExclusions() public pure returns (address[] memory accounts) {
-        accounts = new address[](5);
+        accounts = new address[](6);
         accounts[0] = 0x238a358808379702088667322f80aC48bAd5e6c4;
         accounts[1] = 0xBA12222222228d8Ba445958a75a0704d566BF2C8;
         accounts[2] = 0xbA1333333333a1BA1108E8412f11850A5C319bA9;
         accounts[3] = 0x00000000000014aA86C5d3c41765bb24e11bd701;
         accounts[4] = 0x6f25a9e1e677616c1bF7ab54b470b0c82839Adb4;
+        accounts[5] = PRIVACY_VAULT;
     }
 
     /// @dev The concentrated-liquidity pool factories a launch buy may route through.

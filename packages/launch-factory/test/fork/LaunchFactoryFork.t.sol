@@ -30,6 +30,11 @@ interface IPermit2 {
     function approve(address token, address spender, uint160 amount, uint48 expiration) external;
 }
 
+/// @dev Inco's wrapper factory: the vault that holds every wrapped token.
+interface IWrapperFactoryLike {
+    function commonVault() external view returns (address);
+}
+
 /// @dev v4-periphery `IV4Router.ExactInputSingleParams`.
 struct ExactInputSingleParams {
     PoolKey poolKey;
@@ -62,6 +67,7 @@ contract LaunchFactoryForkTest is Test {
     address constant USDC = 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913;
     address constant CBBTC = 0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf;
     address constant AAPL = 0xb200000000000000000000C2e324d24d7eEcd1fb; // AAPLc, a Base-native stock token
+    address constant WRAPPER_FACTORY = 0x6f9a0ECD77C3Dade8Dc14a507cAbABFD746575f8; // Inco's cToken WrapperFactory
     string constant QUOTE_LIST = "../../docs/research/data/v5-base-quote-tokens.json";
 
     // Universal Router `Commands.V4_SWAP` and the v4-periphery actions of one exact-input swap.
@@ -172,7 +178,18 @@ contract LaunchFactoryForkTest is Test {
         assertEq(
             keccak256(abi.encode(factory.bandTemplate())), keccak256(abi.encode(source.bandTemplate())), "band template"
         );
-        assertEq(factory.defaultDividendExclusions(), source.defaultDividendExclusions(), "dividend exclusions");
+        // dividend exclusions: the source factory's, in its order, plus the vault of the private versions
+        address[] memory excluded = factory.defaultDividendExclusions();
+        address[] memory sourceExcluded = source.defaultDividendExclusions();
+        assertEq(excluded.length, sourceExcluded.length + 1, "one exclusion more than the source");
+        for (uint256 i; i < sourceExcluded.length; ++i) {
+            assertEq(excluded[i], sourceExcluded[i], "dividend exclusion copied from the source");
+        }
+        assertEq(excluded[sourceExcluded.length], script.PRIVACY_VAULT(), "the privacy vault is excluded");
+        assertEq(script.PRIVACY_VAULT(), 0x35A38eFec618cD1924CBf4FB84bE187323Fa7E55, "Inco's CommonVault on Base");
+        assertEq(
+            IWrapperFactoryLike(WRAPPER_FACTORY).commonVault(), script.PRIVACY_VAULT(), "the wrapper factory's vault"
+        );
 
         TaxFeeMath.TaxPolicy memory ours = factory.taxPolicy();
         TaxFeeMath.TaxPolicy memory theirs = source.taxPolicy();
