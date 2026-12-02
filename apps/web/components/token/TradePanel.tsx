@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useConnection, useSwitchChain } from 'wagmi';
 import { chainLabel, explorer, swapLink } from '@/lib/chains';
+import { env } from '@/lib/env';
 import { feeModelOf, traderPaysPct } from '@/lib/fee-split';
 import { useNow } from '@/lib/hooks';
 import type { Token } from '@/lib/types';
-import { CLANKER_V5_ANTI_SNIPE_SECONDS, DEFAULT_SLIPPAGE_BPS, isErc20Paired, launchWindowActive, minReceived, pairedCurrency, v5TradingOpensIn, type SwapSide } from '@/lib/swap/core';
+import { CLANKER_V5_ANTI_SNIPE_SECONDS, DEFAULT_SLIPPAGE_BPS, isErc20Paired, launchWindowActive, minReceived, pairedCurrency, SWAP_CONTRACTS, v5TradingOpensIn, type PoolKey, type SwapSide } from '@/lib/swap/core';
 import { pairedAssetByAddress, v5SettingsOf } from '@/lib/token-settings';
 import { SwapFailure } from '@/lib/swap/errors';
+import type { QuoteCoin } from '@/lib/swap/mock';
 import { tradeChainId, tradePoolKey, useSellApprovals, useSwapBalances, useSwapQuote, useSwapRunner, type PayWith } from '@/lib/swap/use-swap';
 import { amountInput, feeFigure, formatAmount, GAS_RESERVE_WEI, parseAmount, parseSlippage, percent } from '@/lib/swap/view';
 import { Button } from '@/components/ui/Button';
@@ -76,7 +78,48 @@ export function TradePanel({ token }: { token: Token }) {
   return <TradeForm token={token} poolKey={key} elsewhere={elsewhere} />;
 }
 
-function TradeForm({ token, poolKey, elsewhere }: { token: Token; poolKey: NonNullable<ReturnType<typeof tradePoolKey>>; elsewhere: string }) {
+/** What the form reads of the coin it trades: an agent coin’s token row, or the same few fields of a coin without an agent. */
+export type TradeCoin = QuoteCoin & Pick<Token, 'symbol' | 'source' | 'antiSnipe'>;
+
+/**
+ * The market of a coin that is not on the agent token row (a coin without an agent, `components/coins/CoinView.tsx`):
+ * what the form otherwise reads from the token row and from the two paired assets it knows by address.
+ */
+export type TradeMarket = {
+  pairedSymbol: string;
+  pairedDecimals: number;
+  /** Each side’s tax, in percent of the trade. */
+  buyTaxPct: number;
+  sellTaxPct: number;
+  /** The coin launched with the fee on its first buys: the form waits those seconds out instead of quoting it. */
+  antiSnipe: boolean;
+  /** A buy can also be paid with ETH through the paired asset. Only USDC has that route. */
+  ethRoute: boolean;
+  /** The buy amounts offered as chips, in the paired asset; none for an asset with no sensible round amounts. */
+  buyPresets: readonly string[];
+};
+
+/**
+ * The same form for a coin without an agent: its pool key comes from the indexer (the coin’s own pool and hook) and its
+ * market from the coin’s row. Quotes, approvals, the dry run and the wallet steps are the ones every coin uses.
+ */
+export function CoinTradePanel({ coin, poolKey, market }: { coin: TradeCoin; poolKey: PoolKey | null; market: TradeMarket }) {
+  const elsewhere = swapLink(coin.id);
+  // The swap contracts are Base’s (as for every coin): off Base there is no trade here, mock mode aside.
+  if (!poolKey || (!env.useMock && env.chainId !== SWAP_CONTRACTS.chainId)) {
+    return (
+      <Panel id="trade" title="Trade" className="scroll-mt-20">
+        <p className="text-sm text-body">This coin cannot be traded on this page.</p>
+        <ExternalLink href={elsewhere} className="mt-3 inline-flex text-caption">
+          Swap on another site
+        </ExternalLink>
+      </Panel>
+    );
+  }
+  return <TradeForm token={coin} poolKey={poolKey} elsewhere={elsewhere} market={market} />;
+}
+
+function TradeForm({ token, poolKey, elsewhere, market }: { token: TradeCoin; poolKey: PoolKey; elsewhere: string; market?: TradeMarket }) {
   const coin = token.id;
   const symbol = token.symbol;
   const coinLabel = `$${symbol}`;
@@ -95,11 +138,13 @@ function TradeForm({ token, poolKey, elsewhere }: { token: Token; poolKey: NonNu
   const erc20 = isErc20Paired(poolKey);
   const pairedAddr = erc20 ? pairedCurrency(poolKey) : null;
   const pairedAsset = pairedAssetByAddress(pairedAddr);
-  const pairedSymbol = erc20 ? (pairedAsset?.symbol ?? 'USDC') : 'ETH';
-  const pairedDecimals = erc20 ? (pairedAsset?.decimals ?? 6) : 18;
+  const pairedSymbol = market ? market.pairedSymbol : erc20 ? (pairedAsset?.symbol ?? 'USDC') : 'ETH';
+  const pairedDecimals = market ? market.pairedDecimals : erc20 ? (pairedAsset?.decimals ?? 6) : 18;
+  // The ETH route goes through Uniswap’s WETH/USDC pool, so it exists for a USDC pair only (every agent coin’s ERC-20 pair).
+  const ethRoute = market ? market.ethRoute : true;
   // A buy on a USDC pool can also be paid with ETH: two hops in one transaction (ETH → USDC on Uniswap v3, USDC → coin).
   const [payWith, setPayWith] = useState<PayWith>('direct');
-  const viaEth = erc20 && side === 'buy' && payWith === 'eth-via-paired';
+  const viaEth = erc20 && ethRoute && side === 'buy' && payWith === 'eth-via-paired';
   const paySymbol = viaEth ? 'ETH' : pairedSymbol;
   const inDecimals = side === 'buy' ? (viaEth ? 18 : pairedDecimals) : 18;
   const outDecimals = side === 'buy' ? 18 : pairedDecimals;
@@ -107,9 +152,9 @@ function TradeForm({ token, poolKey, elsewhere }: { token: Token; poolKey: NonNu
   const settledText = useDebounced(text, QUOTE_DEBOUNCE_MS);
   const settledAmount = settledText === text ? amountIn : null;
   // Clanker v5: a buy in the first 20 s pays up to 99%; the panel waits instead of quoting it (`now` is 0 on the server).
-  const v5 = token.source === 'clanker-v5';
+  const v5 = market ? true : token.source === 'clanker-v5';
   // The 20 s sniper surcharge exists only when the coin launched with it on (`antiSnipe`); unknown counts as on.
-  const sniperWindow = v5 && token.antiSnipe !== false;
+  const sniperWindow = market ? market.antiSnipe : v5 && token.antiSnipe !== false;
   // The shared clock ticks every 30 s; the countdown needs seconds, so it keeps its own while the window runs.
   const [second, setSecond] = useState(0);
   useEffect(() => {
@@ -144,7 +189,13 @@ function TradeForm({ token, poolKey, elsewhere }: { token: Token; poolKey: NonNu
   const minOut = q ? minReceived(q.amountOut, effectiveSlippage) : null;
   // A v5 coin launched with settings may tax buys and sells differently.
   const v5Settings = v5SettingsOf(token);
-  const normalFeePct = v5Settings ? (side === 'buy' ? v5Settings.buyTaxBps : v5Settings.sellTaxBps) / 10_000 : traderPaysPct(feeModelOf(token));
+  const normalFeePct = market
+    ? side === 'buy'
+      ? market.buyTaxPct
+      : market.sellTaxPct
+    : v5Settings
+      ? (side === 'buy' ? v5Settings.buyTaxBps : v5Settings.sellTaxBps) / 10_000
+      : traderPaysPct(feeModelOf(token));
   const fee = q ? feeFigure(q.feePct, normalFeePct) : { pct: normalFeePct, raised: false };
   const quoteFailure = quote.error instanceof SwapFailure ? quote.error : null;
   const running = runner.stage !== null;
@@ -240,7 +291,7 @@ function TradeForm({ token, poolKey, elsewhere }: { token: Token; poolKey: NonNu
 
   const presets =
     side === 'buy'
-      ? (erc20 && !viaEth ? BUY_PRESETS_USD : BUY_PRESETS).map((p) => ({ label: p, value: p, on: text === p }))
+      ? (viaEth ? BUY_PRESETS : (market?.buyPresets ?? (erc20 ? BUY_PRESETS_USD : BUY_PRESETS))).map((p) => ({ label: p, value: p, on: text === p }))
       : SELL_PRESETS.map((p) => {
           const value = balance !== null && balance > 0n ? amountInput((balance * BigInt(p)) / 100n) : '';
           return { label: `${p}%`, value, on: value !== '' && text === value };
@@ -264,7 +315,7 @@ function TradeForm({ token, poolKey, elsewhere }: { token: Token; poolKey: NonNu
       }
     >
       <div data-testid="trade-panel" className="flex flex-col gap-3">
-        {erc20 && side === 'buy' ? (
+        {erc20 && ethRoute && side === 'buy' ? (
           <div className="flex items-center justify-between gap-3" data-testid="trade-pay-with">
             <span className="text-caption text-mute">Pay with</span>
             <div className="flex gap-1.5">
@@ -388,8 +439,9 @@ function TradeForm({ token, poolKey, elsewhere }: { token: Token; poolKey: NonNu
 
         {buyClosed ? (
           <p data-testid="trade-opens-in" className="rounded-xs border border-warning-surface bg-warning-surface px-3 py-2 text-caption text-warning">
-            Trading opens in {opensIn} s. For its first {CLANKER_V5_ANTI_SNIPE_SECONDS} seconds Clanker charges buyers of a new coin up to 99%, falling to the
-            normal {percent(normalFeePct)} tax, so this page waits instead.
+            {market
+              ? `Trading opens in ${opensIn} s. For its first ${CLANKER_V5_ANTI_SNIPE_SECONDS} seconds a new coin charges buyers up to 99%, falling to the normal ${percent(normalFeePct)} tax, so this page waits instead.`
+              : `Trading opens in ${opensIn} s. For its first ${CLANKER_V5_ANTI_SNIPE_SECONDS} seconds Clanker charges buyers of a new coin up to 99%, falling to the normal ${percent(normalFeePct)} tax, so this page waits instead.`}
           </p>
         ) : null}
 

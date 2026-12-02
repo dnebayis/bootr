@@ -11,6 +11,12 @@ import type { SwapSide } from './core';
 import { SwapFailure } from './errors';
 import type { SwapQuote } from './quote';
 
+/**
+ * What a quote reads of a coin: its id, age, pair, price and liquidity, and the fee fields of the token row. An agent
+ * coin’s token row has them all; a coin without an agent hands over the same few (`components/coins/CoinView.tsx`).
+ */
+export type QuoteCoin = NonNullable<Parameters<typeof v5SettingsOf>[0]> & Pick<Token, 'id' | 'launchedAt' | 'pairedToken' | 'pairedDecimals' | 'priceUsd' | 'liquidityUsd' | 'lpFeeBps'>;
+
 export const MOCK_ETH_BALANCE = parseEther('1');
 export const MOCK_COIN_BALANCE = parseEther('1000000');
 /** A USDC-paired coin's buyer holds 1,000 USDC in mock mode. */
@@ -18,12 +24,12 @@ export const MOCK_PAIRED_BALANCE = parseUnits('1000', 6);
 const ETH_USD = 3000;
 
 /** Mock mode's ETH buy of a USDC-paired coin: the ETH at $3,000 into USDC less the 0.05% hop, then the coin's pool. */
-export function mockEthViaPairedQuote(token: Token, wei: bigint): SwapQuote {
+export function mockEthViaPairedQuote(token: QuoteCoin, wei: bigint): SwapQuote {
   const usdc = (wei * BigInt(ETH_USD) * 9995n) / 10_000n / 10n ** 12n;
   return { ...mockQuote(token, 'buy', usdc), amountIn: wei };
 }
 
-export function mockQuote(token: Token, side: SwapSide, amountIn: bigint): SwapQuote {
+export function mockQuote(token: QuoteCoin, side: SwapSide, amountIn: bigint): SwapQuote {
   const now = Date.now() / 1000;
   const clanker = token.source === 'clanker';
   const age = now - token.launchedAt;
@@ -36,7 +42,7 @@ export function mockQuote(token: Token, side: SwapSide, amountIn: bigint): SwapQ
   // The paired side: ETH (18 decimals, $3,000 here) or a USDC pool's dollar (6 decimals).
   const paired = pairedAssetByAddress(token.pairedToken);
   const pairedUsd = paired?.stableUsd ?? ETH_USD;
-  const pairedDecimals = paired?.decimals ?? 18;
+  const pairedDecimals = paired?.decimals ?? token.pairedDecimals ?? 18;
   const feePct = clanker && age < 16 ? Math.max(normalFee, 5 + 66 * ((15 - Math.floor(age)) / 15) ** 2) : normalFee;
 
   const priceEth = (token.priceUsd || 0.0001) / pairedUsd;

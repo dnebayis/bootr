@@ -35,7 +35,7 @@ import {
   type SwapTx,
 } from './core';
 import { SwapFailure } from './errors';
-import { MOCK_COIN_BALANCE, MOCK_ETH_BALANCE, MOCK_PAIRED_BALANCE, mockEthViaPairedQuote, mockQuote } from './mock';
+import { MOCK_COIN_BALANCE, MOCK_ETH_BALANCE, MOCK_PAIRED_BALANCE, mockEthViaPairedQuote, mockQuote, type QuoteCoin } from './mock';
 import { quoteEthViaPaired, quoteSwap, type SwapQuote } from './quote';
 
 /**
@@ -74,7 +74,7 @@ export function useTradeClient() {
   return usePublicClient({ chainId: tradeChainId }) as PublicClient | undefined;
 }
 
-export function useSwapQuote(token: Token, key: PoolKey | null, side: SwapSide, amountIn: bigint | null, payWith: PayWith = 'direct') {
+export function useSwapQuote(token: QuoteCoin, key: PoolKey | null, side: SwapSide, amountIn: bigint | null, payWith: PayWith = 'direct') {
   const client = useTradeClient();
   const viaEth = side === 'buy' && payWith === 'eth-via-paired';
   return useQuery<SwapQuote, SwapFailure>({
