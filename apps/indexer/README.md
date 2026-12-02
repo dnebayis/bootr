@@ -173,6 +173,10 @@ Base mainnet fork (`base-anvil`, see [`docs/deploy/coolify.md`](../../docs/deplo
 | `BOOTR_CLANKER_LAUNCHERS` | for the Clanker path | Comma-separated `address@startBlock` list of every `BootrClankerLauncher` ever used (same format and rules as `BOOTR_LAUNCHERS`; an address cannot be on both lists). Empty = the Clanker path is off. Clanker sources start at the earliest listed block. Adding one = new `DATABASE_SCHEMA` + backfill, like a Bootr launcher. |
 | `CLANKER_FACTORY_ADDRESS` / `CLANKER_HOOK_ADDRESS` / `CLANKER_LOCKER_ADDRESS` / `CLANKER_FEE_LOCKER_ADDRESS` | no | Override the Clanker v4 stack (defaults in `CLANKER_V4`, `src/lib/env.ts`: factory `0xE85A59c6…83a9`, static fee hook V2 `0xb429d62f…28CC`, LP locker `0xffA37784…0762` (the enabled one, not the `0x63D2…` the docs list), fee locker `0xF3622742…5D68`; none on Base Sepolia). All four are needed. |
 | `CLANKER_V5_FACTORY_ADDRESS` / `CLANKER_V5_HOOK_ADDRESS` / `CLANKER_V5_FEE_ESCROW_ADDRESS` | no | Override the Clanker v5 stack (defaults in `CLANKER_V5`, `src/lib/env.ts`: factory `0x572e88D3…09A0`, `TaxLaunchHook` `0x5E320eA6…2AcC`, `FeeEscrow` `0x5dd237d1…FA61`, created at block 53331374; none on Base Sepolia). All three are needed; without them the v5 hook and escrow sources stay off. |
+| `BOOTR_COIN_LAUNCHERS` | for coins without an agent | Comma-separated `address@startBlock` list of every `BootrCoinLauncher` ever used (same format and rules as `BOOTR_LAUNCHERS`; an address cannot also be on an agent launcher list). Empty = the path is off and nothing of it is indexed. See "Coins without an agent" below. |
+| `BOOTR_LAUNCH_HOOK_ADDRESS` / `BOOTR_LAUNCH_FEE_ESCROW_ADDRESS` | with `BOOTR_COIN_LAUNCHERS` | The hook and the fee escrow of Bootr's own launch factory suite (`packages/launch-factory`). No default: nothing is built in. Both are needed; without them, or without a coin launcher, the path stays off. Neither may be a contract another path already reads. |
+| `BOOTR_LAUNCH_FACTORY_ADDRESS` | no | The suite's factory. Set, its `LaunchTaxConfigured` / `Launched` logs in a launch receipt are read from that address alone. |
+| `BOOTR_LAUNCH_START_BLOCK` | no | The suite's creation block: no source of the path starts before it (they start at the earliest coin launcher block otherwise). |
 | `INDEXER_DATABASE_URL` | prod | Postgres. Empty = PGlite in `.ponder/pglite`. (`DATABASE_URL` is deliberately not used, so other services' DB does not switch the indexer to Postgres.) |
 | `DATABASE_SCHEMA` | prod | Required by `ponder start` on Postgres. |
 | `INDEXER_SNAPSHOT_INTERVAL` | no | Blocks between snapshots at today's 200 ms block time. Default 300, one snapshot per 60 s. Leave it empty unless you mean to change the time: the 2 s blocks before Denim keep the same time on their own grid (30 blocks), see "Snapshots across Denim". Part of Ponder's build id. |
@@ -455,6 +459,69 @@ Derived:
   skipped and the handler does its work once per UTC hour instead of once per snapshot, since it
   took about 84% of a backfill at the full rate. `treasuryUsdc` is the kernel only; `treasuryUsd` and the sleep rule count the spender too.
 
+## Coins without an agent
+
+`BootrCoinLauncher` launches coins with no agent on Bootr's own launch factory, optionally with a private version
+(`docs/design/private-launches.md`, step 4). This path is off until `BOOTR_COIN_LAUNCHERS`,
+`BOOTR_LAUNCH_HOOK_ADDRESS` and `BOOTR_LAUNCH_FEE_ESCROW_ADDRESS` are all set: unset, the generated config is exactly
+what it is without the path (no address is built in; nothing of it is deployed yet).
+
+**Tables of their own.** These coins are never in `token`, `trade`, `balance`, the fee tables, `milestone`,
+`dailyStat`, `platformStats` or `sourceStats`. Those tables are agent-shaped (kernel, agent id, model, status) and
+feed every list the web and the supervisor read, GraphQL's `tokens` included, which cannot be filtered by default. So
+the path has its own tables, all named `coin*` and `privacy*` (`ponder.schema.ts`, below the agent coins'), its
+handlers write no other table, and no route that existed reads one of them. Tests hold both sides: `src/coin.test.ts`
+and `src/privacy.test.ts` (no agent table is written, the agent coins' cached ETH/USD is left as it was, an agent
+coin's own transaction still gives exactly its production rows) and `src/api/coins.test.ts` (every earlier route is
+listed with what it reads, and none names a table of this path).
+
+| Source | Events | What is written |
+| --- | --- | --- |
+| `BootrCoinLauncher` | `CoinLaunched` (+ the launch receipt: `LaunchSettings`, `LaunchContext`, `LaunchFeePaid`, the hook's `FeeSlotCreated`, the factory's `LaunchTaxConfigured` / `Launched`, `Initialize` / `ModifyLiquidity`, the coin's genesis `ExtraMetadataUpdated` / `DividendInitialized`) | `coin`, `coinPool`, `coinFeeSlot`, then the replay of the launch transaction's earlier logs: the coin's transfers and the dev buy. A launch on a hook other than `BOOTR_LAUNCH_HOOK_ADDRESS` is skipped with a warning. |
+| `BootrCoinLauncher` | `PrivacyEnabled` (in the launch transaction or later, once per coin) | The coin's privacy columns and `privacyWrapper` (wrapper, vault, when, whether at launch, whether this call created the wrapper). |
+| `BootrCoinLauncher` | `CoinImageUpdated`, `CoinMetadataUpdated`, `CoinMetadataLocked`; `CoinDefaultsUpdated`, `LaunchFeeUpdated`, `WrapperFactoryUpdated`, `QuoteBlockedUpdated` | `coin.image` / `metadata` / the lock; `coinLauncher` (the launcher's terms as last set) and `coinQuoteBlocked`. |
+| `BootrCoin` (factory: `CoinLaunched.token`) | `Transfer` | `coinBalance`, `coin.holders`, `deadBalance`, `totalSupply`. |
+| `LaunchHook` (Bootr's own hook) | `Trade`, `FeeSlotRecipientUpdated`, `FeeSlotAdminUpdated` | One `Trade` is one swap. Its handler reads the transaction's receipt and books the swap whole (`src/lib/coin-swaps.ts`): the PoolManager's `Swap` just before it (`coinTrade`, the coin's price and rolling figures) and every credit after it (`coinFeeCredit`, `coinFeeBalance`): the protocol share and anti-snipe surcharge (to the protocol's recipient, which on Bootr's factory is Bootr's treasury), each fee slot's share, the holder dividends or their redirect, the burn in the coin. The tax is exact, not a rate times the volume. The PoolManager is never a source. |
+| `LaunchFeeEscrow` (Bootr's own escrow) | `Claimed` | `coinFeeClaim`: the payout split over the recipient's `coinFeeBalance` rows of that asset, per coin and kind. The dead address claiming a coin adds to `coin.burnedTotal`. |
+| `PrivacyWrapper` (factory: `PrivacyEnabled.wrapper`) | `ConfidentialTransfer`, `Unwrapped`, `AmountDisclosed` | `privacyActivity`, `privacyAccount`, `coin.wrappedTotal`. See "Privacy" below. |
+| the snapshot block handler | every 60 s of chain time | Each coin's rolling figures and price as of now, pool state near the tip, and the rolling sums on `coinStats` (`src/lib/coin-snapshot.ts`, called at the end of `src/snapshot.ts` when the path is on). |
+
+**Paired assets.** A coin may pair with any asset the factory has registered. ETH and USDC, known by address, have a
+USD price here (`coin.pairedPriced`). Any other asset (the other crypto tokens, the stock tokens) is named by its own
+`symbol()` and `decimals()` and has no USD price yet: its coins carry `priceQuote`, `volumeTotalQuote` and
+`feesTotalQuote` and zero USD figures. A token calling itself USDC is not valued as USDC.
+
+**Privacy.** A coin with privacy has one wrapper contract (Inco's). What its logs make public, and nothing more:
+
+- a wrap: who received the private balance, who paid the coins in, and the amount. The wrapper emits no amount for a
+  wrap (`ConfidentialTransfer(from = 0x0, to, handle)`); the amount is the coin's own `Transfer` into the vault just
+  before that mint, read from the same receipt;
+- an unwrap: who gave up private balance, who received the coins, and the amount (`Unwrapped`);
+- a private send: sender and receiver, **no amount** (`privacyActivity.amount` is null). `handle` is a reference to the
+  encrypted amount and is not an amount. If someone later discloses it on chain (`AmountDisclosed`), `disclosed` holds it.
+
+`coin.wrappedTotal` is wraps less unwraps as seen since the launcher recorded the wrapper. The vault's balance of the
+coin (`coinBalance` of `coin.privacyVault`) is the backing on chain and can be higher: anyone may send coins to the
+vault, and a wrapper someone created before the switch (`privacyWrapper.created` false) may have taken wraps the
+indexer did not see. `privacyAccount` is an account's public record with a coin; `wrappedIn - unwrappedOut` is not its
+private balance, which nobody can read from the chain.
+
+**API** (`src/api/coin-routes.ts`; GraphQL also has every table: `coins`, `coinTrades`, `coinFeeCredits`,
+`privacyActivitys`, …):
+
+| Route | Answers |
+| --- | --- |
+| `GET /coins/list` | Coins with `creator`, `privacy` (`true` / `false`), `paired`, `from` / `to` filters; `sort` = `bumped` (default) / `launched` / `mcap` / `volume24h` / `holders`; `limit`, `after`. `{items, pageInfo, readAt}`. |
+| `GET /coin/:id` | `{coin, privacy, feeSlots, fees, trades, readAt, indexedAt}`: the row, the privacy state with `wrappedTotal` and `vaultBalance`, the slots, credited and claimed per kind with `toProtocolUsd`, the last 20 trades. 404 for anything that is not a coin of this path. |
+| `GET /coin/:id/privacy` | The coin's wrapper activity, newest first (`kind`, `limit`, `after`). |
+| `GET /wallet/:address/privacy` | `{address, coins, history}`: every coin with privacy the address has a public record with (its coin balance and its record), and its rows of wrapper activity with `role` (`wrapped`, `paid`, `unwrapped`, `received`, `sent`). |
+
+`/stream` carries no hints for these coins. **Deploying this needs a new `DATABASE_SCHEMA`** (new tables, new indexing
+code, and, once the addresses are set, new sources: each is part of Ponder's build id), through the routine of
+`docs/deploy/live-switch.md` section 6. Setting or changing `BOOTR_COIN_LAUNCHERS`, the hook, the escrow or the start
+block later is another new schema. `BOOTR_LAUNCH_FACTORY_ADDRESS` is read by the launch handler alone and is not in the
+build id: set it together with the others, never afterwards on a schema that already indexed launches.
+
 ## Consumers
 
 * **Web** (`apps/web/lib/indexer.ts`): GraphQL at `/graphql` (`tokens`, `token { agent clankerPool }`,
@@ -492,11 +559,17 @@ abis/            ABIs as `const` (Bootr from packages/contracts/out, RWAGMI v3 l
                  + the wrapper's events until the contract is compiled; Clanker v5 hook / escrow / factory from the
                  Sourcify-verified Base deployment, topics checked against Base logs 2026-11-10;
                  BootrClankerLauncherV5 from packages/contracts/out, the token-settings launcher)
+                 Coins without an agent: BootrCoinLauncher from packages/contracts/out and LaunchSuite (hook, fee
+                 escrow, factory, coin, PoolManager launch events) from packages/launch-factory/out, both forge builds
+                 of 2026-12-02; PrivacyWrapper from the verified declarations of Inco's wrapper, checked against the
+                 live cUSDC wrapper's logs
 ponder.config.ts single-chain config, skips undeployed sources
-ponder.schema.ts tables + relations
-src/*.ts         indexing functions (launcher, market, fees, guardian, reputation, snapshot)
-src/lib/         pure helpers (+ tests) and indexing helpers (swaps.ts: swaps from receipts; swap-sync.ts applies them)
-src/api/         Hono app: GraphQL, REST, SSE
+ponder.schema.ts tables + relations (the agent coins' first, then the `coin*` and `privacy*` tables)
+src/*.ts         indexing functions (launcher, market, fees, guardian, reputation, snapshot; coin and privacy for
+                 coins without an agent)
+src/lib/         pure helpers (+ tests) and indexing helpers (swaps.ts: swaps from receipts; swap-sync.ts applies them;
+                 coin-launch.ts, coin-swaps.ts, privacy.ts: the same for coins without an agent, coin-store.ts writes)
+src/api/         Hono app: GraphQL, REST, SSE (coin-routes.ts and coins.ts: the routes of coins without an agent)
 scripts/smoke.ts GraphQL smoke test
 scripts/swap-parity.ts  receipt walk against a running indexer's trade rows (needs the network, not in CI)
 test/            receipts saved from Base mainnet and the stand-ins for Ponder's modules used by handler tests
