@@ -22,12 +22,11 @@ import { KV, Panel } from '@/components/ui/Panel';
 import { PRIVACY_COPY } from '@/lib/coins/privacy-copy';
 
 /**
- * The privacy block of a plain coin's page. For now it shows state only: whether the coin has privacy, how much of it is
- * kept private, and, for the creator of a coin launched without it, the one-way switch (`enablePrivacy`).
+ * The privacy block of a plain coin's page: whether the coin has privacy, how much of it is kept private, and, for the
+ * creator of a coin launched without it, the one-way switch (`enablePrivacy`).
  *
- * `actions` is the seam for the next step (docs/design/private-launches.md steps 5 and 6): the holder's own controls
- * (keep private, make public, private send, the private balance) render there. Nothing is drawn in their place until
- * they exist.
+ * `actions` holds the holder's own controls on a coin with privacy (docs/design/private-launches.md step 5):
+ * `PrivateActions` (the private balance, Keep private, Take out, Send privately), passed in by CoinView.
  */
 export function CoinPrivacyPanel({ coin, privacy, isCreator, actions }: { coin: Coin; privacy: CoinPrivacy; isCreator: boolean; actions?: ReactNode }) {
   const write = useWriteContract();

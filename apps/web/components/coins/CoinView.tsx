@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { formatUnits, isAddress, type Address } from 'viem';
@@ -29,6 +30,9 @@ import { PrivacyMark } from './PrivacyMark';
 import { CoinSplitBar } from './CoinSplitBar';
 import { PairKindIcon } from './PairPicker';
 import { pairByAddress } from '@/lib/coins/pairs';
+
+/** A holder's own controls, fetched only on a coin with privacy (and Inco's SDK only when a holder uses them). */
+const PrivateActions = dynamic(() => import('./PrivateActions').then((m) => m.PrivateActions), { ssr: false, loading: () => <Skeleton className="h-64 rounded-sm" /> });
 
 const USDC_ON_BASE = addresses[8453].usdc.toLowerCase();
 
@@ -339,7 +343,7 @@ export function CoinView({ address }: { address: string }) {
         </div>
         <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <CoinTaxPanel detail={data} />
-          <CoinPrivacyPanel coin={coin} privacy={privacy} isCreator={isCreator} />
+          <CoinPrivacyPanel coin={coin} privacy={privacy} isCreator={isCreator} actions={privacy.enabled && coin.privacyWrapper ? <PrivateActions coin={coin} dividends={coin.dividendBps > 0} /> : undefined} />
           <Panel title="Recent trades" bodyClassName="p-0">
             <CoinTrades trades={data.trades} coin={coin} now={now} />
           </Panel>

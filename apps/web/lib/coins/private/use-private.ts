@@ -204,7 +204,7 @@ export function usePrivateFlow(action: PrivateAction, coin: PrivacyCoin) {
         if (!env.useMock && chainId !== appChain.id) throw Object.assign(new Error('wrong network'), { name: 'ChainMismatchError' });
         if (action === 'send') {
           const to = input.to;
-          if (!to || !isAddress(to) || to.toLowerCase() === zeroAddress) throw new PrivacyRevert('ERC7984InvalidReceiver', [to]);
+          if (!to || !isAddress(to, { strict: false }) || to.toLowerCase() === zeroAddress) throw new PrivacyRevert('ERC7984InvalidReceiver', [to]);
         }
         if (input.knownPrivate !== undefined && input.knownPrivate !== null && action !== 'wrap' && input.amount > input.knownPrivate) {
           throw new PrivacyRevert('UnexpectedDecryptedValue');
