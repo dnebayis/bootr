@@ -98,7 +98,7 @@ the creator's image and metadata edits, the launch fee, pause, rescue, and the p
   creator of a plain coin can switch it on later with `enablePrivacy`; there is no way off. The owner sets the
   wrapper factory, and the zero address turns private launches off.
 
-Tests (stock `forge`):
+Tests (`forge` or `base-forge`):
 
 ```sh
 forge test --match-path 'test/unit/AgentCoinLauncher.t.sol'      # 56 tests, mocks, no RPC
@@ -111,8 +111,13 @@ The two fork suites create the factory suite from the artifacts in `packages/lau
 package proves against Base) by running its compiled deploy script, so build that package first: from
 `packages/launch-factory`, `pnpm run setup` and `forge build`. They read `BASE_RPC_URL`, fall back to a public
 endpoint, and pin a recent round block (`LAUNCH_FACTORY_FORK_BLOCK` pins another); see
-`test/fork/LaunchSuiteFixture.sol`. Stock tokens are Base-native code that a local EVM cannot run: a coin can be
-launched against one in these tests, but not traded.
+`test/fork/LaunchSuiteFixture.sol`. The first run in a 100-minute window fetches about 460 token accounts, and a
+public endpoint may answer that burst with HTTP 429: run it again (what was fetched is kept on disk), set
+`BASE_RPC_URL` to an endpoint of your own, or pin `LAUNCH_FACTORY_FORK_BLOCK` to a block that is already on disk.
+
+Stock tokens are Base-native tokens (code `0xef`). Stock `forge` cannot run them, so with it the stock-pair test
+launches a coin against AAPLc and stops there. `base-forge` runs them: with it the same test also makes a dev buy
+funded in AAPLc, a buy and a sell, and pays every slot out in AAPLc.
 
 ## Scripts
 
