@@ -35,6 +35,12 @@ export const env = {
    * through v5 and v4 is no longer offered; unset, they go through v4 as before (`clankerPath` in `lib/contracts.ts`).
    */
   clankerV5LauncherAddress: addr(process.env.NEXT_PUBLIC_CLANKER_V5_LAUNCHER_ADDRESS),
+  /**
+   * `BootrCoinLauncher`: the launcher of coins without an agent, on Bootr's own launch factory. The switch of
+   * everything about those coins (the second choice on the launch page, their list and their page): unset, the site
+   * shows none of it (`lib/coins/feature.ts`). The factory, its hook and the fee escrow are read from the launcher.
+   */
+  coinLauncherAddress: addr(process.env.NEXT_PUBLIC_COIN_LAUNCHER_ADDRESS),
   guardianAddress: addr(process.env.NEXT_PUBLIC_AGENT_GUARDIAN_ADDRESS),
   supervisorSessionKey: addr(process.env.NEXT_PUBLIC_SUPERVISOR_SESSION_KEY),
   bootXUrl: str(process.env.NEXT_PUBLIC_BOOT_X_URL),

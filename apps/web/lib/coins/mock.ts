@@ -1,0 +1,277 @@
+/**
+ * Mock mode's coins without an agent: a few seeded coins across the kinds of pair (ETH, USDC, a crypto token, a stock
+ * token), with and without privacy, in the shapes the indexer serves (`lib/coins/types.ts`). A mock launch adds its
+ * coin here. Nothing in this file is read against a chain.
+ */
+import { keccak256, toHex, type Address } from 'viem';
+import { LAUNCH_PAIRS } from '@bootr/shared/launch-pairs';
+import { poolIdOf } from '../swap/core';
+import { MOCK_COIN_TERMS } from './launch';
+import { coinTradeSplit, type CoinTokenSettings } from './settings';
+import type { Coin, CoinDetail, CoinFeeKind, CoinFeeSlot, CoinListFilters, CoinPage, CoinTrade } from './types';
+
+const SUPPLY = 1_000_000_000n * 10n ** 18n;
+const ETH_USD = 3000;
+const DAY = 86_400;
+const VAULT = '0x35a3000000000000000000000000000000007e55' as Address;
+
+/** A stable address from a seed, ending in the factory's suffix like every real coin of the path. */
+function mockAddress(seed: string, suffix = 'bbbb'): Address {
+  return `0x${keccak256(toHex(seed)).slice(2, 38)}${suffix}` as Address;
+}
+
+const wallet = (seed: string) => `0x${keccak256(toHex(`wallet:${seed}`)).slice(2, 42)}` as Address;
+
+type Seed = {
+  name: string;
+  symbol: string;
+  pair: string;
+  buyTaxPct: number;
+  sellTaxPct: number;
+  burnPct: number;
+  dividendsPct: number;
+  privacy: boolean;
+  /** Market cap in dollars (priced pairs) or in the paired token. */
+  cap: number;
+  ageDays: number;
+  holders: number;
+  description: string;
+};
+
+const SEEDS: Seed[] = [
+  { name: 'Quiet Ledger', symbol: 'QLED', pair: 'ETH', buyTaxPct: 1.5, sellTaxPct: 1.5, burnPct: 0, dividendsPct: 0, privacy: true, cap: 184_000, ageDays: 6, holders: 412, description: 'A plain coin with private balances switched on at launch.' },
+  { name: 'Harbor', symbol: 'HRBR', pair: 'USDC', buyTaxPct: 2, sellTaxPct: 3, burnPct: 10, dividendsPct: 20, privacy: false, cap: 61_500, ageDays: 3, holders: 158, description: 'Paired with USDC. Holders with 10,000 coins or more earn dividends.' },
+  { name: 'Sat Stack', symbol: 'SATS', pair: 'cbBTC', buyTaxPct: 1, sellTaxPct: 1, burnPct: 0, dividendsPct: 0, privacy: false, cap: 0.92, ageDays: 9, holders: 77, description: 'Trades against cbBTC.' },
+  { name: 'Orchard', symbol: 'ORCH', pair: 'AAPLc', buyTaxPct: 1.5, sellTaxPct: 1.5, burnPct: 5, dividendsPct: 0, privacy: true, cap: 310, ageDays: 1, holders: 39, description: 'Trades against a stock token, with privacy.' },
+  { name: 'Low Tide', symbol: 'TIDE', pair: 'ETH', buyTaxPct: 5, sellTaxPct: 5, burnPct: 30, dividendsPct: 0, privacy: false, cap: 9_400, ageDays: 0.2, holders: 12, description: 'A new coin with a burn.' },
+  { name: 'Field Notes', symbol: 'NOTE', pair: 'USDC', buyTaxPct: 1, sellTaxPct: 1, burnPct: 0, dividendsPct: 0, privacy: true, cap: 27_800, ageDays: 14, holders: 96, description: 'Launched plain; its creator switched privacy on later.' },
+];
+
+function build(seed: Seed, i: number, now: number): CoinDetail {
+  const pair = LAUNCH_PAIRS.find((p) => p.symbol === seed.pair) ?? LAUNCH_PAIRS[0]!;
+  const priced = pair.symbol === 'ETH' || pair.symbol === 'USDC';
+  const id = mockAddress(`coin:${seed.symbol}`);
+  const creator = wallet(`creator:${seed.symbol}`);
+  const terms = MOCK_COIN_TERMS;
+  const shares = { platformBps: terms.defaults.platformShareBps, burnBps: Math.round(seed.burnPct * 100), dividendBps: Math.round(seed.dividendsPct * 100) };
+  const split = coinTradeSplit(seed.buyTaxPct, shares, terms.policy);
+  const ofTax = (pct: number) => Math.round((pct / seed.buyTaxPct) * 10_000);
+  const protocolBps = ofTax(split.protocol);
+  const platformBps = ofTax(split.platform);
+  const burnBps = ofTax(split.burn);
+  const dividendBps = ofTax(split.dividends);
+  const creatorBps = 10_000 - protocolBps - platformBps - burnBps - dividendBps;
+  const pairUsd = pair.symbol === 'ETH' ? ETH_USD : 1;
+  const capUsd = priced ? seed.cap : 0;
+  const priceQuote = priced ? seed.cap / pairUsd / 1e9 : seed.cap / 1e9;
+  const priceUsd = priced ? seed.cap / 1e9 : 0;
+  const launchedAt = Math.floor(now - seed.ageDays * DAY);
+  const coinFirst = BigInt(id) < BigInt(pair.address);
+  const key = { currency0: coinFirst ? id : pair.address, currency1: coinFirst ? pair.address : id, fee: 0, tickSpacing: 200, hooks: terms.hook };
+  const volume24hUsd = priced ? Math.round(seed.cap * (0.08 + (i % 4) * 0.05)) : 0;
+  const volumeQuote = seed.cap * 3.2;
+  const wrappedTotal = seed.privacy ? (SUPPLY / 100n) * BigInt(3 + i) : 0n;
+  const coin: Coin = {
+    id,
+    chainId: 8453,
+    launcher: '0x00000000000000000000000000000000c01a0000',
+    name: seed.name,
+    symbol: seed.symbol,
+    image: '',
+    metadata: JSON.stringify({ description: seed.description, socialMediaUrls: [], auditUrls: [] }),
+    context: JSON.stringify({ interface: 'Bootr', platform: 'bootr.fun', id: `mock-${seed.symbol.toLowerCase()}` }),
+    creator,
+    poolId: poolIdOf(key),
+    hook: terms.hook,
+    feeEscrow: '0x000000000000000000000000000000000000e5c0',
+    pairedToken: pair.address,
+    pairedSymbol: pair.symbol,
+    pairedDecimals: pair.decimals,
+    pairedPriced: priced,
+    coinIsToken0: coinFirst,
+    tickSpacing: 200,
+    buyTaxBps: Math.round(seed.buyTaxPct * 10_000),
+    sellTaxBps: Math.round(seed.sellTaxPct * 10_000),
+    burnShareBps: shares.burnBps,
+    dividendShareBps: shares.dividendBps,
+    platformShareBps: shares.platformBps,
+    protocolBps,
+    platformBps,
+    creatorBps,
+    rewardsBps: 0,
+    burnBps,
+    dividendBps,
+    protocolRecipient: terms.policy.protocolRecipient,
+    platformRecipient: terms.defaults.platformRecipient,
+    minDividendHolding: seed.dividendsPct > 0 ? (10_000n * 10n ** 18n).toString() : null,
+    dividendContract: seed.dividendsPct > 0 ? wallet(`dividend:${seed.symbol}`) : null,
+    antiSnipe: true,
+    metadataEditable: i % 2 === 0,
+    metadataLocked: false,
+    metadataUpdatedAt: null,
+    launchFeeWei: '0',
+    launchedAt,
+    launchTx: keccak256(toHex(`launch:${seed.symbol}`)),
+    totalSupply: SUPPLY.toString(),
+    priceWeth: priced ? priceUsd / ETH_USD : 0,
+    priceQuote,
+    priceUsd,
+    marketCapUsd: capUsd,
+    liquidityUsd: priced ? Math.round(seed.cap * 0.35) : 0,
+    volume24hUsd,
+    volume7dUsd: volume24hUsd * 5,
+    fees24hUsd: Math.round(volume24hUsd * seed.buyTaxPct) / 100,
+    change24hPct: priced ? [4.2, -3.1, 0, 12.6, -8.4, 1.1][i % 6]! : null,
+    trades24h: 6 + i * 3,
+    tradeCount: 40 + i * 17,
+    volumeTotalUsd: priced ? seed.cap * 3.2 : 0,
+    volumeTotalQuote: BigInt(Math.round((priced ? volumeQuote / pairUsd : volumeQuote) * 10 ** Math.min(pair.decimals, 8))).toString() + '0'.repeat(Math.max(0, pair.decimals - 8)),
+    feesTotalUsd: priced ? (seed.cap * 3.2 * seed.buyTaxPct) / 100 : 0,
+    feesTotalQuote: BigInt(Math.round((((priced ? volumeQuote / pairUsd : volumeQuote) * seed.buyTaxPct) / 100) * 10 ** Math.min(pair.decimals, 8))).toString() + '0'.repeat(Math.max(0, pair.decimals - 8)),
+    feesProtocolUsd: priced ? (seed.cap * 3.2 * split.protocol) / 100 : 0,
+    dividendsTotalUsd: priced ? (seed.cap * 3.2 * split.dividends) / 100 : 0,
+    burnedTotal: '0',
+    deadBalance: '0',
+    lastTradeAt: launchedAt + Math.floor(seed.ageDays * DAY * 0.9),
+    holders: seed.holders,
+    privacy: seed.privacy,
+    privacyWrapper: seed.privacy ? wallet(`private:${seed.symbol}`) : null,
+    privacyVault: seed.privacy ? VAULT : null,
+    privacyEnabledAt: seed.privacy ? (seed.symbol === 'NOTE' ? launchedAt + 4 * DAY : launchedAt) : null,
+    privacyAtLaunch: seed.privacy && seed.symbol !== 'NOTE',
+    wrappedTotal: wrappedTotal.toString(),
+  };
+  const feeSlots: CoinFeeSlot[] = [
+    { slot: 0, recipient: terms.defaults.platformRecipient, admin: coin.launcher, weightBps: 0, bps: platformBps, kind: 'platform' },
+    ...(creatorBps > 0 ? [{ slot: 1, recipient: creator, admin: creator, weightBps: 0, bps: creatorBps, kind: 'creator' as const }] : []),
+  ];
+  const trades: CoinTrade[] = Array.from({ length: 8 }, (_, n) => {
+    const side = (n + i) % 3 === 0 ? ('sell' as const) : ('buy' as const);
+    const coins = BigInt(120_000 + n * 37_500) * 10n ** 18n;
+    const quote = Number(coins / 10n ** 18n) * priceQuote;
+    return {
+      id: `${id}-${n}`,
+      coin: id,
+      trader: wallet(`trader:${seed.symbol}:${n}`),
+      side,
+      amountToken: coins.toString(),
+      amountPaired: BigInt(Math.round(quote * 10 ** Math.min(pair.decimals, 8))).toString() + '0'.repeat(Math.max(0, pair.decimals - 8)),
+      priceQuote,
+      priceUsd,
+      valueUsd: priced ? quote * pairUsd : 0,
+      feeQuote: '0',
+      feeToken: '0',
+      feeUsd: 0,
+      timestamp: coin.lastTradeAt! - n * 1700,
+      blockNumber: String(40_000_000 - n * 850),
+      logIndex: n,
+      txHash: keccak256(toHex(`trade:${seed.symbol}:${n}`)),
+    };
+  });
+  const zero = { creditedUsd: 0, claimedUsd: 0 };
+  const kinds: CoinFeeKind[] = ['platform', 'creator', 'recipient', 'burn', 'dividend', 'dividendRedirected', 'protocol', 'antiSnipe', 'integrator'];
+  const byKind = Object.fromEntries(kinds.map((k) => [k, { ...zero }])) as Record<CoinFeeKind, { creditedUsd: number; claimedUsd: number }>;
+  if (priced) {
+    const vol = coin.volumeTotalUsd / 100;
+    byKind.protocol.creditedUsd = vol * split.protocol;
+    byKind.platform.creditedUsd = vol * split.platform;
+    byKind.creator.creditedUsd = vol * split.creatorFunds;
+    byKind.creator.claimedUsd = vol * split.creatorFunds * 0.6;
+    byKind.dividend.creditedUsd = vol * split.dividends;
+    byKind.burn.creditedUsd = vol * split.burn;
+  }
+  return {
+    coin,
+    privacy: seed.privacy
+      ? { enabled: true, wrapper: coin.privacyWrapper, vault: VAULT, enabledAt: coin.privacyEnabledAt, atLaunch: coin.privacyAtLaunch, tx: coin.launchTx, wrappedTotal: coin.wrappedTotal, vaultBalance: coin.wrappedTotal, wraps: 9 + i, unwraps: 2 + i, privateTransfers: 4 * i, accounts: 6 + i }
+      : { enabled: false, wrapper: null, vault: null, enabledAt: null, atLaunch: null, tx: null, wrappedTotal: '0', vaultBalance: null, wraps: 0, unwraps: 0, privateTransfers: 0, accounts: 0 },
+    feeSlots,
+    fees: { byKind, toProtocolUsd: byKind.protocol.creditedUsd },
+    trades,
+    readAt: Math.floor(now),
+    indexedAt: Math.floor(now),
+  };
+}
+
+let store: CoinDetail[] | null = null;
+
+function coins(): CoinDetail[] {
+  if (!store) {
+    const now = Date.now() / 1000;
+    store = SEEDS.map((s, i) => build(s, i, now));
+  }
+  return store;
+}
+
+const SORT: Record<NonNullable<CoinListFilters['sort']>, (c: Coin) => number> = {
+  bumped: (c) => c.lastTradeAt ?? c.launchedAt,
+  launched: (c) => c.launchedAt,
+  mcap: (c) => c.marketCapUsd,
+  volume24h: (c) => c.volume24hUsd,
+  holders: (c) => c.holders,
+};
+
+export const mockCoins = {
+  list(filters: CoinListFilters, after: string | null, limit: number): CoinPage {
+    const by = SORT[filters.sort ?? 'bumped'];
+    const all = coins()
+      .map((d) => d.coin)
+      .filter((c) => (filters.privacy === undefined || c.privacy === filters.privacy) && (!filters.creator || c.creator.toLowerCase() === filters.creator.toLowerCase()))
+      .sort((a, b) => by(b) - by(a));
+    const offset = after ? Number(after) : 0;
+    const items = all.slice(offset, offset + limit);
+    const hasNextPage = offset + limit < all.length;
+    return { items, pageInfo: { endCursor: hasNextPage ? String(offset + limit) : null, hasNextPage } };
+  },
+  detail(id: string): CoinDetail | null {
+    return coins().find((d) => d.coin.id.toLowerCase() === id.toLowerCase()) ?? null;
+  },
+  /** A mock launch: the coin appears in the list and on its page, as the indexer would show it a block later. */
+  launch(input: { id: Address; creator: Address; name: string; symbol: string; image: string; metadata: string; context: string; settings: CoinTokenSettings }): Address {
+    const s = input.settings;
+    const pair = LAUNCH_PAIRS.find((p) => p.address.toLowerCase() === s.quoteToken.toLowerCase()) ?? LAUNCH_PAIRS[0]!;
+    const base = build(
+      { name: input.name, symbol: input.symbol, pair: pair.symbol, buyTaxPct: s.buyTaxBps / 10_000, sellTaxPct: s.sellTaxBps / 10_000, burnPct: s.burnBps / 100, dividendsPct: s.dividendBps / 100, privacy: s.privacy, cap: pair.symbol === 'ETH' ? 5_600 : pair.symbol === 'USDC' ? 4_000 : 1, ageDays: 0, holders: 1, description: '' },
+      coins().length,
+      Date.now() / 1000,
+    );
+    const coin: Coin = {
+      ...base.coin,
+      id: input.id,
+      creator: input.creator,
+      image: input.image,
+      metadata: input.metadata,
+      context: input.context,
+      antiSnipe: s.antiSnipe,
+      metadataEditable: s.metadataEditable,
+      tradeCount: 0,
+      trades24h: 0,
+      volume24hUsd: 0,
+      volume7dUsd: 0,
+      volumeTotalUsd: 0,
+      volumeTotalQuote: '0',
+      feesTotalUsd: 0,
+      feesTotalQuote: '0',
+      fees24hUsd: 0,
+      change24hPct: null,
+      lastTradeAt: null,
+      wrappedTotal: '0',
+    };
+    const detail: CoinDetail = { ...base, coin, trades: [], privacy: { ...base.privacy, wrappedTotal: '0', vaultBalance: s.privacy ? '0' : null, wraps: 0, unwraps: 0, privateTransfers: 0, accounts: 0 } };
+    coins().unshift(detail);
+    return input.id;
+  },
+  /** Mock mode's `enablePrivacy`, and the creator's metadata edits. */
+  update(id: string, patch: { privacy?: true; image?: string; metadata?: string; lock?: true }) {
+    const d = mockCoins.detail(id);
+    if (!d) return;
+    const now = Math.floor(Date.now() / 1000);
+    if (patch.privacy) {
+      d.coin = { ...d.coin, privacy: true, privacyVault: VAULT, privacyWrapper: wallet(`private:${d.coin.symbol}`), privacyEnabledAt: now, privacyAtLaunch: false };
+      d.privacy = { enabled: true, wrapper: d.coin.privacyWrapper, vault: VAULT, enabledAt: now, atLaunch: false, tx: null, wrappedTotal: '0', vaultBalance: '0', wraps: 0, unwraps: 0, privateTransfers: 0, accounts: 0 };
+    }
+    if (patch.image) d.coin = { ...d.coin, image: patch.image, metadataUpdatedAt: now };
+    if (patch.metadata) d.coin = { ...d.coin, metadata: patch.metadata, metadataUpdatedAt: now };
+    if (patch.lock) d.coin = { ...d.coin, metadataEditable: false, metadataLocked: true };
+  },
+};
