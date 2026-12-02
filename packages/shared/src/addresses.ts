@@ -175,13 +175,16 @@ export const addresses = {
     // (`SwapXLaunchBuyAdapter`), and `cast call` at block 55346749: `factory.hook() == hook`, `hook.feeEscrow() ==
     // feeEscrow`, `factory.tokenDeployer() == tokenDeployer`, `factory.launchBuyAdapter() == launchBuyAdapter`,
     // `launchCreationEnabled() == true`, `quoteConfig(0x0)` registered (native ETH), `quoteConfig(WETH)` not.
+    // The adapter was replaced after that read: `factory.launchBuyAdapter()` and `hook.launchBuyAdapter()` both
+    // answer `MetaDexSwapXLaunchBuyAdapter` 0xb1C2…e544 at block 64969223 (2026-12-02); the first one,
+    // `SwapXLaunchBuyAdapter` 0x5C65…DA4d, is no longer wired.
     // `packages/contracts/test/fork/ClankerV5Fork.t.sol::test_livePolicyMatchesAssumptions` re-reads all of it.
     clankerV5: {
       factory: '0x572e88D3cD7f23E4241EB6ceDD96667271bF09A0',
       hook: '0x5E320eA6278107968C119942E57d876c5F922AcC',
       feeEscrow: '0x5dd237d1f716C65426CCd2FAe82B95109825FA61',
       tokenDeployer: '0xc25FfE6374EdcCb5bFCcA3b9684046a426AbCE6A',
-      launchBuyAdapter: '0x5C65823dC5eaf0C37205F73213fC2f73D359DA4d',
+      launchBuyAdapter: '0xb1C24BF5dD08f8EEB948f6911ab253B482Ede544',
     },
     erc8004: {
       // github.com/erc-8004/erc-8004-contracts README (same pair on every ERC-8004 mainnet, Base listed);
