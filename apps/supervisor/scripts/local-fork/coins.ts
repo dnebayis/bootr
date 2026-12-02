@@ -14,6 +14,7 @@ const BPS = 10_000n;
 
 export const poolManagerAbi = parseAbi([
   'event Initialize(bytes32 indexed id, address indexed currency0, address indexed currency1, uint24 fee, int24 tickSpacing, address hooks, uint160 sqrtPriceX96, int24 tick)',
+  'event ModifyLiquidity(bytes32 indexed id, address indexed sender, int24 tickLower, int24 tickUpper, int256 liquidityDelta, bytes32 salt)',
   'event Swap(bytes32 indexed id, address indexed sender, int128 amount0, int128 amount1, uint160 sqrtPriceX96, uint128 liquidity, int24 tick, uint24 fee)',
 ]);
 const routerAbi = parseAbi(['function execute(bytes commands, bytes[] inputs, uint256 deadline) payable']);
@@ -103,6 +104,8 @@ export interface Coin {
   coinIsToken0: boolean;
   tickSpacing: number;
   startingTick: number;
+  /** The band the whole supply was seeded into at launch (the PoolManager's `ModifyLiquidity`). */
+  position: { tickLower: number; tickUpper: number; liquidity: bigint };
   platformShareBps: number;
   platformRecipient: Address;
   protocolRecipient: Address;
@@ -205,6 +208,8 @@ export async function prepareLaunch(
     const coinIsToken0 = BigInt(token) < BigInt(s.quoteToken);
     const key = poolKeyOf(token, s.quoteToken, tickSpacing, d.hook);
     const init = eventsOf(receipt, POOL_MANAGER, poolManagerAbi).find((e) => e.eventName === 'Initialize' && same(e.args.id as string, poolId));
+    const seeded = eventsOf(receipt, POOL_MANAGER, poolManagerAbi).filter((e) => e.eventName === 'ModifyLiquidity' && same(e.args.id as string, poolId));
+    if (seeded.length !== 1) throw new Error(`${a.key}: ${seeded.length} liquidity changes in the launch receipt, one band was expected`);
     const onChainSlots = await read<readonly { recipient: Address; admin: Address; weightBps: number }[]>(c, { address: d.hook, abi: abis.hook, functionName: 'poolFeeSlots', args: [poolId] });
     let creatorSeen = false;
     const slots: Slot[] = onChainSlots.map((x, slot) => {
@@ -232,6 +237,7 @@ export async function prepareLaunch(
       coinIsToken0,
       tickSpacing: Number(tickSpacing),
       startingTick: Number(init?.args.tick ?? 0),
+      position: { tickLower: Number(seeded[0]!.args.tickLower), tickUpper: Number(seeded[0]!.args.tickUpper), liquidity: seeded[0]!.args.liquidityDelta as bigint },
       platformShareBps: Number(defaults[0]),
       platformRecipient: lower(defaults[1]),
       protocolRecipient: lower(policy.protocolFeeConfiguration.protocolFeeRecipient),

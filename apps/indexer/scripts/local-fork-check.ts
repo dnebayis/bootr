@@ -58,6 +58,7 @@ interface Coin {
   coinIsToken0: boolean;
   tickSpacing: number;
   startingTick: number;
+  position: { tickLower: number; tickUpper: number; liquidity: Big };
   platformShareBps: number;
   platformRecipient: string;
   protocolRecipient: string;
@@ -242,6 +243,16 @@ async function verify(base: string, s: Scenario, ethUsd: number) {
     `newest first: ${launched.map((x) => x.symbol).join(' ')}; ${window.length} coin(s) launched in second ${middle.launchedAt}`,
   );
 
+  const sorted = async (sort: string, key: (x: Row) => number) => {
+    const values = (await list(`?sort=${sort}`)).map(key);
+    return values.length === s.coins.length && values.every((v, i) => i === 0 || values[i - 1]! >= v);
+  };
+  check(
+    'GET /coins/list sorted by last trade, market cap, volume and holders',
+    (await sorted('bumped', (x) => Number(x.lastTradeAt ?? x.launchedAt))) && (await sorted('mcap', (x) => Number(x.marketCapUsd))) && (await sorted('volume24h', (x) => Number(x.volume24hUsd))) && (await sorted('holders', (x) => Number(x.holders))),
+    'each list is in falling order of its key',
+  );
+
   // ---- every coin
   // Outstanding per (recipient, asset, coin, kind), followed through the credits and payouts in chain order.
   type Step = { block: bigint; logIndex: number; credit?: Credit & { coin: string }; claim?: Claim };
@@ -292,6 +303,9 @@ async function verify(base: string, s: Scenario, ethUsd: number) {
         coinIsToken0: c.coinIsToken0,
         tickSpacing: c.tickSpacing,
         startingTick: c.startingTick,
+        tickLower: c.position.tickLower,
+        tickUpper: c.position.tickUpper,
+        positionLiquidity: c.position.liquidity,
         buyTaxBps: c.settings.buyTaxBps,
         sellTaxBps: c.settings.sellTaxBps,
         burnShareBps: c.settings.burnBps,
@@ -389,6 +403,16 @@ async function verify(base: string, s: Scenario, ethUsd: number) {
         ...(last ? { sqrtPriceX96: last.sqrtPriceX96, tick: last.tick, poolLiquidity: last.liquidity } : {}),
       },
       `${c.totals.tradeCount} trades, volume ${c.totals.volumeQuote} and tax ${c.totals.feesQuote} of ${c.quoteSymbol}, ${c.holders} holders, ${c.burnedTotal} coins burned`,
+    );
+    // the price, from the pool's own state after the last trade: (sqrtPriceX96 / 2^96)^2 is currency1 per currency0
+    const ratio = last ? (Number(BigInt(last.sqrtPriceX96)) / 2 ** 96) ** 2 : 1.0001 ** c.startingTick;
+    const priceQuote = (c.coinIsToken0 ? ratio : 1 / ratio) * 10 ** (18 - c.quoteDecimals);
+    const circulating = units(BigInt(c.totalSupply) - BigInt(c.deadBalance), 18);
+    const close = (a: number, b: number) => Math.abs(a - b) <= Math.abs(b) * 1e-6;
+    check(
+      `${c.key}: price and market cap from the pool's state`,
+      close(Number(coin.priceQuote), priceQuote) && close(Number(coin.priceUsd), priceQuote * perQuote(c)) && Math.abs(Number(coin.marketCapUsd) - priceQuote * perQuote(c) * circulating) <= Math.max(0.01, priceQuote * perQuote(c) * circulating * 1e-6) && (!last || coin.poolLiquidity === c.position.liquidity),
+      `${Number(coin.priceQuote)} ${c.quoteSymbol} a coin (the pool's state gives ${priceQuote}), market cap $${Number(coin.marketCapUsd)}, the seeded band [${c.position.tickLower}, ${c.position.tickUpper}] is the pool's whole liquidity`,
     );
     const wantVolume = usd(c.trades.reduce((n, t) => n + quoteUsd(c, BigInt(t.amountPaired)), 0));
     check(`${c.key}: totals in USD`, near(Number(coin.volumeTotalUsd), wantVolume, c.trades.length) && (c.priced ? Number(coin.priceUsd) > 0 && Number(coin.marketCapUsd) > 0 : Number(coin.priceUsd) === 0 && Number(coin.feesTotalUsd) === 0), `volume $${Number(coin.volumeTotalUsd)}, price $${Number(coin.priceUsd)}, market cap $${Number(coin.marketCapUsd)}`);
