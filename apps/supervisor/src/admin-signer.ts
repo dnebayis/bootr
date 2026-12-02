@@ -7,13 +7,13 @@
  * start-ticks.ts; only on the factory the signer was created with, and nothing else of the factory's owner functions).
  * Swap the implementation for a KMS/hardware signer without touching the rest of the supervisor.
  *
- * Nonces. viem asks the node for the account's pending transaction count each time it sends, and nothing here kept
- * two sends apart: the tick (approve, revoke, self-bundled operations), the admin API (revocations) and the start-tick
- * job each call this module on their own clock, and two sends that asked at the same moment got the same nonce, so
- * one of them was refused or replaced the other. Every method therefore runs in one queue (`serial`): it simulates,
- * sends and waits for its receipt before the next one starts, so the next count already includes it. The queue covers
- * this process only; a transaction the owner sends by hand from the same wallet at the same moment can still take a
- * nonce first, and the send here then fails without effect and is tried again by its caller.
+ * Nonces. viem asks the node for the account's pending transaction count each time it sends. The tick (approve,
+ * revoke, self-bundled operations), the admin API (revocations) and the start-tick job each call this module on their
+ * own clock, and two sends that ask at the same moment are given the same nonce, so one of them is refused or replaces
+ * the other. Every method therefore runs in one queue (`serial`): it simulates, sends and waits for its receipt before
+ * the next one starts, so the next count already includes it. The queue covers this process only: a transaction the
+ * owner sends by hand from the same wallet at the same moment can still take a nonce first, and the send here then
+ * fails without effect (the start-tick job tries again on its next run).
  */
 import { createWalletClient, http, type Address, type Chain, type Hex, type PublicClient, type TransactionReceipt, type Transport } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';

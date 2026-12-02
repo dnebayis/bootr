@@ -1,6 +1,6 @@
 # Private launches: Bootr's own v5 factory with an optional privacy mode
 
-Written 2026-12-01 against `7905e98`. Steps 1 and 3 of section 8 are built on a local branch; nothing is deployed. Marks:
+Written 2026-12-01 against `7905e98`. Steps 1, 2 and 3 of section 8 are built on a local branch; nothing is deployed. Marks:
 - **V**: read on 2026-12-01 on chain, in the verified source, or in a primary doc (named).
 - **U**: inferred.
 
@@ -56,10 +56,14 @@ Research behind it: [docs/research/private-launches-2026-12.md](../research/priv
   - Over 32 days Clanker moved the start ticks of AAPLc 10 times, XYZc 13, XOMc 11, cbBTC 18, and USDC once (V, `quoteRevision`). That is about every two to three days, when a price moves about one tick-spacing step.
   - Without updates, a new coin opens at a stale market cap. A stock that rose 10% gives a new coin a starting market cap 10% off.
   - Decided (D5, 2026-12-02): **mirror Clanker's start ticks.**
-    - A daily supervisor job reads `quoteConfig` for all 457 pairs from Clanker's factory (one multicall) and compares them with ours.
-    - It sends the differences through `batchSetQuoteStartTicks`, 64 per transaction, with a key that holds only the `priceUpdater` role.
+    - A supervisor job reads `quoteConfig` for all 457 pairs from the source factory and from ours with multicall and compares them.
+    - It sends the differences through `batchSetQuoteStartTicks`, 64 per transaction, sorted by address, each with our own revision.
     - We need no price feed, and the job is small.
-    - If Clanker stops updating a pair, the job sees the revision stall and stops new launches on that pair (`unregisterQuote`), so no coin opens at an old price. A price feed is built only if that happens.
+    - As built (2026-12-02, `apps/supervisor/src/start-ticks.ts`, section "The start-tick mirror" of the supervisor's README), with the owner's decisions of that day:
+      - It runs every hour, not daily, and is off until `BOOTR_LAUNCH_FACTORY_ADDRESS` is set.
+      - It signs with the admin wallet that is already in the supervisor (the factory's owner). No new wallet and no key with only the `priceUpdater` role.
+      - One update moves a pair by 3000 ticks (about 35%) at most. A pair further away is skipped and the owner is told.
+      - It never calls `unregisterQuote`, which only the owner can. When the source drops a pair, or moves no start tick at all for 7 days, the owner is told and decides. A price feed is built only if that happens.
 
 ### 2.3 Pairs
 - The list is [docs/research/data/v5-base-quote-tokens.json](../research/data/v5-base-quote-tokens.json): 457 tokens. All are registered on Clanker's factory, and their symbol and decimals match on chain (V, 2026-12-01).
@@ -169,7 +173,7 @@ What it costs and protects:
 ## 8. Order of work
 
 1. **Factory copy.** Source hashes, deploy script, a fork test that launches against ETH, USDC and one stock token, and a check that the bytecode matches Clanker's apart from the `0xbbbb` suffix.
-2. **Pairs.** Register the 457 pairs, then build the job that mirrors their start ticks (D5) before launches open.
+2. **Pairs.** Register the 457 pairs, then build the job that mirrors their start ticks (D5) before launches open. The job is built; the pairs are registered by the factory's deploy script.
 3. **Launcher.** The agentless launcher against our factory with the privacy choice, plus the vault's dividend exclusion. The agent launcher on Clanker's factory stays live and untouched.
 4. **Indexer.** The new factory, the new launchers, each coin's privacy flag, and the wrappers' wrap/unwrap events. That is a new `DATABASE_SCHEMA` through the live switch. Coins on Clanker's factory keep being read.
 5. **Web.** The agentless launch form (plain and stock pairs, the Privacy switch), and the wallet page. The agent launch form does not change.

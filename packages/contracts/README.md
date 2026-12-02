@@ -119,6 +119,35 @@ Stock tokens are Base-native tokens (code `0xef`). Stock `forge` cannot run them
 launches a coin against AAPLc and stops there. `base-forge` runs them: with it the same test also makes a dev buy
 funded in AAPLc, a buy and a sell, and pays every slot out in AAPLc.
 
+Deploying the plain launcher (`script/DeployCoinLauncher.s.sol`), after the factory is deployed and its owner has
+accepted it ([`packages/launch-factory`](../launch-factory/README.md), "Deploying"). With the owner's decisions of
+2026-12-02 only the factory, the admin, the recipient and the live agent launcher are named; the share (3000 bps),
+its floor (1000), the tax bounds (1% to 5%) and the launch fee (the live agent launcher's, read when the script
+runs) are the script's defaults. From this directory:
+
+```sh
+export BASE_RPC_URL=https://mainnet.base.org     # or an endpoint of your own
+export LAUNCH_FACTORY=<factory>
+export COIN_LAUNCHER_ADMIN=0x2C97C20FAD740cCf60d4Eeb54260F3BFE899D9b3               # the admin wallet
+export COIN_LAUNCHER_PLATFORM_RECIPIENT=0x55e66C7F30Ac6d5C0C757fDdaF56D66506439d82  # the platform treasury
+export CURRENT_AGENT_LAUNCHER=0xA70D4fCbcD7979609E0e66E7b581bE2711A8FE69            # its launch fee is carried over
+
+base-forge build --force     # once, when the directory was last built by stock forge
+# 1. Simulate: nothing is signed or sent. It reads the factory, so it only runs once the factory exists.
+base-forge script script/DeployCoinLauncher.s.sol --rpc-url "$BASE_RPC_URL" --sender <deployer>
+# 2. Broadcast
+base-forge script script/DeployCoinLauncher.s.sol --rpc-url "$BASE_RPC_URL" --sender <deployer> \
+  --private-key <deployer key> --broadcast --slow
+# 3. The admin, in this order: accept, read back (the script prints what to read), open
+cast send <launcher> "acceptOwnership()" --rpc-url "$BASE_RPC_URL" --private-key <admin>
+cast send <launcher> "unpause()" --rpc-url "$BASE_RPC_URL" --private-key <admin>
+```
+
+Rehearsed on a local fork on 2026-12-02 (`base-anvil --fork-url`, the factory deployed there first, the deployer
+impersonated, no key): five transactions (the launcher, the USDC dev-buy route, the launch fee, the pause, the
+handover), 4,464,507 gas in all, 4,300,051 of it the launcher's creation; the script deployed with share 3000,
+floor 1000, tax 10,000 to 50,000 and a launch fee of 0.0005 ETH read from the live agent launcher.
+
 ## Scripts
 
 All scripts live in `script/` and read their configuration from the environment (headers document each variable;

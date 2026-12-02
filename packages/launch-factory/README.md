@@ -33,6 +33,7 @@ anything else, `cccc` included, is rejected.
 | `scripts/verify-bytecode.mjs` | Proves the build reproduces the code deployed on Base, and that the change touches nothing else. |
 | `script/DeployLaunchFactory.s.sol` | Deploys and wires the whole suite and registers the pairs. Simulated only. |
 | `test/fork/LaunchFactoryFork.t.sol` | Runs the deploy path on a Base mainnet fork, then launches, buys and sells. |
+| `test/fork/StartTicksFork.t.sol` | The pair start ticks on a Base mainnet fork: who may move them, the revision guard, the shape of a batch, and where a coin opens after a move. What the supervisor's start-tick mirror relies on. |
 | `foundry.toml` | The compiler settings recorded on Sourcify. Changing them changes the bytecode or its metadata hash. |
 
 ## Commands
@@ -54,12 +55,18 @@ forge build
 # 4. Prove the bytecode (three builds in a temporary directory, about half a minute)
 node scripts/verify-bytecode.mjs
 
-# 5. Fork test (the first run in a 100-minute window fetches about 460 token accounts and takes a few minutes)
-forge test --match-path test/fork/LaunchFactoryFork.t.sol
+# 5. Fork tests (the first run in a 100-minute window fetches about 460 token accounts and takes a few minutes)
+forge test                                                  # both suites, 17 tests
+forge test --match-path test/fork/LaunchFactoryFork.t.sol   # 11 tests
+forge test --match-path test/fork/StartTicksFork.t.sol      # 6 tests
+#    The same under Base's build of forge, which runs the stock tokens (see "Stock tokens" below)
+base-forge test
 ```
 
-`verify-bytecode.mjs` and the fork test read `BASE_RPC_URL` and fall back to a public Base endpoint. The fork
-test pins a recent round block so its tests share one fetched state; `LAUNCH_FACTORY_FORK_BLOCK` pins another.
+`verify-bytecode.mjs` and the fork tests read `BASE_RPC_URL` and fall back to a public Base endpoint. The fork
+tests pin a recent round block so their tests share one fetched state; `LAUNCH_FACTORY_FORK_BLOCK` pins another.
+A public endpoint may answer the first run of a window with HTTP 429: run it again (what was fetched is kept on
+disk) or set `BASE_RPC_URL` to another endpoint.
 
 ## What the bytecode proof shows
 
@@ -83,8 +90,8 @@ Two details:
 
 ## Deploying
 
-`script/DeployLaunchFactory.s.sol` has only ever been simulated. Its header describes the order and the
-settings. In short:
+`script/DeployLaunchFactory.s.sol` has been simulated and rehearsed, never broadcast to Base. Its header describes
+the order and the settings. In short:
 
 - Parameters: `LAUNCH_FACTORY_OWNER`, `LAUNCH_FACTORY_PROTOCOL_FEE_RECIPIENT`, `LAUNCH_FACTORY_PRICE_UPDATER`,
   and the deployer as `--sender`.
@@ -94,31 +101,83 @@ settings. In short:
   coin wrapped into its private version (`PRIVACY_VAULT`, design note section 3.6), so wrapped coins earn no
   dividends and the other holders get that share. The factory copies the list into each coin when the coin is
   launched.
-- Pairs are registered at the start ticks the source factory has at the time the script runs.
+- Pairs are registered at the start ticks the source factory has at the time the script runs. Afterwards the
+  supervisor's start-tick mirror keeps them in step (`apps/supervisor/src/start-ticks.ts`).
 - The script ends with the factory handed to the owner but not accepted, and with launches disabled. The owner
   calls `acceptOwnership()` and then `setLaunchCreationEnabled(true)`.
-- A simulated run prepares 30 transactions: the linked library and the hook through the CREATE2 deployer, eight
-  more contracts, the bindings and settings, eight batches of pairs, and the ownership handover.
+- It prepares 31 transactions (30 without a price updater): the linked library and the hook through the CREATE2
+  deployer, eight more contracts, three bindings, the announcement registry and the launch-buy adapter set on
+  the factory, six dividend exclusions, the price updater, eight batches of pairs, and the ownership handover.
+
+### The owner's decisions of 2026-12-02
+
+- Owner: the admin wallet `0x2C97C20FAD740cCf60d4Eeb54260F3BFE899D9b3`, the owner of the live agent launcher.
+- Protocol fee recipient: the platform treasury `0x55e66C7F30Ac6d5C0C757fDdaF56D66506439d82`, that launcher's
+  `agentDefaults().platformRecipient`. Both were read on chain on 2026-12-02.
+- Price updater: the admin wallet as well. The zero address is accepted and the owner may always move start
+  ticks, so the role adds nothing today. It is set so that the start-tick mirror, which signs with the admin
+  wallet, keeps working unchanged if the factory's ownership later moves to another wallet.
+
+### Simulate, then broadcast
+
+Use `base-forge`, Base's build of forge (`~/.foundry/bin/base-forge`): it runs the stock tokens, so it simulates
+every transaction, the eight pair batches included, and its gas estimates for them are real. Run from this
+directory. The first run of a block fetches about 460 token accounts and takes three to five minutes on a public
+endpoint.
 
 ```sh
-LAUNCH_FACTORY_OWNER=0x... LAUNCH_FACTORY_PROTOCOL_FEE_RECIPIENT=0x... LAUNCH_FACTORY_PRICE_UPDATER=0x... \
-  forge script script/DeployLaunchFactory.s.sol --rpc-url "$BASE_RPC_URL" --sender 0x... --skip-simulation
+export BASE_RPC_URL=https://mainnet.base.org     # or an endpoint of your own
+export LAUNCH_FACTORY_OWNER=0x2C97C20FAD740cCf60d4Eeb54260F3BFE899D9b3
+export LAUNCH_FACTORY_PROTOCOL_FEE_RECIPIENT=0x55e66C7F30Ac6d5C0C757fDdaF56D66506439d82
+export LAUNCH_FACTORY_PRICE_UPDATER=0x2C97C20FAD740cCf60d4Eeb54260F3BFE899D9b3
+
+# 1. Simulate: nothing is signed or sent. <deployer> is the address of the deployer key.
+base-forge script script/DeployLaunchFactory.s.sol --rpc-url "$BASE_RPC_URL" --sender <deployer>
+
+# 2. Broadcast: the same command with the deployer key, one transaction at a time.
+base-forge script script/DeployLaunchFactory.s.sol --rpc-url "$BASE_RPC_URL" --sender <deployer> \
+  --private-key <deployer key> --broadcast --slow
+
+# 3. The owner (admin wallet), after reading the deployment back:
+cast send <factory> "acceptOwnership()" --rpc-url "$BASE_RPC_URL" --private-key <admin>
+cast send <factory> "setLaunchCreationEnabled(bool)" true --rpc-url "$BASE_RPC_URL" --private-key <admin>
 ```
 
-### Stock tokens and local simulation
+`--slow` sends each transaction only after the one before it is confirmed. The transactions build on each other
+(the hook before the factory, the factory before its pairs), and in the rehearsal a local node that was sent all
+of them at once left the later ones waiting in its pool.
+
+What the simulation against Base showed on 2026-12-02 (around block 65,244,000, `base-forge` 1.6.0-v1.1.0), and what a
+rehearsal on a local fork (`base-anvil --fork-url`, the deployer impersonated, no key) then used:
+
+| | Simulation | Rehearsal on a local fork |
+| --- | --- | --- |
+| Transactions | 31 | 31, all successful |
+| Total gas | 70,750,897 (the limits forge would set, with its 30% margin) | 51,863,500 used |
+| Largest transaction | the factory's creation, limit 11,150,668 | 8,577,437 used |
+| One batch of 64 pairs | limit 4.85M to 5.14M | 3.52M used |
+| Stock-token `decimals()` answered locally | 0 of 443: the tokens answered themselves | |
+
+Base's block gas limit was 40,000,000 (a 200 ms block), so every transaction fits a block with room to spare. The
+factory's creation code is 41,760 bytes (the limit is 49,152). forge estimated 0.00078 ETH at 0.011 gwei for the
+whole script, without the L1 data fee, which it does not estimate; the deployer should hold a few times that.
+
+### Stock tokens
 
 443 of the 457 pairs (the 438 stock tokens and five others) are Base-native tokens. Their code is the single
-byte `0xef` and the chain itself answers calls to them. forge's local EVM cannot run them. This has three
-consequences:
+byte `0xef` and the chain itself answers calls to them. `base-forge` and `base-anvil` run them; stock `forge`
+cannot. With stock `forge`:
 
 - Registering a pair calls the token's `decimals()`. In the local run the script answers that call for native
   tokens with the value the source factory stored for the same token. The prepared transactions are unchanged.
 - forge's second simulation pass replays the prepared transactions without that answer and fails on the pair
-  batches. `--skip-simulation` skips that pass. Gas for those batches is then estimated from the local run and
-  is not reliable for a real broadcast.
-- The fork test launches a coin against a stock token (a launch never calls the paired token) but cannot buy or
-  sell it. Trading is tested on ETH, USDC and cbBTC. Testing a stock pair end to end needs a node that
-  implements Base-native tokens.
+  batches (`OpcodeNotFound`, "Simulated execution failed"). `--skip-simulation` skips that pass, and gas for
+  those batches is then estimated from the local run and is not reliable for a real broadcast.
+- The fork tests launch a coin against a stock token (a launch never calls the paired token) but cannot buy or
+  sell it. Under `base-forge` the same test also buys, sells and pays out in the stock token.
+
+Switching between `forge` and `base-forge` in one directory can leave the build cache out of step with the
+artifacts (`forge script` then stops with "No contract bytecode"): run `base-forge build --force` once.
 
 ## Licences
 

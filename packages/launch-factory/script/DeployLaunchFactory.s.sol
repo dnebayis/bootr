@@ -47,18 +47,23 @@ import {TaxRWAERC20LaunchpadFactory} from "../src/tax/TaxRWAERC20LaunchpadFactor
 ///         private version (docs/design/private-launches.md section 3.6).
 ///
 ///         Stock tokens. 438 of the pairs are Base-native tokens: their code is the single byte 0xef and the
-///         chain itself answers calls to them. A local EVM cannot run them, and registering a pair calls the
-///         token's `decimals()`. So, only in the local run and only for tokens with that code, the script answers
-///         `decimals()` with the value the source factory stored when it registered the same token on the real
-///         chain. The transactions it prepares are unchanged, and on Base the real token answers.
+///         chain itself answers calls to them. Stock forge's EVM cannot run them, and registering a pair calls
+///         the token's `decimals()`. So, only in the local run, only for tokens with that code and only where
+///         the token does not answer, the script answers `decimals()` with the value the source factory stored
+///         when it registered the same token on the real chain. The transactions it prepares are unchanged, and
+///         on Base (and under `base-forge`, which runs these tokens) the real token answers.
 ///
-///         Simulate (nothing is sent without --broadcast, and this script has never been broadcast):
-///           forge script script/DeployLaunchFactory.s.sol --rpc-url $BASE_RPC_URL --sender <deployer>
+///         Simulate (nothing is sent without --broadcast, and this script has never been broadcast to Base).
+///         `base-forge` runs the stock tokens, so it simulates every transaction, the pair batches included;
+///         stock `forge` needs `--skip-simulation` for them (see the README):
+///           base-forge script script/DeployLaunchFactory.s.sol --rpc-url $BASE_RPC_URL --sender <deployer>
 ///
 /// Env:
-///   LAUNCH_FACTORY_OWNER                   required: the final owner of the factory (a multisig)
+///   LAUNCH_FACTORY_OWNER                   required: the final owner of the factory (the admin wallet, by the
+///                                          owner's decision of 2026-12-02)
 ///   LAUNCH_FACTORY_PROTOCOL_FEE_RECIPIENT  required: receives the protocol share of every trade and launch fees
-///   LAUNCH_FACTORY_PRICE_UPDATER           required: may move pair start ticks; the zero address sets none
+///   LAUNCH_FACTORY_PRICE_UPDATER           required: may move pair start ticks beside the owner; the zero
+///                                          address sets none
 contract DeployLaunchFactory is Script {
     struct Params {
         address deployer;
