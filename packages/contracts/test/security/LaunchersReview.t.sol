@@ -1009,6 +1009,16 @@ contract LaunchersReviewTest is LaunchSuiteFixture {
     function test_review_deployScriptsReadTheirParametersFromTheEnvironment() public {
         address admin = makeAddr("bootr.review.launchers.admin");
         vm.setEnv("LAUNCH_FACTORY", vm.toString(suite.factory));
+        // The plain launcher's fee is carried over from the live agent launcher: with neither that launcher nor
+        // a fee of its own in the environment, the script stops.
+        vm.setEnv("COIN_LAUNCHER_ADMIN", vm.toString(admin));
+        vm.setEnv("COIN_LAUNCHER_PLATFORM_RECIPIENT", vm.toString(platformRecipient));
+        DeployCoinLauncher coinScript = new DeployCoinLauncher();
+        vm.expectRevert();
+        coinScript.run();
+        vm.setEnv("CURRENT_AGENT_LAUNCHER", vm.toString(address(0xdead)));
+        vm.expectRevert(bytes("CURRENT_AGENT_LAUNCHER has no code"));
+        coinScript.run();
         vm.setEnv("CURRENT_AGENT_LAUNCHER", vm.toString(LIVE_AGENT_LAUNCHER));
         vm.setEnv("AGENT_LAUNCHER_PLATFORM_RECIPIENT", vm.toString(platformRecipient));
         DeployAgentCoinLauncher agentScript = new DeployAgentCoinLauncher();
@@ -1027,25 +1037,52 @@ contract LaunchersReviewTest is LaunchSuiteFixture {
         assertEq(agent.wrapperFactory(), WRAPPER_FACTORY, "Inco's wrapper factory by default");
         assertEq(agent.launchFeeWei(), ICurrentAgentLauncher(LIVE_AGENT_LAUNCHER).launchFeeWei());
 
-        vm.setEnv("COIN_LAUNCHER_ADMIN", vm.toString(admin));
-        vm.setEnv("COIN_LAUNCHER_PLATFORM_RECIPIENT", vm.toString(platformRecipient));
-        vm.setEnv("COIN_LAUNCHER_LAUNCH_FEE_WEI", "300000000000000");
-        DeployCoinLauncher coinScript = new DeployCoinLauncher();
-        // the platform share has no default
-        vm.expectRevert();
-        coinScript.run();
-        vm.setEnv("COIN_LAUNCHER_PLATFORM_SHARE_BPS", "2500");
-        vm.setEnv("WRAPPER_FACTORY", vm.toString(address(0)));
+        // The plain launcher with nothing but the required variables: the live agent launcher's terms (the
+        // owner's decision of 2026-12-02), read here from that launcher on chain.
+        (, uint16 livePlatformBps,,,, uint24 liveMinTax, uint24 liveMaxTax,) =
+            ICurrentAgentLauncher(LIVE_AGENT_LAUNCHER).agentDefaults();
+        uint256 liveFee = ICurrentAgentLauncher(LIVE_AGENT_LAUNCHER).launchFeeWei();
         BootrCoinLauncher coin = coinScript.run();
         assertEq(coin.owner(), address(this));
         assertEq(coin.pendingOwner(), admin);
         assertTrue(coin.paused());
-        (uint16 share, address coinRecipient,,, uint8 rows) = coin.coinDefaults();
+        (uint16 share, address coinRecipient, uint24 minTax, uint24 maxTax, uint8 rows) = coin.coinDefaults();
+        assertEq(share, 3000, "default share");
+        assertEq(share, livePlatformBps, "which is the live agent launcher's");
+        assertEq(coinRecipient, platformRecipient);
+        assertEq(minTax, 10_000, "default: 1%");
+        assertEq(maxTax, 50_000, "default: 5%");
+        assertEq(minTax, liveMinTax, "the live agent launcher's lower tax bound");
+        assertEq(maxTax, liveMaxTax, "the live agent launcher's upper tax bound");
+        assertEq(rows, 6, "default");
+        assertEq(coin.minPlatformBps(), 1000, "default floor");
+        assertEq(coin.minPlatformBps(), ICurrentAgentLauncher(LIVE_AGENT_LAUNCHER).minPlatformBps(), "the live floor");
+        assertEq(coin.launchFeeWei(), liveFee, "the fee carried over from the live agent launcher");
+        assertEq(coinScript.launchFeeFromEnvironment(), liveFee);
+        assertEq(coin.wrapperFactory(), WRAPPER_FACTORY, "Inco's wrapper factory by default");
+
+        // every one of them can be given instead
+        vm.setEnv("COIN_LAUNCHER_LAUNCH_FEE_WEI", "300000000000000");
+        vm.setEnv("COIN_LAUNCHER_PLATFORM_SHARE_BPS", "2500");
+        vm.setEnv("WRAPPER_FACTORY", vm.toString(address(0)));
+        coin = coinScript.run();
+        assertEq(coin.owner(), address(this));
+        assertEq(coin.pendingOwner(), admin);
+        assertTrue(coin.paused());
+        (share, coinRecipient,,, rows) = coin.coinDefaults();
         assertEq(share, 2500, "share from the environment");
         assertEq(coinRecipient, platformRecipient);
         assertEq(rows, 6, "default");
         assertEq(coin.launchFeeWei(), 0.0003 ether, "fee from the environment");
         assertEq(coin.wrapperFactory(), address(0), "WRAPPER_FACTORY=0x0 deploys with private launches off");
+        // a fee of 0 given in the environment means no fee, not the default, and the live launcher is not read
+        vm.setEnv("COIN_LAUNCHER_LAUNCH_FEE_WEI", "0");
+        vm.setEnv("CURRENT_AGENT_LAUNCHER", vm.toString(address(0xdead)));
+        assertEq(coinScript.run().launchFeeWei(), 0, "an explicit 0 is no launch fee");
+        // a share the launcher refuses still stops the script (above the 50% cap)
+        vm.setEnv("COIN_LAUNCHER_PLATFORM_SHARE_BPS", "5001");
+        vm.expectRevert();
+        coinScript.run();
         console2.log("BootrAgentCoinLauncher by the script:", address(agent));
         console2.log("BootrCoinLauncher by the script:     ", address(coin));
     }

@@ -12,6 +12,11 @@ interface ICoinLaunchBuyAdapterLike {
     function uniswapV3Factory() external view returns (address);
 }
 
+/// @dev The agent launcher that is live today, as this script reads it: the launch fee that is carried over.
+interface ICurrentAgentLauncherFee {
+    function launchFeeWei() external view returns (uint256);
+}
+
 /// @notice Deploys `BootrCoinLauncher`, the launcher for coins without an agent, against Bootr's launch factory
 ///         (docs/design/private-launches.md sections 2.4 and 8 step 3), with
 ///         - the platform's locked share of the pool left after the protocol share and its floor, the platform
@@ -23,8 +28,14 @@ interface ICoinLaunchBuyAdapterLike {
 ///           private launches off);
 ///         then pauses the launcher and starts the two-step handover to the admin (`transferOwnership`).
 ///
-///         Paired assets need no set-up: the launcher admits whatever the factory has registered. The platform
-///         share and the launch fee have no default: they are the owner's decision.
+///         Paired assets need no set-up: the launcher admits whatever the factory has registered.
+///
+///         Terms. By the owner's decision of 2026-12-02 the plain launcher starts with the terms of the agent
+///         launcher that is live today, and those are the defaults: the platform's share 3000 bps (30%) with a
+///         floor of 1000 bps, each side's tax between 1% and 5%, and the launch fee that launcher charges at the
+///         time the script runs (`CURRENT_AGENT_LAUNCHER.launchFeeWei()`, 0.0005 ether on 2026-12-02). A value
+///         given in the environment replaces its default; a launch fee given there, 0 included, is taken as it
+///         is and `CURRENT_AGENT_LAUNCHER` is then not read.
 ///
 ///         The script reads the factory first and stops if it is not Bootr's (the address suffix), if its
 ///         policy does not admit the tax bounds, if the launch-buy adapter's Uniswap v3 factory is not the one
@@ -51,8 +62,11 @@ interface ICoinLaunchBuyAdapterLike {
 ///   COIN_LAUNCHER_ADMIN               required: the final owner of the launcher
 ///   COIN_LAUNCHER_PLATFORM_RECIPIENT  required: the platform slot's recipient of every coin and the launch fee's
 ///                                     recipient
-///   COIN_LAUNCHER_PLATFORM_SHARE_BPS  required: the platform's locked share (1 to 5000)
-///   COIN_LAUNCHER_LAUNCH_FEE_WEI      required: the flat launch fee (0 for none, at most 0.05 ether)
+///   COIN_LAUNCHER_PLATFORM_SHARE_BPS  default 3000: the platform's locked share (1 to 5000)
+///   COIN_LAUNCHER_LAUNCH_FEE_WEI      default: CURRENT_AGENT_LAUNCHER.launchFeeWei(); the flat launch fee (0 for
+///                                     none, at most 0.05 ether)
+///   CURRENT_AGENT_LAUNCHER            required unless COIN_LAUNCHER_LAUNCH_FEE_WEI is given: the agent launcher
+///                                     live today, whose launch fee is carried over
 ///   COIN_LAUNCHER_MIN_PLATFORM_BPS    default 1000: the floor under later changes of the share
 ///   WRAPPER_FACTORY                   default: Inco's cToken WrapperFactory on Base; 0x0 deploys with privacy off
 ///   COIN_LAUNCHER_MIN_TAX_BPS / COIN_LAUNCHER_MAX_TAX_BPS  default 10_000 / 50_000 (1% / 5%, hundredths of a bip)
@@ -81,6 +95,8 @@ contract DeployCoinLauncher is Script {
     uint24 constant WETH_USDC_FEE = 500;
     /// @dev Inco's cToken WrapperFactory on Base (docs/research/private-launches-2026-12.md).
     address public constant INCO_WRAPPER_FACTORY = 0x6f9a0ECD77C3Dade8Dc14a507cAbABFD746575f8;
+    /// @dev The platform's share of the agent launcher that is live today (`agentDefaults().platformShareBps`).
+    uint16 public constant DEFAULT_PLATFORM_SHARE_BPS = 3000;
 
     function run() external returns (BootrCoinLauncher) {
         require(msg.sender != DEFAULT_SENDER, "pass --sender <deployer>");
@@ -91,15 +107,25 @@ contract DeployCoinLauncher is Script {
                 admin: vm.envAddress("COIN_LAUNCHER_ADMIN"),
                 recipient: vm.envAddress("COIN_LAUNCHER_PLATFORM_RECIPIENT"),
                 wrapperFactory: vm.envOr("WRAPPER_FACTORY", INCO_WRAPPER_FACTORY),
-                // no defaults: the share and the fee are the owner's decision
-                platformShareBps: uint16(vm.envUint("COIN_LAUNCHER_PLATFORM_SHARE_BPS")),
+                platformShareBps: uint16(
+                    vm.envOr("COIN_LAUNCHER_PLATFORM_SHARE_BPS", uint256(DEFAULT_PLATFORM_SHARE_BPS))
+                ),
                 minPlatformBps: uint16(vm.envOr("COIN_LAUNCHER_MIN_PLATFORM_BPS", uint256(1000))),
                 minTaxBps: uint24(vm.envOr("COIN_LAUNCHER_MIN_TAX_BPS", uint256(10_000))),
                 maxTaxBps: uint24(vm.envOr("COIN_LAUNCHER_MAX_TAX_BPS", uint256(50_000))),
                 maxRewardRows: uint8(vm.envOr("COIN_LAUNCHER_MAX_REWARD_ROWS", uint256(6))),
-                launchFeeWei: vm.envUint("COIN_LAUNCHER_LAUNCH_FEE_WEI")
+                launchFeeWei: launchFeeFromEnvironment()
             })
         );
+    }
+
+    /// @notice The launch fee `run()` deploys with: `COIN_LAUNCHER_LAUNCH_FEE_WEI` when it is given (0 included),
+    ///         otherwise the fee the agent launcher live today charges (`CURRENT_AGENT_LAUNCHER`, required then).
+    function launchFeeFromEnvironment() public view returns (uint256) {
+        if (vm.envExists("COIN_LAUNCHER_LAUNCH_FEE_WEI")) return vm.envUint("COIN_LAUNCHER_LAUNCH_FEE_WEI");
+        address current = vm.envAddress("CURRENT_AGENT_LAUNCHER");
+        require(current.code.length != 0, "CURRENT_AGENT_LAUNCHER has no code");
+        return ICurrentAgentLauncherFee(current).launchFeeWei();
     }
 
     function deploy(Params memory p) public returns (BootrCoinLauncher launcher) {
