@@ -21,6 +21,7 @@ import { toUnits, usd } from '../lib/price';
 import { quoteUsd } from '../lib/quote';
 import { rpcClient } from '../lib/rpc';
 import { parseSocialPatch, socialStore, type AgentSocial } from '../lib/social-store';
+import { registerCoinRoutes } from './coin-routes';
 import {
   BOARDS,
   BOARD_DEFAULT,
@@ -1111,5 +1112,11 @@ app.post('/internal/agent/:kernel/social', async (c) => {
   publish({ type: 'agent', tokenId: a.token });
   return c.json({ ok: true, social });
 });
+
+// ------------------------------------------------------------------ coins without an agent
+
+// Their routes (`/coins/list`, `/coin/:id`, `/coin/:id/privacy`, `/wallet/:address/privacy`) live in a file of their own
+// and read tables of their own; no route above reads those tables (api/coins.test.ts keeps it that way).
+registerCoinRoutes(app);
 
 export default app;

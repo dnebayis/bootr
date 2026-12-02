@@ -103,7 +103,10 @@ describe('resolveClankerLaunchers (BOOTR_CLANKER_LAUNCHERS) and enabledSources',
     const onlyV5 = enabledSources({ ...base, launchers: [], clankerLaunchers: [{ address: CLANKER_LAUNCHER, startBlock: 1 }], rwagmi, clanker: null, clankerV5 });
     expect(onlyV5).toMatchObject({ BootrClankerLauncher: true, ClankerLpLocker: false, ClankerFeeLocker: false, ClankerV5Hook: true, ClankerV5FeeEscrow: true, BootrToken: true });
     const both = enabledSources({ ...base, launchers: bootr, clankerLaunchers: [{ address: CLANKER_LAUNCHER, startBlock: 1 }], rwagmi, clanker, clankerV5 });
-    expect(Object.values(both).every((v) => v === true)).toBe(true);
+    // (the agentless path has its own five sources and its own env: coin-env.test.ts)
+    const agentPaths = Object.entries(both).filter(([name]) => !['BootrCoinLauncher', 'BootrCoin', 'LaunchHook', 'LaunchFeeEscrow', 'PrivacyWrapper'].includes(name));
+    expect(agentPaths).toHaveLength(13);
+    expect(agentPaths.every(([, v]) => v === true)).toBe(true);
     // No Clanker stack on the chain: the Clanker path stays off even with a launcher listed.
     const noStack = enabledSources({ ...base, launchers: bootr, clankerLaunchers: [{ address: CLANKER_LAUNCHER, startBlock: 1 }], rwagmi, clanker: null, clankerV5: null });
     expect(noStack).toMatchObject({ BootrLauncher: true, BootrClankerLauncher: false, ClankerLpLocker: false, ClankerV5Hook: false, BootrToken: true });

@@ -16,5 +16,13 @@
  *   guardian.ts    AgentGuardian activity / pause / dormancy / session keys
  *   reputation.ts  ERC-8004 ReputationRegistry feedback
  *   snapshot.ts    periodic block handler (prices, balances, rolling windows, status, rollups)
+ *   coin.ts        coins without an agent, in tables of their own (docs/design/private-launches.md):
+ *                  BootrCoinLauncher.CoinLaunched (+ the launch receipt, launch-tx replay: transfers and the dev buy),
+ *                  the creator's edits, the owner's settings, the coins' Transfer, the launch hook's Trade (one swap
+ *                  whole, with its credits, from the receipt: lib/coin-swaps.ts) and slot changes, the fee escrow's
+ *                  Claimed
+ *   privacy.ts     the privacy of those coins: BootrCoinLauncher.PrivacyEnabled (the coin's wrapper, at launch or
+ *                  later) and the wrapper's own ConfidentialTransfer (a wrap, or a private send without an amount),
+ *                  Unwrapped and AmountDisclosed
  */
 export {};

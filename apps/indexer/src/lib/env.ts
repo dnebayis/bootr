@@ -173,6 +173,59 @@ export function resolveClankerLaunchers(
   return { clankerLaunchers: list, clankerStartBlock: Math.min(...list.map((l) => l.startBlock)) };
 }
 
+/**
+ * Bootr's own launch factory suite (packages/launch-factory, docs/design/private-launches.md section 2): the hook that
+ * credits every swap's tax and the fee escrow that pays it out, and optionally the factory (its `LaunchTaxConfigured`
+ * and `Launched` logs are then read from that address alone). Nothing is built in: the suite is not deployed yet, so
+ * every address comes from the env. `startBlock` is the suite's creation block (`BOOTR_LAUNCH_START_BLOCK`, 0 when
+ * unset): no source of this path starts before it.
+ */
+export type LaunchSuiteStack = { hook: Address; feeEscrow: Address; factory: Address | null; startBlock: number };
+
+/** `BOOTR_LAUNCH_HOOK_ADDRESS` and `BOOTR_LAUNCH_FEE_ESCROW_ADDRESS` (both needed), `BOOTR_LAUNCH_FACTORY_ADDRESS`, `BOOTR_LAUNCH_START_BLOCK`. */
+export function resolveLaunchSuite(env: NodeJS.ProcessEnv): LaunchSuiteStack | null {
+  const hook = optAddress('BOOTR_LAUNCH_HOOK_ADDRESS', env);
+  const feeEscrow = optAddress('BOOTR_LAUNCH_FEE_ESCROW_ADDRESS', env);
+  if (!hook || !feeEscrow) return null;
+  const sb = str(env.BOOTR_LAUNCH_START_BLOCK);
+  if (sb && !/^\d+$/.test(sb)) throw new Error(`[indexer] BOOTR_LAUNCH_START_BLOCK="${sb}" is not a block number`);
+  return { hook, feeEscrow, factory: optAddress('BOOTR_LAUNCH_FACTORY_ADDRESS', env), startBlock: sb ? Number(sb) : 0 };
+}
+
+/**
+ * The launchers of coins without an agent (`BOOTR_COIN_LAUNCHERS=address@startBlock,...`, every `BootrCoinLauncher`
+ * ever used; same format and rules as `BOOTR_LAUNCHERS`). Empty = the path is off and nothing of it is indexed. A
+ * launcher on this list cannot be on an agent launcher list, and the suite's hook and escrow cannot be contracts
+ * another path already reads (`taken`): each contract has exactly one set of handlers.
+ */
+export function resolveCoinLaunchers(
+  env: NodeJS.ProcessEnv,
+  others: readonly LauncherEntry[],
+  suite: LaunchSuiteStack | null,
+  taken: readonly (Address | null | undefined)[] = [],
+): { coinLaunchers: LauncherEntry[]; coinStartBlock: number | 'latest' } {
+  const list = parseLaunchers(env.BOOTR_COIN_LAUNCHERS, 'BOOTR_COIN_LAUNCHERS');
+  const both = list.find((c) => others.some((b) => b.address === c.address));
+  if (both) throw new Error(`[indexer] ${both.address} is listed in BOOTR_COIN_LAUNCHERS and in an agent launcher list`);
+  if (suite) {
+    const used = taken.filter((a): a is Address => !!a).map((a) => a.toLowerCase());
+    for (const [name, address] of [
+      ['BOOTR_LAUNCH_HOOK_ADDRESS', suite.hook],
+      ['BOOTR_LAUNCH_FEE_ESCROW_ADDRESS', suite.feeEscrow],
+    ] as const) {
+      if (used.includes(address.toLowerCase())) throw new Error(`[indexer] ${name}=${address} is a contract another launch path already reads`);
+    }
+  }
+  if (!list.length) return { coinLaunchers: [], coinStartBlock: 'latest' };
+  return { coinLaunchers: list, coinStartBlock: Math.max(Math.min(...list.map((l) => l.startBlock)), suite?.startBlock ?? 0) };
+}
+
+/** True when `address` is one of the followed BootrCoinLaunchers (case-insensitive). */
+export function isCoinLauncher(env: Pick<IndexerEnv, 'coinLaunchers'>, address: string): boolean {
+  const a = address.toLowerCase();
+  return env.coinLaunchers.some((l) => l.address.toLowerCase() === a);
+}
+
 /** True when `address` is one of the followed BootrLaunchers (case-insensitive). */
 export function isLauncher(env: Pick<IndexerEnv, 'launchers'>, address: string): boolean {
   const a = address.toLowerCase();
@@ -236,6 +289,15 @@ export type IndexerEnv = {
   clankerV5StartBlock: number | 'latest';
   /** Start block of the sources shared by both paths (coins, guardian, reputation, snapshot). */
   anyStartBlock: number | 'latest';
+  /**
+   * Every `BootrCoinLauncher` followed (`BOOTR_COIN_LAUNCHERS`): the launcher of coins without an agent on Bootr's own
+   * launch factory (docs/design/private-launches.md). Empty = that path is off; like `launchers`, never shortened.
+   */
+  coinLaunchers: LauncherEntry[];
+  /** Bootr's own launch factory suite (hook, fee escrow, optional factory), from the env alone; null when unset. */
+  launchSuite: LaunchSuiteStack | null;
+  /** Start block of every source of the agentless path: the earliest coin launcher block, never before the suite's. */
+  coinStartBlock: number | 'latest';
   ethUsdFeed: Address;
   /** Blocks between snapshots at today's block time, 300 = 60 s (`INDEXER_SNAPSHOT_INTERVAL`); `snapshotSources` covers the era before Denim. */
   snapshotInterval: number;
@@ -284,6 +346,16 @@ export function indexerEnv(): IndexerEnv {
   const { clankerLaunchers, clankerStartBlock } = resolveClankerLaunchers(process.env, launchers);
   const clanker = clankerStack(chainId);
   const clankerV5 = clankerV5Stack(chainId);
+  const launchSuite = resolveLaunchSuite(process.env);
+  const { coinLaunchers, coinStartBlock } = resolveCoinLaunchers(process.env, [...launchers, ...clankerLaunchers], launchSuite, [
+    rwagmi?.hook,
+    rwagmi?.locker,
+    clanker?.hook,
+    clanker?.locker,
+    clanker?.feeLocker,
+    clankerV5?.hook,
+    clankerV5?.feeEscrow,
+  ]);
   const interval = Number(str(process.env.INDEXER_SNAPSHOT_INTERVAL) || DEFAULT_SNAPSHOT_INTERVAL);
   cached = {
     chainId,
@@ -301,6 +373,9 @@ export function indexerEnv(): IndexerEnv {
     clankerStartBlock: typeof clankerStartBlock === 'number' && clanker ? Math.max(clankerStartBlock, clanker.startBlock) : clankerStartBlock,
     clankerV5StartBlock: typeof clankerStartBlock === 'number' && clankerV5 ? Math.max(clankerStartBlock, clankerV5.startBlock) : clankerStartBlock,
     anyStartBlock: minBlock(launchers.length && rwagmi ? startBlock : 'latest', clankerLaunchers.length && (clanker || clankerV5) ? clankerStartBlock : 'latest'),
+    coinLaunchers,
+    launchSuite,
+    coinStartBlock,
     ethUsdFeed: optAddress('CHAINLINK_ETH_USD_FEED') ?? CHAINLINK_ETH_USD[chainId]!,
     snapshotInterval: Number.isFinite(interval) && interval >= 1 ? Math.floor(interval) : DEFAULT_SNAPSHOT_INTERVAL,
     bootToken: optAddress('BOOT_TOKEN_ADDRESS'),
@@ -349,8 +424,14 @@ function clankerStack(chainId: number): ClankerStack | null {
  * when its path is off), one source per block-time era (`snapshotSources`).
  */
 export function snapshotBlockSources(env: IndexerEnv = indexerEnv()) {
-  const start = minBlock(env.startBlock, env.clankerStartBlock);
+  // The agentless path joins only when it is on, so without it the sources are what they were.
+  const start = minBlock(minBlock(env.startBlock, env.clankerStartBlock), coinPathOn(env) ? env.coinStartBlock : 'latest');
   return snapshotSources(env.chainId, start, env.snapshotInterval);
+}
+
+/** The agentless path runs when a coin launcher is listed and the suite's hook and fee escrow are set. */
+export function coinPathOn(env: Partial<Pick<IndexerEnv, 'coinLaunchers' | 'launchSuite'>>): boolean {
+  return (env.coinLaunchers?.length ?? 0) > 0 && !!env.launchSuite;
 }
 
 /**
@@ -358,13 +439,15 @@ export function snapshotBlockSources(env: IndexerEnv = indexerEnv()) {
  * the RWAGMI v3 stack it launches through; the Clanker path a Clanker launcher and the Clanker v4 stack (the v5
  * hook and escrow sources join it when the chain has the v5 stack: one launcher list serves both versions). The
  * sources both paths share (coins, guardian, reputation) run when either path is on. There is no PoolManager source:
- * swaps are read from the receipts of the coins' own transfers (`BootrToken`, lib/swaps.ts).
+ * swaps are read from the receipts of the coins' own transfers (`BootrToken`, lib/swaps.ts). The agentless path
+ * (`BOOTR_COIN_LAUNCHERS` with Bootr's own hook and fee escrow) has its own five sources and shares none of these.
  */
 export function enabledSources(env: IndexerEnv = indexerEnv()) {
   const launcher = env.launchers.length > 0 && !!env.rwagmi;
   const clanker = env.clankerLaunchers.length > 0 && !!env.clanker;
   const clankerV5 = env.clankerLaunchers.length > 0 && !!env.clankerV5;
   const any = launcher || clanker || clankerV5;
+  const coin = coinPathOn(env);
   return {
     BootrLauncher: launcher,
     BuybackBurner: launcher,
@@ -379,5 +462,12 @@ export function enabledSources(env: IndexerEnv = indexerEnv()) {
     BootrToken: any,
     AgentGuardian: any && !!env.guardian,
     ReputationRegistry: any && !!env.addresses.erc8004.reputationRegistry,
+    // The agentless path (docs/design/private-launches.md): its own launcher, coins, hook, escrow and the coins'
+    // privacy wrappers. It turns none of the sources above on or off.
+    BootrCoinLauncher: coin,
+    BootrCoin: coin,
+    LaunchHook: coin,
+    LaunchFeeEscrow: coin,
+    PrivacyWrapper: coin,
   };
 }

@@ -34,10 +34,30 @@ export const TABLES = [
   'trade',
 ] as const;
 
+/** The tables of coins without an agent and of their privacy wrappers (ponder.schema.ts, below the agent coins'). */
+export const COIN_TABLES = [
+  'coin',
+  'coinPool',
+  'coinTrade',
+  'coinWindow',
+  'coinBalance',
+  'coinFeeSlot',
+  'coinFeeSlotUpdate',
+  'coinFeeCredit',
+  'coinFeeBalance',
+  'coinFeeClaim',
+  'coinStats',
+  'coinLauncher',
+  'coinQuoteBlocked',
+  'privacyWrapper',
+  'privacyActivity',
+  'privacyAccount',
+] as const;
+
 /** `ponder:schema`: each table knows its name, and any other property is a column reference for `eq`. */
 export function schemaMock() {
   return Object.fromEntries(
-    TABLES.map((name) => [name, new Proxy({ name }, { get: (t, prop) => (prop === 'name' ? t.name : { column: String(prop) }) })]),
+    [...TABLES, ...COIN_TABLES].map((name) => [name, new Proxy({ name }, { get: (t, prop) => (prop === 'name' ? t.name : { column: String(prop) }) })]),
   );
 }
 
@@ -91,7 +111,11 @@ export function fakeDb() {
     }),
     sql: {
       select: () => ({
-        from: (t: Table) => ({ where: async (pred?: Pred) => [...rows(t).values()].filter(pred ?? (() => true)) }),
+        // `from(t)` alone is every row (awaited as is), `from(t).where(pred)` the matching ones.
+        from: (t: Table) => {
+          const where = async (pred?: Pred) => [...rows(t).values()].filter(pred ?? (() => true));
+          return { where, then: (ok: (r: Row[]) => void, fail: (e: unknown) => void) => where().then(ok, fail) };
+        },
       }),
     },
   };

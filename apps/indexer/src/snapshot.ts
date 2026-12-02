@@ -11,7 +11,8 @@ import { safeMessage } from '../rpc-budget';
 import { fetchAdminConfig } from './lib/admin-config';
 import { decodeAgentBalances, type AgentBalances } from './lib/balances';
 import { snapshotSpacingSec } from './lib/blocks';
-import { indexerEnv, snapshotBlockSources } from './lib/env';
+import { coinSnapshot } from './lib/coin-snapshot';
+import { coinPathOn, indexerEnv, snapshotBlockSources } from './lib/env';
 import { changedFields } from './lib/patch';
 import { decodeLiquidity, decodeSlot0, poolLiquiditySlot, poolStateSlot } from './lib/pool';
 import { toUnits, usd } from './lib/price';
@@ -375,6 +376,10 @@ async function snapshot({ event, context }: { event: { block: { timestamp: bigin
       })
       .onConflictDoUpdate({ activeAgents: active, awakeAgents: awake });
   }
+
+  // Coins without an agent have their own tables and their own refresh; it reads the ETH/USD above and writes nothing
+  // this handler wrote. Off (the env of that path unset), this handler is what it was.
+  if (coinPathOn(env)) await coinSnapshot(context, { now, blockNumber: bn, live, ethUsd });
 }
 
 ponder.on('BootrSnapshot:block', snapshot);
