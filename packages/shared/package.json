@@ -10,6 +10,7 @@
     "./addresses": "./src/addresses.ts",
     "./config": "./src/config.ts",
     "./fuel": "./src/fuel.ts",
+    "./launch-pairs": "./src/launch-pairs.ts",
     "./own-agent": "./src/own-agent.ts",
     "./own-presence": "./src/own-presence.ts",
     "./public-fetch": "./src/public-fetch.ts",
@@ -19,7 +20,8 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"no tests yet\""
+    "generate:launch-pairs": "node scripts/generate-launch-pairs.mjs",
+    "test": "node scripts/generate-launch-pairs.mjs --check"
   },
   "dependencies": {
     "viem": "^2.35.0",
