@@ -14,15 +14,14 @@ interface ICoinLaunchBuyAdapterLike {
 
 /// @notice Deploys `BootrCoinLauncher`, the launcher for coins without an agent, against Bootr's launch factory
 ///         (docs/design/private-launches.md sections 2.4 and 8 step 3), with
-///         - the platform's locked share of the pool left after the protocol share (`PLATFORM_SHARE_BPS`) and
-///           its floor (`MIN_PLATFORM_BPS`), the platform recipient (`PLATFORM_RECIPIENT`), each side's tax
-///           between 1% and 5% (`MIN_TAX_BPS`, `MAX_TAX_BPS`), up to six creator rows;
-///         - the flat launch fee (`LAUNCH_FEE_WEI`);
+///         - the platform's locked share of the pool left after the protocol share and its floor, the platform
+///           recipient, each side's tax between 1% and 5%, up to six creator rows;
+///         - the flat launch fee;
 ///         - the USDC dev-buy route through Uniswap v3 WETH/USDC 0.05% (dev buys funded in the paired asset
 ///           itself need no route);
 ///         - Inco's wrapper factory for private launches (`WRAPPER_FACTORY`; the zero address deploys with
 ///           private launches off);
-///         then starts the two-step handover to `PLATFORM_ADMIN` (`transferOwnership`).
+///         then pauses the launcher and starts the two-step handover to the admin (`transferOwnership`).
 ///
 ///         Paired assets need no set-up: the launcher admits whatever the factory has registered. The platform
 ///         share and the launch fee have no default: they are the owner's decision.
@@ -41,19 +40,23 @@ interface ICoinLaunchBuyAdapterLike {
 ///         The platform recipient is frozen into every coin's platform slot (the slot's admin is the launcher,
 ///         which exposes no way to change it), so it should be a wallet whose signers can rotate.
 ///
+///         The variables that set this launcher's own terms carry its name, so that a value exported for
+///         another launcher's script is never picked up here by accident.
+///
 ///         Simulate (nothing is sent without --broadcast, and this script has never been broadcast):
 ///           forge script script/DeployCoinLauncher.s.sol --rpc-url $BASE_RPC_URL --sender <deployer>
 ///
 /// Env:
-///   LAUNCH_FACTORY        required: Bootr's launch factory
-///   PLATFORM_ADMIN        required: the final owner of the launcher
-///   PLATFORM_RECIPIENT    required: the platform slot's recipient of every coin and the launch fee's recipient
-///   PLATFORM_SHARE_BPS    required: the platform's locked share (1 to 5000)
-///   LAUNCH_FEE_WEI        required: the flat launch fee (0 for none, at most 0.05 ether)
-///   MIN_PLATFORM_BPS      default 1000: the floor under later changes of the share
-///   WRAPPER_FACTORY       default: Inco's cToken WrapperFactory on Base; 0x0 deploys with privacy off
-///   MIN_TAX_BPS / MAX_TAX_BPS  default 10_000 / 50_000 (1% / 5%, hundredths of a bip)
-///   MAX_REWARD_ROWS       default 6
+///   LAUNCH_FACTORY                    required: Bootr's launch factory
+///   COIN_LAUNCHER_ADMIN               required: the final owner of the launcher
+///   COIN_LAUNCHER_PLATFORM_RECIPIENT  required: the platform slot's recipient of every coin and the launch fee's
+///                                     recipient
+///   COIN_LAUNCHER_PLATFORM_SHARE_BPS  required: the platform's locked share (1 to 5000)
+///   COIN_LAUNCHER_LAUNCH_FEE_WEI      required: the flat launch fee (0 for none, at most 0.05 ether)
+///   COIN_LAUNCHER_MIN_PLATFORM_BPS    default 1000: the floor under later changes of the share
+///   WRAPPER_FACTORY                   default: Inco's cToken WrapperFactory on Base; 0x0 deploys with privacy off
+///   COIN_LAUNCHER_MIN_TAX_BPS / COIN_LAUNCHER_MAX_TAX_BPS  default 10_000 / 50_000 (1% / 5%, hundredths of a bip)
+///   COIN_LAUNCHER_MAX_REWARD_ROWS     default 6
 contract DeployCoinLauncher is Script {
     struct Params {
         address deployer;
@@ -85,16 +88,16 @@ contract DeployCoinLauncher is Script {
             Params({
                 deployer: msg.sender,
                 factory: vm.envAddress("LAUNCH_FACTORY"),
-                admin: vm.envAddress("PLATFORM_ADMIN"),
-                recipient: vm.envAddress("PLATFORM_RECIPIENT"),
+                admin: vm.envAddress("COIN_LAUNCHER_ADMIN"),
+                recipient: vm.envAddress("COIN_LAUNCHER_PLATFORM_RECIPIENT"),
                 wrapperFactory: vm.envOr("WRAPPER_FACTORY", INCO_WRAPPER_FACTORY),
                 // no defaults: the share and the fee are the owner's decision
-                platformShareBps: uint16(vm.envUint("PLATFORM_SHARE_BPS")),
-                minPlatformBps: uint16(vm.envOr("MIN_PLATFORM_BPS", uint256(1000))),
-                minTaxBps: uint24(vm.envOr("MIN_TAX_BPS", uint256(10_000))),
-                maxTaxBps: uint24(vm.envOr("MAX_TAX_BPS", uint256(50_000))),
-                maxRewardRows: uint8(vm.envOr("MAX_REWARD_ROWS", uint256(6))),
-                launchFeeWei: vm.envUint("LAUNCH_FEE_WEI")
+                platformShareBps: uint16(vm.envUint("COIN_LAUNCHER_PLATFORM_SHARE_BPS")),
+                minPlatformBps: uint16(vm.envOr("COIN_LAUNCHER_MIN_PLATFORM_BPS", uint256(1000))),
+                minTaxBps: uint24(vm.envOr("COIN_LAUNCHER_MIN_TAX_BPS", uint256(10_000))),
+                maxTaxBps: uint24(vm.envOr("COIN_LAUNCHER_MAX_TAX_BPS", uint256(50_000))),
+                maxRewardRows: uint8(vm.envOr("COIN_LAUNCHER_MAX_REWARD_ROWS", uint256(6))),
+                launchFeeWei: vm.envUint("COIN_LAUNCHER_LAUNCH_FEE_WEI")
             })
         );
     }
@@ -102,8 +105,8 @@ contract DeployCoinLauncher is Script {
     function deploy(Params memory p) public returns (BootrCoinLauncher launcher) {
         require(block.chainid == 8453, "Base mainnet only");
         require(p.deployer != address(0), "deployer is the zero address");
-        require(p.admin != address(0), "PLATFORM_ADMIN is the zero address");
-        require(p.recipient != address(0), "PLATFORM_RECIPIENT is the zero address");
+        require(p.admin != address(0), "COIN_LAUNCHER_ADMIN is the zero address");
+        require(p.recipient != address(0), "COIN_LAUNCHER_PLATFORM_RECIPIENT is the zero address");
 
         _checkFactory(ILaunchFactory(p.factory), p.minTaxBps, p.maxTaxBps, p.wrapperFactory);
 
@@ -193,7 +196,7 @@ contract DeployCoinLauncher is Script {
         console2.log("factory launches open   ", factory.launchCreationEnabled());
         console2.log("protocol fee recipient  ", factory.taxPolicy().protocolFeeConfiguration.protocolFeeRecipient);
         if (p.recipient.code.length == 0) {
-            console2.log("NOTE: PLATFORM_RECIPIENT has no code: a plain key, frozen into every coin's platform slot");
+            console2.log("NOTE: the platform recipient has no code: a plain key, frozen into every coin's platform slot");
         }
         if (p.wrapperFactory == address(0)) {
             console2.log("NOTE: no wrapper factory: private launches are off until the owner calls setWrapperFactory");
