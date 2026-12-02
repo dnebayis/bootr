@@ -46,8 +46,10 @@ interface ILaunchFactoryOwner {
 ///         is pinned to a recent round block so that every test of a run shares one fetched state and forge
 ///         keeps it on disk; `LAUNCH_FACTORY_FORK_BLOCK` pins another block.
 ///
-///         Stock pairs. Base-native tokens (code 0xef) cannot be run by a local EVM: a coin can be launched
-///         against one here, because a launch never calls the paired token, but it cannot be traded here.
+///         Stock pairs. The stock tokens are Base-native tokens: their code is the single byte 0xef and the
+///         chain itself answers calls to them. Stock `forge` cannot run them, so there a coin can be launched
+///         against one (a launch never calls the paired token) but not traded. `base-forge`, Base's build of
+///         forge, runs them: with it the stock pair is traded end to end (`_runsNativeTokens`, `_giveStock`).
 abstract contract LaunchSuiteFixture is Test {
     // --- the suite's artifacts ---
     string constant SUITE_OUT = "../launch-factory/out/";
@@ -431,10 +433,11 @@ abstract contract LaunchSuiteFixture is Test {
         return _mine(address(coinLauncher), who, coinLauncher.tokenInitCodeHash(p, s), seed, 0xbbbb);
     }
 
-    function _launchAgent(BootrAgentCoinLauncher.LaunchParams memory p, BootrLaunchBase.TokenSettings memory s, bytes32 seed)
-        internal
-        returns (address token, address kernel, uint256 agentId)
-    {
+    function _launchAgent(
+        BootrAgentCoinLauncher.LaunchParams memory p,
+        BootrLaunchBase.TokenSettings memory s,
+        bytes32 seed
+    ) internal returns (address token, address kernel, uint256 agentId) {
         p.salt = _mineAgentSalt(creator, p, s, seed);
         uint256 value = p.devBuyWei + agentLauncher.launchFeeWei();
         vm.prank(creator);
@@ -602,6 +605,21 @@ abstract contract LaunchSuiteFixture is Test {
             address(hook).staticcall(abi.encodeWithSelector(ILaunchHook.poolConfig.selector, poolId));
         require(ok, "poolConfig read failed");
         cfg = abi.decode(ret, (ILaunchHook.PoolConfig));
+    }
+
+    /// @dev Whether this EVM runs Base-native tokens (the stock tokens): `base-forge` does, stock `forge` does
+    ///      not. The probe is gas-capped because an EVM that cannot run the token burns all the gas it is given.
+    function _runsNativeTokens() internal view returns (bool) {
+        (bool answered, bytes memory ret) = AAPL.staticcall{gas: 100_000}(abi.encodeCall(IERC20.balanceOf, (trader)));
+        return answered && ret.length == 32;
+    }
+
+    /// @dev Hand `amount` of the stock token to `to`. A Base-native token has no storage for `deal` to write, so
+    ///      it is moved from the largest holder at hand, the Uniswap v4 pool manager (test-only: the pools it
+    ///      belongs to are not used here).
+    function _giveStock(address to, uint256 amount) internal {
+        vm.prank(POOL_MANAGER);
+        IERC20(AAPL).transfer(to, amount);
     }
 
     function _balance(address asset, address who) internal view returns (uint256) {

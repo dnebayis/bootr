@@ -67,7 +67,9 @@ contract LaunchersForkTest is LaunchSuiteFixture {
         assertEq(factory.tickSpacing(), 200);
         assertEq(factory.nativeLaunchFee(), 0);
         LaunchSuite.TaxPolicy memory policy = factory.taxPolicy();
-        assertEq(policy.protocolFeeConfiguration.protocolFeeRecipient, protocolFeeRecipient, "the protocol share is Bootr's");
+        assertEq(
+            policy.protocolFeeConfiguration.protocolFeeRecipient, protocolFeeRecipient, "the protocol share is Bootr's"
+        );
         assertEq(policy.protocolFeeConfiguration.protocolTaxShare, 10_000_000, "10% of the tax");
         assertEq(policy.protocolFeeConfiguration.minimumProtocolFeeRate, 500_000, "at least 0.5% of the trade");
         assertEq(policy.protocolFeeConfiguration.maximumProtocolFeeRate, 1_000_000, "at most 1% of the trade");
@@ -324,7 +326,8 @@ contract LaunchersForkTest is LaunchSuiteFixture {
         BootrAgentCoinLauncher.LaunchParams memory p = _agentParams(0);
 
         // a salt whose address ends in 0xcccc
-        p.salt = _mine(address(agentLauncher), creator, agentLauncher.tokenInitCodeHash(p, s), bytes32(uint256(5)), 0xcccc);
+        p.salt =
+            _mine(address(agentLauncher), creator, agentLauncher.tokenInitCodeHash(p, s), bytes32(uint256(5)), 0xcccc);
         address rejected = agentLauncher.predictToken(creator, p, s);
         assertEq(uint160(rejected) & 0xffff, 0xcccc);
         vm.prank(creator);
@@ -405,9 +408,7 @@ contract LaunchersForkTest is LaunchSuiteFixture {
         // the fee above the creator's bound
         agentLauncher.setLaunchFee(0.05 ether);
         vm.prank(creator);
-        vm.expectRevert(
-            abi.encodeWithSelector(BootrLaunchBase.LaunchFeeAboveMax.selector, 0.05 ether, 0.0005 ether)
-        );
+        vm.expectRevert(abi.encodeWithSelector(BootrLaunchBase.LaunchFeeAboveMax.selector, 0.05 ether, 0.0005 ether));
         agentLauncher.launch{value: 1 ether}(p, s);
         // the shares moved under the signed launch
         agentLauncher.setLaunchFee(0.0005 ether);
@@ -611,7 +612,9 @@ contract LaunchersForkTest is LaunchSuiteFixture {
         assertEq(b.slotRecipients[1], creator, "slot 1 pays the creator");
         // the platform gets at most its 20% of the pool left after the protocol share and the burn
         assertLe(b.slots[0] * 9500, b.slotsTotal * 2000, "platform <= its 20%");
-        assertGt((b.slots[0] + b.slotsTotal / 10_000 + 1) * 9500, b.slotsTotal * 2000, "and within one weight unit of it");
+        assertGt(
+            (b.slots[0] + b.slotsTotal / 10_000 + 1) * 9500, b.slotsTotal * 2000, "and within one weight unit of it"
+        );
 
         Credits memory sl = _sell(coinLauncher, token, IERC20(token).balanceOf(trader) / 2);
         _assertSplit(sl, coinLauncher, s, "sell");
@@ -723,8 +726,10 @@ contract LaunchersForkTest is LaunchSuiteFixture {
     }
 
     /// @dev A coin paired with a stock token, plain and with privacy. The launch never calls the paired token,
-    ///      so it runs on a local fork; buying or selling moves the stock token, which this EVM cannot execute
-    ///      (see `LaunchSuiteFixture`). The private version is the coin's: the stock token gets no wrapper.
+    ///      so it runs on any fork. The private version is the coin's: the stock token gets no wrapper.
+    ///      Trading a stock pair moves the stock token, a Base-native token that stock `forge` cannot execute and
+    ///      `base-forge` can (see `LaunchSuiteFixture`): the second half of this test, a dev buy funded in the
+    ///      stock token, a buy, a sell and the payouts in the stock token, runs only where the EVM runs it.
     function test_coin_stockPair_launchesPlainAndPrivate_andTheStockTokenGetsNoWrapper() public {
         bytes memory code = AAPL.code;
         assertTrue(code.length == 1 && code[0] == 0xef, "AAPLc is a Base-native token");
@@ -753,10 +758,48 @@ contract LaunchersForkTest is LaunchSuiteFixture {
 
         ILaunchHook.PoolConfig memory cfg = _poolConfig(_poolId(coinLauncher, withPrivacy));
         assertTrue(cfg.initialized && cfg.token == withPrivacy && cfg.quoteToken == AAPL, "pool against AAPLc");
-        // The limit of this test: if this starts to succeed, the EVM has learned to run native tokens and a
-        // buy, a sell and a dev buy funded in the stock token belong here.
-        (bool answered,) = AAPL.staticcall{gas: 100_000}(abi.encodeCall(IERC20.balanceOf, (trader)));
-        assertFalse(answered, "the local EVM now runs Base-native tokens: extend this test");
+
+        if (!_runsNativeTokens()) {
+            console2.log("stock pair: this EVM cannot run Base-native tokens, so the pair was launched but not traded");
+            console2.log("            (run this test with base-forge for the dev buy, the buy and the sell)");
+            return;
+        }
+        _stockPairDevBuyBuySell();
+    }
+
+    /// @dev The stock pair end to end, where the EVM runs Base-native tokens: a private coin with a dev buy
+    ///      funded in the stock token itself, then a buy and a sell, with every share and payout in the stock
+    ///      token.
+    function _stockPairDevBuyBuySell() internal {
+        _giveStock(creator, 1e8); // one AAPLc
+        BootrLaunchBase.TokenSettings memory s = _coinSettings(AAPL);
+        s.privacy = true;
+        BootrCoinLauncher.CoinParams memory p = _coinParams(0, 0.1e8);
+        vm.recordLogs();
+        address token = _launchCoin(p, s, bytes32(uint256(19)));
+        _assertDevBuy(vm.getRecordedLogs(), token, address(coinLauncher), AAPL, 0.1e8);
+        _assertCoinLaunch(token, p, s);
+        _assertPrivate(coinLauncher, token);
+        assertEq(IERC20(AAPL).balanceOf(creator), 0.9e8, "exactly the dev buy was pulled, in the stock token");
+        assertGt(IERC20(token).balanceOf(creator), 0, "the dev buy delivered coins");
+        _assertNothingOnLauncher(address(coinLauncher), token, AAPL);
+        assertEq(IERC20(AAPL).allowance(address(coinLauncher), suite.launchBuyAdapter), 0, "no allowance left");
+
+        _passAntiSnipe();
+        _giveStock(trader, 0.5e8);
+        Credits memory b = _swapAs(trader, coinLauncher, token, AAPL, 0.5e8);
+        _assertSplit(b, coinLauncher, s, "buy");
+        assertEq(b.quoteFee, 0.5e8 * uint256(TAX) / 1_000_000, "1.5% of the stock-token input");
+        assertEq(b.protocol, 0.5e8 * 5 / 1000, "Bootr's 0.5%");
+        assertGt(IERC20(token).balanceOf(trader), 0, "the buy returned coins");
+        uint256 stockBefore = IERC20(AAPL).balanceOf(trader);
+        Credits memory sl = _sell(coinLauncher, token, IERC20(token).balanceOf(trader) / 2);
+        _assertSplit(sl, coinLauncher, s, "sell");
+        assertGt(IERC20(AAPL).balanceOf(trader), stockBefore, "the sell paid out in the stock token");
+        assertGt(_claim(protocolFeeRecipient, AAPL), 0, "Bootr's protocol share, in the stock token");
+        assertGt(_claim(platformRecipient, AAPL), 0, "the platform's share, in the stock token");
+        assertGt(_claim(creator, AAPL), 0, "the creator's share, in the stock token");
+        console2.log("stock pair: dev buy in AAPLc, buy, sell and payouts ran on this EVM");
     }
 
     /// @dev The plain launcher's paired assets are the factory's: an unregistered token is refused, the owner's
@@ -847,14 +890,17 @@ contract LaunchersForkTest is LaunchSuiteFixture {
         coinLauncher.setCoinDefaults(d);
         s = _coinSettings(NATIVE);
         address later = _launchCoin(_coinParams(0, 0), s, bytes32(uint256(30)));
-        assertEq(hook.poolFeeSlots(_poolId(coinLauncher, token))[0].weightBps, 2000, "launched coins keep their weights");
+        assertEq(
+            hook.poolFeeSlots(_poolId(coinLauncher, token))[0].weightBps, 2000, "launched coins keep their weights"
+        );
         assertEq(hook.poolFeeSlots(_poolId(coinLauncher, later))[0].weightBps, 4000);
     }
 
     function test_coin_predictsTheTokenAndRejectsOtherSuffixesAndReplay() public {
         BootrLaunchBase.TokenSettings memory s = _coinSettings(NATIVE);
         BootrCoinLauncher.CoinParams memory p = _coinParams(0, 0);
-        p.salt = _mine(address(coinLauncher), creator, coinLauncher.tokenInitCodeHash(p, s), bytes32(uint256(6)), 0xcccc);
+        p.salt =
+            _mine(address(coinLauncher), creator, coinLauncher.tokenInitCodeHash(p, s), bytes32(uint256(6)), 0xcccc);
         address rejected = coinLauncher.predictToken(creator, p, s);
         vm.prank(creator);
         vm.expectRevert(abi.encodeWithSelector(ILaunchFactory.InvalidTokenAddressSuffix.selector, rejected));
@@ -1097,9 +1143,7 @@ contract LaunchersForkTest is LaunchSuiteFixture {
         vm.prank(factoryOwner);
         factory.setLaunchDividendExclusions(uncovered, accounts, true);
         assertTrue(tracker.excludedFromDividends(PRIVACY_VAULT));
-        assertEq(
-            tracker.totalShares(), creatorCoins + IERC20(uncovered).balanceOf(trader), "the vault's share is gone"
-        );
+        assertEq(tracker.totalShares(), creatorCoins + IERC20(uncovered).balanceOf(trader), "the vault's share is gone");
         uint256 vaultBefore = tracker.withdrawableDividendOf(PRIVACY_VAULT);
         _buy(coinLauncher, uncovered, 1 ether);
         assertEq(tracker.withdrawableDividendOf(PRIVACY_VAULT), vaultBefore, "nothing more accrues to the vault");
@@ -1111,7 +1155,10 @@ contract LaunchersForkTest is LaunchSuiteFixture {
 
     /// @dev A private coin on the plain launcher with a 20% dividend share and a dev buy (so the creator holds
     ///      coins above the minimum from the first block).
-    function _launchDividendCoin(bytes32 seed) internal returns (address token, ILaunchDividend tracker, address wrapper) {
+    function _launchDividendCoin(bytes32 seed)
+        internal
+        returns (address token, ILaunchDividend tracker, address wrapper)
+    {
         BootrLaunchBase.TokenSettings memory s = _coinSettings(NATIVE);
         s.privacy = true;
         s.dividendBps = 2000;
@@ -1341,10 +1388,13 @@ contract LaunchersForkTest is LaunchSuiteFixture {
 
     /// @dev The launcher's events of one launch, in order: its launch event, `LaunchContext`, `LaunchSettings`
     ///      carrying the settings, and `PrivacyEnabled` iff the launch was private (`wrapper != 0`).
-    function _assertLaunchEvents(Vm.Log[] memory logs, address launcher, bytes32 launchTopic, address token, address wrapper)
-        internal
-        view
-    {
+    function _assertLaunchEvents(
+        Vm.Log[] memory logs,
+        address launcher,
+        bytes32 launchTopic,
+        address token,
+        address wrapper
+    ) internal view {
         uint256 n;
         for (uint256 i; i < logs.length; ++i) {
             Vm.Log memory l = logs[i];
@@ -1379,10 +1429,13 @@ contract LaunchersForkTest is LaunchSuiteFixture {
 
     /// @dev The factory's `LaunchBuyExecuted` of a dev buy: funded in `fundingToken`, bought for the launcher,
     ///      forwarded whole to the creator.
-    function _assertDevBuy(Vm.Log[] memory logs, address token, address launcher, address fundingToken, uint256 amountIn)
-        internal
-        view
-    {
+    function _assertDevBuy(
+        Vm.Log[] memory logs,
+        address token,
+        address launcher,
+        address fundingToken,
+        uint256 amountIn
+    ) internal view {
         bool saw;
         for (uint256 i; i < logs.length; ++i) {
             if (logs[i].emitter != suite.factory || logs[i].topics[0] != ILaunchFactory.LaunchBuyExecuted.selector) {
@@ -1459,7 +1512,9 @@ contract LaunchersForkTest is LaunchSuiteFixture {
         assertEq(cfg.antiSnipeEnabled, s.antiSnipe);
         assertEq(cfg.integratorFeeRecipient, address(0));
         assertEq(cfg.dividend != address(0), s.dividendBps > 0, "a tracker iff dividends");
-        assertEq(cfg.protocolFeeConfiguration.protocolFeeRecipient, protocolFeeRecipient, "the protocol share is Bootr's");
+        assertEq(
+            cfg.protocolFeeConfiguration.protocolFeeRecipient, protocolFeeRecipient, "the protocol share is Bootr's"
+        );
         LaunchSuite.TaxConfiguration memory want = launcher.taxConfigurationFor(s);
         assertEq(keccak256(abi.encode(cfg.taxConfiguration)), keccak256(abi.encode(want)), "the tax configuration");
     }
@@ -1487,14 +1542,17 @@ contract LaunchersForkTest is LaunchSuiteFixture {
         assertEq(slots[locked - 1].recipient, platformRecipient, "the platform's slot");
     }
 
-    function _assertCoinLaunch(address token, BootrCoinLauncher.CoinParams memory p, BootrLaunchBase.TokenSettings memory s)
-        internal
-        view
-    {
+    function _assertCoinLaunch(
+        address token,
+        BootrCoinLauncher.CoinParams memory p,
+        BootrLaunchBase.TokenSettings memory s
+    ) internal view {
         _assertCoin(
             coinLauncher,
             token,
-            BootrLaunchBase.CoinText({name: p.name, symbol: p.symbol, image: p.image, metadata: p.metadata, context: p.context}),
+            BootrLaunchBase.CoinText({
+                name: p.name, symbol: p.symbol, image: p.image, metadata: p.metadata, context: p.context
+            }),
             s
         );
         assertEq(hook.poolFeeSlots(_poolId(coinLauncher, token)).length, 1 + s.rewards.length, "one locked slot");
@@ -1510,7 +1568,9 @@ contract LaunchersForkTest is LaunchSuiteFixture {
         _assertCoin(
             agentLauncher,
             token,
-            BootrLaunchBase.CoinText({name: p.name, symbol: p.symbol, image: p.image, metadata: p.metadata, context: p.context}),
+            BootrLaunchBase.CoinText({
+                name: p.name, symbol: p.symbol, image: p.image, metadata: p.metadata, context: p.context
+            }),
             s
         );
         LaunchSuite.FeeSlot[] memory slots = hook.poolFeeSlots(_poolId(agentLauncher, token));
