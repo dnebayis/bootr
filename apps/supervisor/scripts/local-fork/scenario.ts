@@ -295,6 +295,22 @@ async function main() {
   const gift = 1_000n * 10n ** 18n;
   const giftTx = await send(c, trader, { address: plainEth.token, abi: erc20Abi, functionName: 'transfer', args: [browser.address, gift] });
   check('a holder sends coins to another wallet', (await balanceOf(c, plainEth.token, browser.address)) === gift, `1000 PLAIN to the browser account, gas ${giftTx.gasUsed}`);
+  // coins sent straight to the vault, with no wrap: the vault holds them, nobody's private balance does
+  const stray = 7n * 10n ** 18n;
+  await send(c, trader, { address: privateUsdc.token, abi: erc20Abi, functionName: 'transfer', args: [d.privacyVault, stray] });
+  check('coins sent straight to the vault are no wrap', (await balanceOf(c, privateUsdc.token, d.privacyVault)) === stray, '7 PRIVU in the vault and no private balance for it');
+  // a holder sells everything: one holder fewer
+  const all = await balanceOf(c, bitcoin.token, trader.address);
+  await swap(c, d, bitcoin, trader, 'sell', all, 'bitcoin sell of a whole balance');
+  check('a holder sells their whole balance', (await balanceOf(c, bitcoin.token, trader.address)) === 0n, `${formatEther(all)} PBTC sold, 0 left`);
+
+  // the owner takes a paired asset off the launcher, and admits it again
+  const blockedQuote = lower('0xcbD06E5A2B0C65597161de254AA074E489dEb510' as Address); // cbDOGE
+  const blockTx = await impersonating(c, d.admin, () => send(c, d.admin, { address: launcher, abi: abis.launcher, functionName: 'setQuoteBlocked', args: [blockedQuote, true] }));
+  const refused = await revertOf(c, creator, { address: launcher, abi: abis.launcher, functionName: 'previewSlotWeights', args: [{ ...baseSettings(blockedQuote, creator.address), minDevBuyOut: 0n, expectedConfigVersion: 0n, maxLaunchFeeWei: 0n, expectedAgentShareBps: 0, expectedPlatformShareBps: 0 }] });
+  const unblockTx = await impersonating(c, d.admin, () => send(c, d.admin, { address: launcher, abi: abis.launcher, functionName: 'setQuoteBlocked', args: [blockedQuote, false] }));
+  const quoteBlocks = [{ quote: blockedQuote, blocked: false, tx: unblockTx.transactionHash }];
+  check('the owner blocks a paired asset on the launcher and admits it again', refused?.startsWith('QuoteBlocked') === true && !(await read<boolean>(c, { address: launcher, abi: abis.launcher, functionName: 'blockedQuote', args: [blockedQuote] })), `while blocked a launch against it reverts ${refused}; gas ${blockTx.gasUsed} + ${unblockTx.gasUsed}`);
 
   // ------------------------------------------------------------------ privacy
   const wrap = async (coin: Coin, from: Account, to: Address, amount: bigint, label: string, indexed = true) => {
@@ -518,6 +534,9 @@ async function main() {
   if (stockMint) activity.push({ coin: stock.token, kind: 'wrap', account: lower(trader.address), counterparty: lower(trader.address), amount: stockWrapAmount, handle: stockMint.args.amount as Hex, tx: stockWrapReceipt.transactionHash, logIndex: stockMint.logIndex, indexed: true });
   check('privacy switched on and a wrap into the new wrapper, in one block', stockPrivacy.ok && stockPrivacy.p.created && same(stockPrivacy.p.wrapper, stockWrapper) && !!stockMint && (await balanceOf(c, stock.token, d.privacyVault)) === stockWrapAmount, `the stock-token coin's wrapper ${stockWrapper} created by enablePrivacy, ${formatEther(stockWrapAmount)} STOCK wrapped by a holder behind it`);
 
+  // a second payout to a recipient that was paid before and has earned since
+  await claim('anyone sends the treasury its ETH a second time', stranger, d.treasury, NATIVE, { functionName: 'claimFor', args: [d.treasury, NATIVE] });
+
   // the indexer's periodic refresh once more, after everything
   await mineUntil(c, BigInt(d.deployBlock) + 600n);
 
@@ -579,6 +598,7 @@ async function main() {
     activity,
     claims,
     slotUpdates,
+    quoteBlocks,
     notes,
   });
   writeJson(join(stateDir(), 'scenario-checks.json'), checks());

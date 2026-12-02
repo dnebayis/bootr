@@ -111,6 +111,7 @@ interface Scenario {
   activity: Activity[];
   claims: Claim[];
   slotUpdates: { coin: string; slot: number; field: string; from: string; to: string; tx: string }[];
+  quoteBlocks: { quote: string; blocked: boolean; tx: string }[];
 }
 
 // ------------------------------------------------------------------ plumbing
@@ -472,7 +473,7 @@ async function verify(base: string, s: Scenario, ethUsd: number) {
           privateTransfers: c.privacy.privateTransfers,
           accounts: accounts.size,
         },
-        `wrapper ${c.privacy.wrapper}, wrapped total ${c.privacy.wrappedTotal}, vault holds ${c.privacy.vaultBalance}${c.privacy.vaultBalance !== c.privacy.wrappedTotal ? ' (more: a wrap made before the launcher recorded the wrapper)' : ''}`,
+        `wrapper ${c.privacy.wrapper}, wrapped total ${c.privacy.wrappedTotal}, vault holds ${c.privacy.vaultBalance}${c.privacy.vaultBalance !== c.privacy.wrappedTotal ? ' (more: coins that reached the vault outside a wrap the indexer follows)' : ''}`,
       );
     } else {
       fields(`${c.key}: privacy state (plain)`, { ...privacy, coinPrivacy: coin.privacy, coinWrapper: coin.privacyWrapper }, { enabled: false, coinPrivacy: false, wrapper: null, coinWrapper: null, vault: null, wrappedTotal: '0', vaultBalance: null, wraps: 0 }, 'no private version');
@@ -568,6 +569,13 @@ async function verify(base: string, s: Scenario, ethUsd: number) {
   const launcherRow = (await gql<{ coinLauncher: Row | null }>(base, `{ coinLauncher(id: "${s.launcher}") { platformShareBps platformRecipient minTaxBps maxTaxBps maxRewardRows launchFeeWei wrapperFactory } }`)).coinLauncher ?? {};
   fields('coinLauncher, the launcher\'s terms', launcherRow, { platformShareBps: s.coins[0]!.platformShareBps, platformRecipient: s.treasury, launchFeeWei: s.coins[0]!.launchFeeWei }, `platform share ${launcherRow.platformShareBps} bps, tax ${launcherRow.minTaxBps} to ${launcherRow.maxTaxBps}, launch fee ${launcherRow.launchFeeWei} wei`);
 
+  const blocked = await rows<Row>(base, 'coinQuoteBlockeds', '', 'id launcher quote blocked txHash');
+  check(
+    'coinQuoteBlocked, a paired asset the owner blocked and admitted again',
+    blocked.length === s.quoteBlocks.length && s.quoteBlocks.every((q) => blocked.some((g) => g.quote === q.quote && g.blocked === q.blocked && g.txHash === q.tx && g.launcher === s.launcher)),
+    s.quoteBlocks.map((q) => `${q.quote}: blocked ${q.blocked}, as its last change says`).join('; '),
+  );
+
   // ---- these coins are in none of the agent coins' lists
   const some = s.coins[0]!;
   const [tokensList, bumped, search, trending, tokenFees, market, creatorPage, notACoin] = await Promise.all([
@@ -623,6 +631,7 @@ function coinReads(s: Scenario) {
     table('privacyActivitys', ACTIVITY_ROW),
     table('privacyAccounts', ACCOUNT_ROW),
     table('coinLaunchers', 'id platformShareBps platformRecipient minTaxBps maxTaxBps maxRewardRows launchFeeWei wrapperFactory'),
+    table('coinQuoteBlockeds', 'id launcher quote blocked updatedAt txHash'),
     { name: 'GraphQL coinStats', read: (base: string) => gql(base, '{ coinStats(id: "global") { coins privacyCoins trades volumeTotalUsd feesTotalUsd feesProtocolUsd feesPlatformUsd feesCreatorUsd feesBurnUsd feesDividendUsd feesClaimedUsd launchFeesWei wraps unwraps } }') },
     { name: 'GET /coins/list', read: async (base: string) => (await get(base, '/coins/list?sort=launched')).body },
     ...s.coins.flatMap((c) => [

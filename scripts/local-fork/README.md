@@ -12,8 +12,10 @@ scripts/local-fork/run.sh handover  # print the hand-over values of the last run
 scripts/local-fork/run.sh stop      # stop what --keep left running
 ```
 
-A run takes about ten minutes. Most of it is the factory's deploy script, which reads about 460 token accounts through
-the fork from a public endpoint; the scenario itself takes a minute and a half.
+A run takes about two minutes when the fork block's state is already on this machine, and six to eight minutes
+otherwise: the factory's deploy script reads about 460 token accounts through the fork from a public endpoint, and
+`base-anvil` keeps what it read on disk per fork block. The fork block is the latest block rounded down to 30,000
+(100 minutes), so a second run within that window is a fast one.
 
 ## What it needs
 
@@ -65,8 +67,9 @@ the fork from a public endpoint; the scenario itself takes a minute and a half.
    USDC with a dev buy in USDC, plain on a stock token with a dev buy in the stock token, dividends with privacy, two
    launched plain that get privacy later (one by its creator, one after a stranger created the wrapper), plain on
    cbBTC, and a USDC coin with a dev buy in ETH. The stock-token coin gets privacy later too. A buy inside the anti-snipe window, then a buy and a sell on each;
-   wraps; a private send; an unwrap attempt; a metadata edit and the lock; a fee slot that changes hands; payouts
-   from the escrow to the creator, the treasury, the dividend tracker and the dead address; two swaps in one
+   wraps; a private send; an unwrap attempt; a metadata edit and the lock; a fee slot that changes hands; a paired
+   asset blocked and admitted again by the owner; payouts from the escrow to the creator, the treasury (twice), the
+   dividend tracker and the dead address; coins sent straight to the vault; a holder selling everything; two swaps in one
    transaction; and one block with nine transactions in it, among them a launch with a buy of the new coin behind it
    and `enablePrivacy` with a wrap into the new wrapper behind it. Every trade's tax is checked against the hook's
    own rates and every slot's credit against the launcher's weights.
