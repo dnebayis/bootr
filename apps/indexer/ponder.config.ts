@@ -3,6 +3,9 @@ import { getAbiItem } from 'viem';
 
 import { AgentGuardianAbi } from './abis/AgentGuardian';
 import { BootrClankerLauncherAbi } from './abis/BootrClankerLauncher';
+import { BootrCoinLauncherAbi } from './abis/BootrCoinLauncher';
+import { LaunchFeeEscrowAbi, LaunchHookAbi, LaunchTokenAbi } from './abis/LaunchSuite';
+import { PrivacyWrapperAbi } from './abis/PrivacyWrapper';
 import { ClankerV5LaunchedEvent, ClankerV5MetadataEvents, QuoteAllowedUpdatedEvent } from './abis/BootrClankerLauncherV5';
 import { BootrLauncherAbi } from './abis/BootrLauncher';
 import { BuybackBurnerAbi } from './abis/BuybackBurner';
@@ -51,6 +54,14 @@ import { enabledSources, indexerEnv, snapshotBlockSources } from './src/lib/env'
  * the earliest deploy block of its path. Handlers read `event.log.address` for the emitting launcher. The address
  * lists are part of Ponder's build id, so adding a launcher means a new DATABASE_SCHEMA and a backfill (served
  * mostly from Ponder's RPC cache); see README "Adding a launcher".
+ *
+ * Coins without an agent are a third path with nothing in common with the two above
+ * (docs/design/private-launches.md): `BootrCoinLauncher` (`BOOTR_COIN_LAUNCHERS=addr@block,...`) launches on Bootr's
+ * own launch factory suite, whose hook and fee escrow come from the env alone (`BOOTR_LAUNCH_HOOK_ADDRESS`,
+ * `BOOTR_LAUNCH_FEE_ESCROW_ADDRESS`; no address is built in). Its five sources are registered only when all of that is
+ * set: the launcher, its coins (`BootrCoin`, a factory on `CoinLaunched`), the hook (`LaunchHook`: one `Trade` per
+ * swap, which is how swaps are found, never the PoolManager), the escrow (`LaunchFeeEscrow`) and the coins' privacy
+ * wrappers (`PrivacyWrapper`, a factory on `PrivacyEnabled`). Unset, this config is exactly what it was without them.
  */
 const env = indexerEnv();
 const chain = env.chainName;
@@ -95,7 +106,18 @@ if (hasLauncher && startBlock === 'latest') {
   );
 }
 
+if (env.coinLaunchers.length > 0 && !env.launchSuite) {
+  console.warn(
+    '[indexer] BOOTR_COIN_LAUNCHERS is set without BOOTR_LAUNCH_HOOK_ADDRESS and BOOTR_LAUNCH_FEE_ESCROW_ADDRESS: skipping coins without an agent.',
+  );
+}
+if (env.coinLaunchers.length === 0 && env.launchSuite) {
+  console.warn('[indexer] BOOTR_LAUNCH_HOOK_ADDRESS / BOOTR_LAUNCH_FEE_ESCROW_ADDRESS are set without BOOTR_COIN_LAUNCHERS: skipping coins without an agent.');
+}
+
 const agentLaunched = getAbiItem({ abi: BootrLauncherAbi, name: 'AgentLaunched' });
+const coinLaunched = getAbiItem({ abi: BootrCoinLauncherAbi, name: 'CoinLaunched' });
+const privacyEnabled = getAbiItem({ abi: BootrCoinLauncherAbi, name: 'PrivacyEnabled' });
 const reputation = env.addresses.erc8004.reputationRegistry;
 if ((enabled.BootrLauncher || enabled.BootrClankerLauncher) && !reputation) {
   console.warn(`[indexer] no ERC-8004 ReputationRegistry address for chain ${env.chainId}: skipping reputation.`);
@@ -112,6 +134,9 @@ const clankerLaunchers: readonly `0x${string}`[] = hasClankerLauncher ? clankerL
  * paired-asset allow-list): one source follows every Clanker launcher.
  */
 const clankerLauncherAbi = [...BootrClankerLauncherAbi, ClankerV5LaunchedEvent, ...ClankerV5MetadataEvents, QuoteAllowedUpdatedEvent] as const;
+/** Every followed launcher of coins without an agent. */
+const coinLaunchers: readonly `0x${string}`[] = enabled.BootrCoinLauncher ? env.coinLaunchers.map((l) => l.address) : [ZERO];
+const coinStartBlock = env.coinStartBlock;
 /** Every launcher of either path: they emit the same `AgentLaunched`, which announces the coins. */
 const allLaunchers: readonly `0x${string}`[] = [
   ...(enabled.BootrLauncher ? launcherAddresses : []),
@@ -223,6 +248,53 @@ const allContracts = {
     chain,
     address: reputation ?? ZERO,
     startBlock: anyStartBlock,
+  },
+  /**
+   * Coins without an agent: `CoinLaunched`, then in the same receipt `LaunchContext`, `LaunchSettings`,
+   * `PrivacyEnabled` (also later, from `enablePrivacy`) and `LaunchFeePaid`; the creator's `CoinImageUpdated` /
+   * `CoinMetadataUpdated` / `CoinMetadataLocked`; the owner's `QuoteBlockedUpdated`, `CoinDefaultsUpdated`,
+   * `WrapperFactoryUpdated` and `LaunchFeeUpdated`.
+   */
+  BootrCoinLauncher: {
+    abi: BootrCoinLauncherAbi,
+    chain,
+    address: coinLaunchers,
+    startBlock: coinStartBlock,
+  },
+  /** The coins of that launcher (`Transfer`: balances, holders, the dead balance, the vault's balance). */
+  BootrCoin: {
+    abi: LaunchTokenAbi,
+    chain,
+    address: factory({ address: coinLaunchers, event: coinLaunched, parameter: 'token' }),
+    startBlock: coinStartBlock,
+  },
+  /**
+   * Bootr's own hook: `Trade`, once per swap of a registered pool (the swap itself and its credits are read from that
+   * transaction's receipt, src/lib/coin-swaps.ts), and a slot admin's `FeeSlotRecipientUpdated` / `FeeSlotAdminUpdated`.
+   */
+  LaunchHook: {
+    abi: LaunchHookAbi,
+    chain,
+    address: env.launchSuite?.hook ?? ZERO,
+    startBlock: coinStartBlock,
+  },
+  /** Bootr's own fee escrow: `Claimed`, a recipient's whole balance of one currency paid out. */
+  LaunchFeeEscrow: {
+    abi: LaunchFeeEscrowAbi,
+    chain,
+    address: env.launchSuite?.feeEscrow ?? ZERO,
+    startBlock: coinStartBlock,
+  },
+  /**
+   * The private version of a coin with privacy, one contract per coin, followed from the block the launcher records it
+   * (`PrivacyEnabled.wrapper`): `ConfidentialTransfer` (a wrap, an unwrap's burn or a private send), `Unwrapped`,
+   * `AmountDisclosed`.
+   */
+  PrivacyWrapper: {
+    abi: PrivacyWrapperAbi,
+    chain,
+    address: factory({ address: coinLaunchers, event: privacyEnabled, parameter: 'wrapper' }),
+    startBlock: coinStartBlock,
   },
 } as const;
 
