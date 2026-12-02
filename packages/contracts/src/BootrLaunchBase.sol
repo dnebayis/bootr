@@ -424,7 +424,9 @@ abstract contract BootrLaunchBase is Ownable2Step, Pausable, ReentrancyGuard {
     ///         have private balances. Works while launches are paused; the owner stops it, together with
     ///         private launches, by setting the wrapper factory to the zero address.
     function enablePrivacy(address token) external nonReentrant returns (address wrapper) {
-        if (msg.sender != coinCreator[token]) revert NotCoinCreator();
+        // a token this launcher did not launch has no creator here, whoever asks
+        address creator = coinCreator[token];
+        if (creator == address(0) || msg.sender != creator) revert NotCoinCreator();
         wrapper = wrapperOf[token];
         if (wrapper != address(0)) revert PrivacyAlreadyEnabled(token, wrapper);
         wrapper = _enablePrivacy(token);
