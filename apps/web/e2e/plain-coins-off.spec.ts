@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fakeInjectedWallet } from './fake-wallet';
 
 /**
  * Coins without an agent are switched on by `NEXT_PUBLIC_COIN_LAUNCHER_ADDRESS`. This suite's build has it unset, so the
@@ -28,4 +29,20 @@ test('switch unset: the home page has no tab for these coins and their page answ
   const res = await page.goto('/coin/0x3660612c2783162b4dc15e9dbaa460e79fcbbbbb');
   expect(res?.status()).toBe(404);
   await expect(page.getByTestId('coin-page')).toHaveCount(0);
+});
+
+test('switch unset: no wallet page of private balances and no link to it in the account menu', async ({ page }) => {
+  for (const url of ['/wallet', '/wallet/0x00000000000000000000000000000000000e2e01']) {
+    const res = await page.goto(url);
+    expect(res?.status()).toBe(404);
+    await expect(page.getByTestId('wallet-page')).toHaveCount(0);
+  }
+  await fakeInjectedWallet(page);
+  await page.goto('/docs');
+  await page.getByRole('banner').getByRole('button', { name: 'Connect wallet' }).click();
+  await page.getByRole('menuitem', { name: /Browser wallet/ }).click();
+  const account = page.getByRole('banner').getByRole('button', { name: /0x0000…2e01/ });
+  await account.click();
+  await expect(page.getByRole('menuitem', { name: 'Copy address' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Private balances' })).toHaveCount(0);
 });

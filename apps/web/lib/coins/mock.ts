@@ -272,6 +272,27 @@ export const mockCoins = {
     coins().unshift(detail);
     return input.id;
   },
+  /**
+   * A holder's mock move (lib/coins/private/mock.ts), counted as the indexer would count the wrapper's events: a wrap
+   * adds to the total kept private, a take out takes from it, a private send moves no total.
+   */
+  privacyMove(id: string, move: { kind: 'wrap' | 'unwrap' | 'transfer'; amount: bigint; newAccount: boolean }) {
+    const d = stored(id);
+    if (!d || !d.privacy.enabled) return;
+    const p = d.privacy;
+    const total = BigInt(p.wrappedTotal) + (move.kind === 'wrap' ? move.amount : move.kind === 'unwrap' ? -move.amount : 0n);
+    const wrappedTotal = (total > 0n ? total : 0n).toString();
+    d.privacy = {
+      ...p,
+      wrappedTotal,
+      vaultBalance: wrappedTotal,
+      wraps: p.wraps + (move.kind === 'wrap' ? 1 : 0),
+      unwraps: p.unwraps + (move.kind === 'unwrap' ? 1 : 0),
+      privateTransfers: p.privateTransfers + (move.kind === 'transfer' ? 1 : 0),
+      accounts: p.accounts + (move.newAccount ? 1 : 0),
+    };
+    d.coin = { ...d.coin, wrappedTotal };
+  },
   /** Mock mode's `enablePrivacy`, and the creator's metadata edits. */
   update(id: string, patch: { privacy?: true; image?: string; metadata?: string; lock?: true }) {
     const d = stored(id);

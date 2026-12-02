@@ -257,10 +257,11 @@ describe('the docs section of coins without an agent', () => {
 
   it('has its own anchors and renders to Markdown', () => {
     const ids = PLAIN_COIN_BLOCKS.flatMap((b) => (b.t === 'h2' || b.t === 'h3' ? [b.id] : []));
-    expect(ids).toEqual(['plain-coins', 'privacy-switch']);
+    expect(ids).toEqual(['plain-coins', 'privacy-switch', 'private-balance']);
     const md = PLAIN_COIN_BLOCKS.map((b) => blockToMarkdown(b, 'launch')).join('\n\n');
     expect(md).toContain('## Coins without an agent');
     expect(md).toContain('### The Privacy switch');
+    expect(md).toContain('### A holder’s private balance');
     expect((text.match(/\`/g) ?? []).length % 2).toBe(0);
   });
 
@@ -272,6 +273,17 @@ describe('the docs section of coins without an agent', () => {
     expect(text).not.toMatch(/anonymous|untraceable/i);
     expect(text).toContain('457 pairs');
     expect(text).toContain('ends in \`bbbb\`');
+  });
+
+  it('describes what a holder can do and what stays public, as built', () => {
+    expect(text).toMatch(/Private balances are an experiment/);
+    expect(text).toMatch(/The amount moved in is public/);
+    expect(text).toMatch(/The amount taken out is public/);
+    expect(text).toMatch(/your address and the recipient’s are public/);
+    expect(text).toMatch(/Inco can see it too/);
+    expect(text).toContain('`getFee()`');
+    expect(text).toContain('`/wallet`');
+    expect(text).not.toMatch(/later step/);
   });
 
   it('names none of the private routes and no internal word', () => {
