@@ -1,6 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { isLaunchId, type CardToken } from '@/lib/agent-card';
+import { plainCoinsOn } from '@/lib/coins/feature';
+import { buildCoinContractMetadata } from '@/lib/coins/metadata';
 import { buildContractMetadata } from '@/lib/contract-metadata';
+import { env } from '@/lib/env';
+import { findCoinByLaunchId } from '@/lib/server/coin-lookup';
 import { readLaunchDraft } from '@/lib/server/launch-drafts';
 import { findTokenByLaunchId } from '@/lib/server/token-lookup';
 
@@ -39,6 +43,16 @@ export async function GET(_req: NextRequest, ctx: RouteContext<'/tokens/[id]'>) 
     indexerDown = true;
   }
   if (!token && !draft?.coin) {
+    // A coin without an agent has no draft and is not on the agent token row: its document is built from the coin as
+    // the indexer has it, so it follows the creator's on-chain edits. Only where those coins are switched on.
+    if (plainCoinsOn && !indexerDown) {
+      try {
+        const coin = await findCoinByLaunchId(id);
+        if (coin) return json(buildCoinContractMetadata(coin, env.siteUrl), 200, 'public, max-age=300, s-maxage=300');
+      } catch {
+        return json({ error: 'Coin registry is temporarily unavailable' }, 503, 'no-store');
+      }
+    }
     return indexerDown ? json({ error: 'Coin registry is temporarily unavailable' }, 503, 'no-store') : json({ error: 'Unknown coin' }, 404, 'public, max-age=10');
   }
   const body = buildContractMetadata({ identity: draft?.identity ?? null, coin: draft?.coin ?? null }, token);

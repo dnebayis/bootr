@@ -70,6 +70,7 @@ import { mockLaunch } from '@/lib/mock';
 import { useTxRunner } from '@/lib/tx';
 import { Button } from '@/components/ui/Button';
 import { Input, Label, Select, Switch, Textarea } from '@/components/ui/Field';
+import { Spotlight } from '@/components/ui/Spotlight';
 import { cn } from '@/components/ui/cn';
 import { ConnectButton } from '@/components/shell/ConnectButton';
 import { SplitBar } from '@/components/token/FeeSplit';
@@ -84,9 +85,13 @@ import { LINK_ERRORS, LINK_KINDS, normalizeLink } from '@/lib/coin-link-rules';
 import { xHandleOfUrl } from '@/lib/x-link';
 import { shortAddr } from '@/lib/format';
 
+/**
+ * One numbered section. The sections settle into place one after the other when the form mounts (`animate-rise`, a CSS
+ * keyframe on position only: 8px, 250 ms, once, off under reduced motion) and never move again.
+ */
 function Section({ n, title, description, children }: { n: number; title: string; description: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-5 border-t border-hairline py-8">
+    <section className="flex animate-rise flex-col gap-5 border-t border-hairline py-8" style={{ animationDelay: `${Math.max(0, n - 1) * 60}ms` }}>
       <div>
         <div className="font-mono text-caption text-mute">{String(n).padStart(2, '0')}</div>
         <h2 className="mt-1 text-display-sm font-semibold text-ink">{title}</h2>
@@ -867,10 +872,10 @@ export function LaunchForm() {
                 const tpl = WORKER_TEMPLATES.find((w) => w.id === k.id);
                 const hash = tpl ? tpl.hash : custom?.hash;
                 return (
+                  <Spotlight key={k.id} className="rounded-sm">
                   <label
-                    key={k.id}
                     className={cn(
-                      'flex cursor-pointer flex-col gap-1.5 rounded-sm border p-3 transition-colors duration-150',
+                      'flex h-full cursor-pointer flex-col gap-1.5 rounded-sm border p-3 transition-colors duration-150',
                       kind === k.id ? 'border-ink' : 'border-hairline hover:border-hairline-strong',
                     )}
                   >
@@ -889,6 +894,7 @@ export function LaunchForm() {
                       v{tpl ? tpl.version : 1} · {hash ? `${hash.slice(0, 10)}…` : '—'}
                     </span>
                   </label>
+                  </Spotlight>
                 );
               })}
             </div>
@@ -1060,10 +1066,10 @@ export function LaunchForm() {
               </div>
               <div className="grid gap-2 sm:grid-cols-2" data-testid="launch-through">
                 {launchCards.map((o) => (
+                  <Spotlight key={o.id} className="rounded-sm">
                   <label
-                    key={o.id}
                     className={cn(
-                      'flex cursor-pointer flex-col gap-1.5 rounded-sm border p-3 transition-colors duration-150',
+                      'flex h-full cursor-pointer flex-col gap-1.5 rounded-sm border p-3 transition-colors duration-150',
                       (launchThrough === 'bootr' ? 'bootr' : 'clanker') === o.id ? 'border-ink' : 'border-hairline hover:border-hairline-strong',
                     )}
                   >
@@ -1075,6 +1081,7 @@ export function LaunchForm() {
                       ))}
                     </ul>
                   </label>
+                  </Spotlight>
                 ))}
               </div>
             </fieldset>

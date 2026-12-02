@@ -10,19 +10,14 @@
  * and the salt is counted up locally until the address ends in `cccc`, the way clanker-sdk's `vanity.ts` does it: about
  * 65,536 tries on average (1 in 16^4). `launcher.predictToken(creator, params)` checks the result on chain.
  */
-import { bytesToHex, getAddress, hexToBytes, keccak256, toHex, type Address, type ContractFunctionArgs, type Hex, type PublicClient } from 'viem';
+import { keccak256, toHex, type Address, type ContractFunctionArgs, type Hex, type PublicClient } from 'viem';
 import { clankerLauncherV5Abi } from './abi/clankerLauncherV5.abi';
+import { MAX_MINING_ATTEMPTS, mineSalt, predictToken, SaltMiningError, type MinedSalt, type MiningInput } from './vanity-salt';
 
 /** What Clanker's factory checks: the low 16 bits of the token address. */
 export const TOKEN_SUFFIX = 'cccc';
 
-/** Tries before giving up: at 1 in 65,536 per try, 2 M tries fail about once in 10^13 launches. */
-export const MAX_MINING_ATTEMPTS = 2_000_000;
-
-/** Work between two yields to the event loop, so the page keeps painting (and a server keeps answering). */
-const SLICE_MS = 12;
-/** Tries between two looks at the clock. */
-const CLOCK_EVERY = 256;
+export { MAX_MINING_ATTEMPTS, SaltMiningError, type MinedSalt, type MiningInput };
 
 /** Clanker v5 supply: 1,000,000,000 coins of 18 decimals (`factory.launchSupply()`, read on Base on 2026-11-10). */
 export const CLANKER_V5_SUPPLY = 1_000_000_000;
@@ -69,123 +64,20 @@ export const clankerV5FactoryAbi = [
   { type: 'error', name: 'LaunchCreationDisabled', inputs: [] },
 ] as const;
 
-export type MiningInput = {
-  /** BootrClankerLauncherV5: the factory's caller, which scopes the salt again. */
-  launcher: Address;
-  /** Clanker's CREATE2 token deployer (`factory.tokenDeployer()`). */
-  tokenDeployer: Address;
-  /** The wallet that sends `launch` (`msg.sender`). */
-  creator: Address;
-  /** `launcher.tokenInitCodeHash(params)`. */
-  initCodeHash: Hex;
-  /** Where counting starts (the form uses `keccak256(draftId)`, so one draft always mines the same salt). */
-  startSalt: Hex;
-};
-
-export type MinedSalt = { salt: Hex; token: Address; attempts: number; ms: number };
-
-export class SaltMiningError extends Error {
-  constructor(
-    message: string,
-    readonly attempts: number,
-  ) {
-    super(message);
-    this.name = 'SaltMiningError';
-  }
-}
-
-function addressInto(buf: Uint8Array, offset: number, a: Address) {
-  buf.set(hexToBytes(a), offset);
-}
-
-/** Adds one to a 32-byte big-endian counter in place (wrapping at 2^256). */
-function increment(buf: Uint8Array, offset: number) {
-  for (let i = offset + 31; i >= offset; i--) {
-    buf[i] = (buf[i]! + 1) & 0xff;
-    if (buf[i] !== 0) return;
-  }
-}
-
 /** The token address a launch with `salt` creates (what `launcher.predictToken(creator, params)` returns). */
-export function predictV5Token({ launcher, tokenDeployer, creator, initCodeHash }: Omit<MiningInput, 'startSalt'>, salt: Hex): Address {
-  const m = new Miner({ launcher, tokenDeployer, creator, initCodeHash, startSalt: salt });
-  return m.token();
+export function predictV5Token(input: Omit<MiningInput, 'startSalt'>, salt: Hex): Address {
+  return predictToken(input, salt);
 }
-
-/** The three keccaks of one try, over preallocated buffers (no ABI encoder in the loop). */
-class Miner {
-  /** abi.encode(creator, salt) */
-  private readonly inner = new Uint8Array(64);
-  /** abi.encode(launcher, keccak(inner)) */
-  private readonly outer = new Uint8Array(64);
-  /** 0xff ‖ deployer ‖ scopedSalt ‖ initCodeHash */
-  private readonly create2 = new Uint8Array(85);
-
-  constructor(input: MiningInput) {
-    addressInto(this.inner, 12, input.creator);
-    this.inner.set(hexToBytes(input.startSalt, { size: 32 }), 32);
-    addressInto(this.outer, 12, input.launcher);
-    this.create2[0] = 0xff;
-    addressInto(this.create2, 1, input.tokenDeployer);
-    this.create2.set(hexToBytes(input.initCodeHash, { size: 32 }), 53);
-  }
-
-  /** The address hash of the current salt; the address is its last 20 bytes. */
-  private hash(): Uint8Array {
-    this.outer.set(keccak256(this.inner, 'bytes'), 32);
-    this.create2.set(keccak256(this.outer, 'bytes'), 21);
-    return keccak256(this.create2, 'bytes');
-  }
-
-  /** True when the current salt's address ends in `cccc`. */
-  hit(): boolean {
-    const h = this.hash();
-    return h[30] === 0xcc && h[31] === 0xcc;
-  }
-
-  token(): Address {
-    return getAddress(bytesToHex(this.hash().slice(12)));
-  }
-
-  salt(): Hex {
-    return bytesToHex(this.inner.slice(32));
-  }
-
-  next() {
-    increment(this.inner, 32);
-  }
-}
-
-const yieldToLoop = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /**
- * Counts the salt up from `startSalt` until the token address ends in `cccc`. Works in slices of about 12 ms and yields
- * to the event loop between them, so a page stays responsive; stops after `maxAttempts` (or when `signal` aborts) with
- * a `SaltMiningError` whose message can be shown as is. `onProgress` gets the tries so far after each slice.
+ * Counts the salt up from `startSalt` until the token address ends in `cccc` (`mineSalt` in lib/vanity-salt.ts, which
+ * holds the loop): slices of about 12 ms with a yield between them, a `SaltMiningError` after `maxAttempts` or an abort.
  */
-export async function mineV5Salt(
+export function mineV5Salt(
   input: MiningInput,
   opts: { maxAttempts?: number; signal?: AbortSignal; onProgress?: (attempts: number) => void } = {},
 ): Promise<MinedSalt> {
-  const max = opts.maxAttempts ?? MAX_MINING_ATTEMPTS;
-  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const started = now();
-  let sliceStart = started;
-  const m = new Miner(input);
-  for (let attempts = 1; attempts <= max; attempts++) {
-    if (m.hit()) return { salt: m.salt(), token: m.token(), attempts, ms: Math.round(now() - started) };
-    m.next();
-    if (attempts % CLOCK_EVERY === 0 && now() - sliceStart >= SLICE_MS) {
-      opts.onProgress?.(attempts);
-      await yieldToLoop();
-      if (opts.signal?.aborted) throw new SaltMiningError('Stopped looking for the coin’s address.', attempts);
-      sliceStart = now();
-    }
-  }
-  throw new SaltMiningError(
-    `No coin address ending in ${TOKEN_SUFFIX} turned up in ${max.toLocaleString('en-US')} tries, which almost never happens. Nothing was sent: try the launch again.`,
-    max,
-  );
+  return mineSalt(input, TOKEN_SUFFIX, opts);
 }
 
 /** `LaunchParams` as the v5 launcher takes them (the same struct as the other two launchers). */

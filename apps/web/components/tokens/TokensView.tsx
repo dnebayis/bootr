@@ -13,6 +13,15 @@ import { Empty } from '@/components/ui/Panel';
 import { TokenFilterBar } from './TokenFilterBar';
 import { TokenGrid } from './TokenGrid';
 import { TokenCardSkeleton } from './TokenCard';
+import dynamic from 'next/dynamic';
+import { plainCoinsOn } from '@/lib/coins/feature';
+import { coinListHref, parseCoinListFilters } from '@/lib/coins/list-params';
+
+/** Loaded when its tab is opened, so the agent lists carry none of it. */
+const CoinsFeed = dynamic(() => import('@/components/coins/CoinsFeed').then((m) => m.CoinsFeed), { ssr: false, loading: () => <GridSkeleton /> });
+
+/** The tab of coins without an agent: a list of its own, offered only where those coins are switched on. */
+const PLAIN_TAB = 'plain';
 
 export const TABS: { id: TokenTab; label: string; empty: string }[] = [
   { id: 'newest', label: 'Newest', empty: 'No coins have launched yet.' } /* bump order: last trade, else launch */,
@@ -27,7 +36,7 @@ function parseTab(v: string | null): TokenTab {
 }
 
 /** The tabs. Search lives in the hero (and ⌘K); this row only points at it. */
-export function TabsRow({ tab, filters = {} }: { tab: TokenTab | null; filters?: TokenFilters }) {
+export function TabsRow({ tab, filters = {}, plain = false }: { tab: TokenTab | null; filters?: TokenFilters; plain?: boolean }) {
   return (
     <div className="flex flex-col-reverse gap-3 border-b border-hairline sm:flex-row sm:items-end sm:justify-between">
       <nav aria-label="Token lists" className="-mb-px flex gap-5 overflow-x-auto">
@@ -49,6 +58,18 @@ export function TabsRow({ tab, filters = {} }: { tab: TokenTab | null; filters?:
             </Link>
           );
         })}
+        {plainCoinsOn ? (
+          <Link
+            href={coinListHref({})}
+            scroll={false}
+            replace
+            aria-current={plain ? 'page' : undefined}
+            data-testid="tab-plain"
+            className={cn('whitespace-nowrap border-b py-2.5 text-sm transition-colors duration-150', plain ? 'border-ink text-ink' : 'border-transparent text-mute hover:text-ink')}
+          >
+            Plain coins
+          </Link>
+        ) : null}
       </nav>
       <span className="pb-2.5 font-mono text-caption text-mute max-sm:hidden">Search with ⌘K</span>
     </div>
@@ -126,6 +147,15 @@ export function TokensView() {
   const query = params.toString();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `query` is the content of `params`, which is a new object on every navigation
   const filters = useMemo(() => parseTokenFilters(params), [query]);
+  // Coins without an agent have their own list and their own reads: they are in none of the tabs above.
+  if (plainCoinsOn && params.get('tab') === PLAIN_TAB) {
+    return (
+      <div className="flex flex-col gap-4">
+        <TabsRow tab={null} plain />
+        <CoinsFeed filters={parseCoinListFilters(params)} />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
       <TabsRow tab={tab} filters={filters} />

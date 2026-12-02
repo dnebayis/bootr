@@ -598,6 +598,17 @@ Still hand-made, on purpose: `Button`, `Input`, `Textarea`, `Label`, `Badge`, `P
 - Off under `prefers-reduced-motion`, on touch / coarse pointers (`(hover: hover) and (pointer: fine)` is false; touch pointer events are ignored on hybrids), on the server and the first client render. Off means a plain `div` with no handlers and no transform, so layout is identical.
 - Wrap the card, not its contents: the card's own hover (accent border) and the `animate-flash` ring keep working; the `Tilt` element gets the card's radius via `className` so the specular clips to it. Never nest tilts; never tilt text-only panels, tables or forms.
 
+**Spotlight** (`Spotlight.tsx`): a soft light that follows the pointer across an option card (the launch page’s choice cards, the agent form’s kind and launch-through cards). Rules:
+- One radial wash of `ink` at 5%, 220px wide (white on the dark canvas, black on the light one): no hue, no accent, weaker than the `canvas-sub` hover fill, so text on it keeps its contrast.
+- It fades in on hover and out on leave in `duration-fast`; its position is written to two CSS variables, with no state per move and no frame loop. Nothing moves while the pointer rests.
+- Off, as a plain wrapper, under `prefers-reduced-motion`, on touch and coarse pointers, on the server and the first client render.
+- Option cards only. Never on forms, tables or panels, and never together with `Tilt` on the same card.
+- Adapted from React Bits’ Spotlight Card (MIT + Commons Clause; the notice is in the file).
+
+**Glyph icons** (`GlyphIcons.tsx`): a few marks `Icons.tsx` does not have (privacy lock, eye-off, coins, candlestick, bot, holders, flame), on a 24-unit grid with a 1.5-unit stroke, drawn at 16px so the stroke lands at 1px like the site’s own set. `currentColor`, never the accent; decorative unless given a `title`. The geometry is copied from chatcn icons (chatcn License; the notice is in the file). Add a mark there only when a label alone would not do.
+
+**Section rise** (`animate-rise` in `globals.css`): the sections of a launch form settle 8px into place, 60 ms apart, 250 ms each, once on mount. Position only, never opacity: a tab that has not been painted yet runs no animation frames, and a fade would leave the form invisible there. Forms only; data pages (token, coin, lists) do not animate in.
+
 **Tests.** `components/ui/*.test.tsx` run under vitest (`pnpm -C apps/web test`): the tilt geometry (ceiling, rest state, neutral specular, no transform in the server render) and the `<option>` / `<optgroup>` mapping. Behaviour of the Base UI parts is covered by Playwright through the real pages.
 
 ### Voice

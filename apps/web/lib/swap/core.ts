@@ -46,6 +46,13 @@ export type PoolKey = {
   fee: number;
   tickSpacing: number;
   hooks: Address;
+  /**
+   * Which side is the paired asset, on a pool whose pair is not one of ETH, WETH and USDC: a coin without an agent can
+   * trade against any listed token (`coinPoolKey` in lib/coins/view.ts sets it). Absent on every agent coin’s key,
+   * where the three known assets tell the sides apart. It is a hint for this file only: never part of the pool id or of
+   * any calldata, which name the five fields above.
+   */
+  paired?: Address;
 };
 
 /** A transaction, ready for the wallet. */
@@ -217,6 +224,7 @@ const PAIRED_CURRENCIES = new Set([BigInt(NATIVE_ETH), BigInt(SWAP_CONTRACTS.wet
 
 /** The pool's paired side: WETH, native ETH (the zero address) or USDC on a Clanker v5 pool. */
 export function pairedCurrency(key: PoolKey): Address {
+  if (key.paired !== undefined) return BigInt(key.paired) === BigInt(key.currency0) ? key.currency0 : key.currency1;
   return PAIRED_CURRENCIES.has(BigInt(key.currency0)) ? key.currency0 : key.currency1;
 }
 
