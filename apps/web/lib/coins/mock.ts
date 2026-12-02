@@ -211,6 +211,10 @@ const SORT: Record<NonNullable<CoinListFilters['sort']>, (c: Coin) => number> = 
   holders: (c) => c.holders,
 };
 
+function stored(id: string): CoinDetail | undefined {
+  return coins().find((d) => d.coin.id.toLowerCase() === id.toLowerCase());
+}
+
 export const mockCoins = {
   list(filters: CoinListFilters, after: string | null, limit: number): CoinPage {
     const by = SORT[filters.sort ?? 'bumped'];
@@ -223,8 +227,10 @@ export const mockCoins = {
     const hasNextPage = offset + limit < all.length;
     return { items, pageInfo: { endCursor: hasNextPage ? String(offset + limit) : null, hasNextPage } };
   },
+  /** A fresh object each time, as a fetch would give: the stored one is changed in place by `update`. */
   detail(id: string): CoinDetail | null {
-    return coins().find((d) => d.coin.id.toLowerCase() === id.toLowerCase()) ?? null;
+    const d = stored(id);
+    return d ? { ...d } : null;
   },
   /** A mock launch: the coin appears in the list and on its page, as the indexer would show it a block later. */
   launch(input: { id: Address; creator: Address; name: string; symbol: string; image: string; metadata: string; context: string; settings: CoinTokenSettings }): Address {
@@ -235,9 +241,14 @@ export const mockCoins = {
       coins().length,
       Date.now() / 1000,
     );
+    // The pool of the launched address, not of the seed the figures were built from.
+    const coinFirst = BigInt(input.id) < BigInt(pair.address);
+    const key = { currency0: coinFirst ? input.id : pair.address, currency1: coinFirst ? pair.address : input.id, fee: 0, tickSpacing: base.coin.tickSpacing, hooks: base.coin.hook };
     const coin: Coin = {
       ...base.coin,
       id: input.id,
+      poolId: poolIdOf(key),
+      coinIsToken0: coinFirst,
       creator: input.creator,
       image: input.image,
       metadata: input.metadata,
@@ -263,7 +274,7 @@ export const mockCoins = {
   },
   /** Mock mode's `enablePrivacy`, and the creator's metadata edits. */
   update(id: string, patch: { privacy?: true; image?: string; metadata?: string; lock?: true }) {
-    const d = mockCoins.detail(id);
+    const d = stored(id);
     if (!d) return;
     const now = Math.floor(Date.now() / 1000);
     if (patch.privacy) {

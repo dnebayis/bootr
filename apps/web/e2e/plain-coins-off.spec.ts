@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * Coins without an agent are switched on by `NEXT_PUBLIC_COIN_LAUNCHER_ADDRESS`. This suite's build has it unset, so the
+ * site must be what it was: no choice on the launch page, no tab on the home page, no coin page. The switched-on half is
+ * `e2e-plain/` (playwright.plain.config.ts).
+ */
+
+test('switch unset: the launch page is the agent form alone, whatever the address asks for', async ({ page }) => {
+  for (const url of ['/launch', '/launch?kind=plain']) {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { name: 'Launch', level: 1 })).toBeVisible();
+    await expect(page.getByText('One transaction: the coin, its pool, its agent treasury and a locked fee split.')).toBeVisible();
+    await expect(page.getByTestId('launch-summary')).toBeVisible();
+    await expect(page.getByTestId('launch-kind-choice')).toHaveCount(0);
+    await expect(page.getByTestId('coin-launch-form')).toHaveCount(0);
+  }
+});
+
+test('switch unset: the home page has no tab for these coins and their page answers not found', async ({ page }) => {
+  await page.goto('/?tab=plain');
+  await expect(page.getByRole('navigation', { name: 'Token lists' })).toBeVisible();
+  await expect(page.getByTestId('tab-plain')).toHaveCount(0);
+  await expect(page.getByTestId('coins-feed')).toHaveCount(0);
+  // An unknown tab falls back to the first list, as before.
+  await expect(page.getByRole('navigation', { name: 'Token lists' }).getByRole('link', { name: 'Newest' })).toHaveAttribute('aria-current', 'page');
+
+  const res = await page.goto('/coin/0x3660612c2783162b4dc15e9dbaa460e79fcbbbbb');
+  expect(res?.status()).toBe(404);
+  await expect(page.getByTestId('coin-page')).toHaveCount(0);
+});

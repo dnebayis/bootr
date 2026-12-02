@@ -1,0 +1,201 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Coins without an agent, switched on (playwright.plain.config.ts sets NEXT_PUBLIC_COIN_LAUNCHER_ADDRESS), in mock mode:
+ * the launch page's first choice, the form of the second choice up to a mock launch, the coin's page and the list.
+ * Mock mode's terms are the deploy script's defaults (platform 30%, tax 1% to 5%, six recipients); no chain is read.
+ */
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
+async function openPlainForm(page: Page) {
+  await page.goto('/launch?kind=plain');
+  await expect(page.getByTestId('coin-launch-form')).toBeVisible();
+}
+
+test('the launch page asks first: with an agent or without, and the agent form is the one it always was', async ({ page }) => {
+  await page.goto('/launch');
+  const choice = page.getByTestId('launch-kind-choice');
+  await expect(choice.getByRole('radio', { name: /With an agent/ })).toBeChecked();
+  await expect(page.getByTestId('launch-summary')).toBeVisible();
+  await expect(page.getByTestId('launch-subtitle')).toHaveText('One transaction: the coin, its pool, its agent treasury and a locked fee split.');
+  await expect(page.getByLabel('Instructions')).toBeVisible();
+  await expect(page.getByTestId('coin-launch-form')).toHaveCount(0);
+
+  await choice.getByTestId('launch-kind-plain').click();
+  await expect(page).toHaveURL(/\?kind=plain$/);
+  await expect(page.getByTestId('coin-launch-form')).toBeVisible();
+  await expect(page.getByTestId('launch-subtitle')).toHaveText('One transaction: the coin, its pool and its tax split.');
+  // Nothing of an agent is on this form.
+  await expect(page.getByLabel('Instructions')).toHaveCount(0);
+  await expect(page.getByTestId('launch-summary')).toHaveCount(0);
+  await expect(page.locator('#fuel')).toHaveCount(0);
+  await expect(page.locator('#model')).toHaveCount(0);
+  await expect(page.getByTestId('kind-cards')).toHaveCount(0);
+
+  await choice.getByTestId('launch-kind-agent').click();
+  await expect(page).not.toHaveURL(/kind=plain/);
+  await expect(page.getByTestId('launch-summary')).toBeVisible();
+});
+
+test('token settings: the platform’s locked share and no agent share, the per-trade line, the tax bounds', async ({ page }) => {
+  await openPlainForm(page);
+  const tax = page.getByTestId('settings-tax');
+  await expect(tax.getByTestId('allocation-platform')).toContainText('30%');
+  await expect(tax.getByTestId('allocation-agent')).toHaveCount(0);
+  await expect(tax.getByTestId('allocation-creator')).toContainText('70%');
+  await expect(tax.getByTestId('per-trade')).toHaveText('Per trade: 0.5% protocol fee · 0.3% platform · 0.7% creator funds');
+  await expect(tax).toContainText('Buys in the first 20 seconds pay a fee that falls from 99% to the tax; the extra goes to Bootr.');
+  await page.locator('#buy-tax').fill('6');
+  await expect(page.getByTestId('settings-problems')).toContainText('Buy tax must be 1% to 5%');
+  await page.locator('#buy-tax').fill('2');
+  await page.locator('#sell-tax').fill('3');
+  await expect(tax.getByTestId('per-trade')).toContainText('Per buy:');
+  await expect(tax.getByTestId('per-trade')).toContainText('Per sell:');
+  await expect(page.getByTestId('summary-trading-tax')).toContainText('2.00% buy · 3.00% sell');
+});
+
+test('the pair picker: grouped with ETH first, searchable, and the dev buy follows the pair', async ({ page }) => {
+  await openPlainForm(page);
+  const picker = page.getByTestId('pair-picker');
+  await expect(picker.getByTestId('pair-selected')).toContainText('ETH');
+  await expect(picker.getByTestId('pair-group-main').getByRole('radio')).toHaveCount(2);
+  await expect(picker.getByTestId('pair-group-main').getByRole('radio').first()).toBeChecked();
+  await expect(picker.getByTestId('pair-group-crypto')).toBeVisible();
+  await expect(picker.getByTestId('pair-group-stock')).toContainText('438');
+  await expect(page.getByTestId('devbuy-note')).toHaveText('Paid in ETH with the launch. The coins are sent to your wallet.');
+
+  await picker.getByTestId('pair-search').fill('aapl');
+  await expect(picker.getByTestId('pair-group-main')).toHaveCount(0);
+  await picker.locator('label', { hasText: 'AAPLc' }).click();
+  await expect(picker.getByRole('radio', { name: /AAPLc/ })).toBeChecked();
+  await expect(picker.getByTestId('pair-selected')).toContainText('Apple Inc.');
+  await expect(page.getByTestId('summary-paired-with')).toContainText('AAPLc');
+  // A stock pair has no ETH route: the dev buy is paid in the paired token, after an approval.
+  await expect(page.getByTestId('devbuy-note')).toContainText('Paid in AAPLc from your wallet, after you approve the launcher for exactly this amount.');
+  await expect(page.getByTestId('devbuy-with')).toHaveCount(0);
+
+  await picker.getByTestId('pair-search').fill('usdc');
+  await picker.locator('label', { hasText: 'USD Coin' }).click();
+  await expect(page.getByTestId('devbuy-with')).toBeVisible();
+  await picker.getByTestId('pair-search').fill('zzzz-not-a-pair');
+  await expect(picker.getByTestId('pair-list')).toContainText('No pair matches');
+});
+
+test('the Privacy switch: off by default, says what it does and what stays public, and the dividend sentence with dividends', async ({ page }) => {
+  await openPlainForm(page);
+  const privacy = page.getByTestId('coin-section-privacy');
+  const toggle = page.getByRole('switch', { name: 'Privacy' });
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByTestId('summary-privacy')).toContainText('Off');
+  await expect(privacy.getByTestId('privacy-what')).toHaveText('Holders can keep a private balance of this coin and send it privately: the amounts are hidden.');
+  await expect(privacy.getByTestId('privacy-public')).toHaveText(
+    'Wallet addresses, moving coins into or out of a private balance, and every trade in the pool stay public. Inco, the service that keeps the private balances, can see them.',
+  );
+  await expect(privacy.getByTestId('privacy-one-way')).toContainText('Once on, it cannot be switched off.');
+  await expect(privacy.getByTestId('privacy-dividends')).toHaveCount(0);
+  await expect(privacy).not.toContainText(/anonymous|untraceable|wrapper/i);
+
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(page.getByTestId('summary-privacy')).toContainText('On');
+  await page.locator('#dividends-pct').fill('20');
+  await expect(privacy.getByTestId('privacy-dividends')).toHaveText('A holder earns no dividend on coins they keep private.');
+});
+
+test('a mock launch with privacy lands on the coin’s own page, and the coin is in the plain list', async ({ page }) => {
+  await openPlainForm(page);
+  const submit = page.getByTestId('coin-launch-submit');
+  await expect(submit).toBeDisabled();
+  await page.locator('#coin-name').fill('Tide Pool');
+  await page.locator('#coin-symbol').fill('tpool');
+  await expect(page.locator('#coin-symbol')).toHaveValue('TPOOL');
+  await page.locator('#coin-description').fill('A coin for the tide pool.');
+  await page.locator('#coin-website').fill('not a url');
+  await expect(page.getByTestId('coin-launch-errors')).toContainText('Website must be an https URL.');
+  await page.locator('#coin-website').fill('https://tidepool.example');
+  await expect(page.getByTestId('coin-launch-errors')).toContainText('Upload an image.');
+  await page.locator('#image-file').setInputFiles({ name: 'coin.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByRole('switch', { name: 'Privacy' }).click();
+  await page.locator('#coin-devbuy').fill('0.01');
+  await expect(page.getByTestId('summary-dev-buy-minimum')).toContainText('quote − 3%');
+  await expect(submit).toBeEnabled();
+  await submit.click();
+
+  // The address is mined before anything else: it ends in bbbb.
+  await expect(page).toHaveURL(/\/coin\/0x[0-9a-fA-F]{36}bbbb$/i, { timeout: 30_000 });
+  const coin = page.getByTestId('coin-page');
+  await expect(coin.getByRole('heading', { name: 'Tide Pool' })).toBeVisible();
+  await expect(coin.getByTestId('privacy-mark').first()).toBeVisible();
+  await expect(coin.getByTestId('coin-description')).toHaveText('A coin for the tide pool.');
+  await expect(coin.getByTestId('coin-links').getByRole('link', { name: /Website/ })).toHaveAttribute('href', 'https://tidepool.example');
+  await expect(coin.getByTestId('coin-privacy')).toHaveAttribute('data-enabled', 'true');
+  await expect(coin.getByTestId('coin-kind')).toContainText('A coin without an agent');
+  await expect(coin.getByTestId('coin-kind')).toContainText('trades against ETH');
+  await expect(page.getByTestId('trade-panel')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Tokens' }).first().click();
+  await page.getByTestId('tab-plain').click();
+  await expect(page.getByTestId('coins-grid').getByTestId('coin-card').first()).toContainText('Tide Pool');
+});
+
+test('the plain list: its own tab, never in the agent lists, with a mark and a filter for privacy', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('coin-card')).toHaveCount(0);
+  await page.getByTestId('tab-plain').click();
+  await expect(page).toHaveURL(/\?tab=plain$/);
+  await expect(page.getByTestId('tab-plain')).toHaveAttribute('aria-current', 'page');
+  const cards = page.getByTestId('coins-grid').getByTestId('coin-card');
+  await expect(cards).toHaveCount(6);
+  await expect(page.getByTestId('coins-grid').locator('[data-privacy="true"]')).toHaveCount(3);
+  await expect(page.getByTestId('coins-grid').locator('[data-privacy="true"]').first().getByTestId('privacy-mark')).toBeVisible();
+  // A pair without a dollar price shows its figures in the paired token.
+  await expect(cards.filter({ hasText: 'Sat Stack' })).toContainText('cbBTC');
+
+  await page.getByRole('button', { name: 'With privacy' }).click();
+  await expect(page).toHaveURL(/privacy=1/);
+  await expect(cards).toHaveCount(3);
+  await expect(page.getByTestId('coins-grid').locator('[data-privacy="false"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(cards).toHaveCount(6);
+});
+
+test('a plain coin’s page: figures, the tax split, trading on its own pool, and the creator’s one-way privacy switch', async ({ page }) => {
+  await page.goto('/?tab=plain');
+  await page.getByTestId('coins-grid').getByTestId('coin-card').filter({ hasText: 'Harbor' }).click();
+  await expect(page).toHaveURL(/\/coin\/0x[0-9a-f]{40}$/i);
+  const coin = page.getByTestId('coin-page');
+  await expect(coin.getByRole('heading', { name: 'Harbor' })).toBeVisible();
+  await expect(coin.getByTestId('coin-stats')).toContainText('Market cap');
+  await expect(coin.getByTestId('coin-tax')).toContainText('Holder dividends');
+  await expect(coin.getByTestId('coin-tax')).toContainText('A sell pays 3%');
+  await expect(coin.getByTestId('coin-recipients')).toContainText('Platform, locked');
+  await expect(coin.getByTestId('coin-trades').locator('tbody tr')).toHaveCount(8);
+  // The shared trade form, on this coin's pair: USDC, with ETH as a second way to pay.
+  const trade = page.getByTestId('trade-panel');
+  await expect(trade.getByTestId('trade-pay-with')).toContainText('USDC');
+  await expect(trade.getByTestId('trade-fee')).toContainText('2.00%');
+  await trade.locator('#trade-amount').fill('50');
+  await expect(trade.getByTestId('trade-out')).not.toHaveText(/^0\s/);
+
+  // Launched without privacy: mock mode's visitor is the creator, who gets the switch. It asks once, then it is on for good.
+  const privacy = coin.getByTestId('coin-privacy');
+  await expect(privacy).toHaveAttribute('data-enabled', 'false');
+  await expect(coin.getByTestId('privacy-mark')).toHaveCount(0);
+  await coin.getByTestId('coin-privacy-enable').click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('It cannot be switched off again');
+  await dialog.getByRole('button', { name: 'Switch it on' }).click();
+  await expect(privacy).toHaveAttribute('data-enabled', 'true');
+  await expect(coin.getByTestId('coin-privacy-enable')).toHaveCount(0);
+  await expect(coin.getByTestId('privacy-mark').first()).toBeVisible();
+  // Dividends are on for this coin, so the page says what privacy costs a holder.
+  await expect(coin.getByTestId('coin-privacy-dividends')).toHaveText('A holder earns no dividend on coins they keep private.');
+
+  // A coin on a pair without a dollar price says so and shows the paired token.
+  await page.goto('/?tab=plain');
+  await page.getByTestId('coins-grid').getByTestId('coin-card').filter({ hasText: 'Orchard' }).click();
+  await expect(page.getByTestId('coin-unpriced')).toContainText('AAPLc has no dollar price on Bootr yet');
+  await expect(page.getByTestId('coin-price')).toContainText('AAPLc');
+  await expect(page.getByTestId('trade-pay-with')).toHaveCount(0);
+});
