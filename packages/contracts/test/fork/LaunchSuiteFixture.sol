@@ -26,6 +26,7 @@ interface ILaunchFactoryOwner {
     function setTickSpacing(int24 newTickSpacing) external;
     function setProtocolFeeConfiguration(LaunchSuite.ProtocolFeeConfiguration calldata configuration) external;
     function unregisterQuote(address quoteToken) external;
+    function setNativeLaunchFee(uint256 newNativeLaunchFee) external;
 }
 
 /// @notice Stands up Bootr's whole launch stack on a Base mainnet fork for the fork tests of the two launchers.
