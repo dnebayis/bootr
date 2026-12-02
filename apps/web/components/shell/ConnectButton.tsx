@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Menu, MenuItem, MenuSeparator } from '@/components/ui/Menu';
 import { cn } from '@/components/ui/cn';
 import { appChain, chainBadge, explorer } from '@/lib/chains';
-import { plainCoinsOn } from '@/lib/coins/feature';
-import { WALLET_MENU_LABEL } from '@/lib/coins/privacy-copy';
+import { WALLET_MENU_LABEL, walletLinkOn } from '@/lib/coins/wallet-link';
 import { shortAddr } from '@/lib/format';
 import { connectedWith, connectorCopy, sortConnectors, type ConnectorCopy } from './connect-menu';
 
@@ -124,7 +123,7 @@ export function ConnectButton({
             </MenuItem>
           ) : null}
           {/* The wallet page of private balances: only where coins without an agent are switched on. */}
-          {plainCoinsOn ? (
+          {walletLinkOn ? (
             <MenuItem className={row} href="/wallet" data-testid="menu-private-balances">
               {WALLET_MENU_LABEL}
             </MenuItem>

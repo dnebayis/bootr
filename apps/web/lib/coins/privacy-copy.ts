@@ -1,3 +1,5 @@
+import { WALLET_MENU_LABEL } from './wallet-link';
+
 /**
  * The words of the Privacy switch (docs/design/private-launches.md sections 3.1, 3.6 and 4): what it does, what stays
  * public and who can see, that it is one way, and what it costs a holder of a coin with dividends. One place, so the
@@ -11,8 +13,6 @@ export const PRIVACY_COPY = {
   closed: 'Privacy is switched off for new coins right now. You can switch it on later from the coin’s page.',
 } as const;
 
-/** The account menu's link to the wallet page. Its own export, so the header (on every page) takes this line and no more of this file. */
-export const WALLET_MENU_LABEL = 'Private balances';
 
 /**
  * A holder's own controls (the coin page's privacy block and the wallet page, sections 3.3 and 4): the private balance,
