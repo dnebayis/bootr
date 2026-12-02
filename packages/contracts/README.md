@@ -81,6 +81,39 @@ as the creator read it; another version reverts `StaleConfig`), `maxLaunchFeeWei
 `expectedPlatformShareBps` (the launcher's own terms as the creator read them; a difference reverts). Strings are
 capped in bytes (name 160, symbol 32, image / contract URI / agent URI 512, metadata 4,096, context 512, model 128).
 
+## Launchers on Bootr's launch factory
+
+Step 3 of [`docs/design/private-launches.md`](../../docs/design/private-launches.md). Not deployed. Two launchers
+call Bootr's own launch factory ([`packages/launch-factory`](../launch-factory), token addresses ending in `bbbb`)
+and share `src/BootrLaunchBase.sol`: the token settings, the locked slot weights, the factory call with a dev buy,
+the creator's image and metadata edits, the launch fee, pause, rescue, and the privacy choice.
+
+- `BootrAgentCoinLauncher`: the agent launch (kernel treasury, ERC-8004 identity, USDC fuel, registration through
+  `BootrLaunchGate`), locked agent and platform slots, pairs from the owner's allow-list (ETH and USDC), dev buy in
+  ETH. `AgentLaunched`, `LaunchContext` and `LaunchFeePaid` have the signatures of the earlier agent launchers.
+- `BootrCoinLauncher`: a coin without an agent. One locked platform slot and up to six creator rows, any pair the
+  factory has registered (the owner can block single assets), dev buy in ETH or in the paired asset itself.
+- Privacy: with `TokenSettings.privacy` the launcher gets the coin's wrapper from Inco's `WrapperFactory` in the
+  launch transaction (the existing one, otherwise a new one) and records it (`wrapperOf`, `PrivacyEnabled`). The
+  creator of a plain coin can switch it on later with `enablePrivacy`; there is no way off. The owner sets the
+  wrapper factory, and the zero address turns private launches off.
+
+Tests (stock `forge`):
+
+```sh
+forge test --match-path 'test/unit/AgentCoinLauncher.t.sol'      # 56 tests, mocks, no RPC
+forge test --match-path 'test/unit/CoinLauncher.t.sol'           # 46 tests, mocks, no RPC
+forge test --match-path 'test/fork/LaunchersFork.t.sol' -vv      # 46 tests, Base fork, prints the gas of each launch
+forge test --match-path 'test/security/LaunchersReview.t.sol'    # 13 tests, Base fork
+```
+
+The two fork suites create the factory suite from the artifacts in `packages/launch-factory/out` (the bytecode that
+package proves against Base) by running its compiled deploy script, so build that package first: from
+`packages/launch-factory`, `pnpm run setup` and `forge build`. They read `BASE_RPC_URL`, fall back to a public
+endpoint, and pin a recent round block (`LAUNCH_FACTORY_FORK_BLOCK` pins another); see
+`test/fork/LaunchSuiteFixture.sol`. Stock tokens are Base-native code that a local EVM cannot run: a coin can be
+launched against one in these tests, but not traded.
+
 ## Scripts
 
 All scripts live in `script/` and read their configuration from the environment (headers document each variable;
@@ -92,6 +125,8 @@ All scripts live in `script/` and read their configuration from the environment 
 | `DeployLauncher.s.sol` | redeploys only the launcher (v3.1+) against the live guardian and gate (presets copied from `OLD_LAUNCHER`, `GATE`, optional `LAUNCH_FEE_WEI`), swaps it in the gate's allowlist, pauses the old launcher |
 | `DeployClankerLauncher.s.sol` | the Clanker path: gate + launcher v3.1 + `BootrClankerLauncher` against the live guardian (presets, fee and burner implementation from `OLD_LAUNCHER`; `MEV_MODULE`, `PLATFORM_LP_FEE_BPS`), prints the admin's `guardian.setLauncher(gate)` / `pause()` steps unless the broadcaster is the guardian owner |
 | `DeployClankerLauncherV5.s.sol` | the Clanker v5 path with creator settings: `BootrClankerLauncherV5` against the live guardian, gate, identity registry and kernel factory read from `OLD_CLANKER_LAUNCHER` (fuel minimum, dormancy, `minPlatformBps` and the launch fee copied), agent defaults 5% / 30% (`AGENT_SHARE_BPS`, `PLATFORM_SHARE_BPS`), tax bounds 1% to 5% (`MIN_TAX_BPS`, `MAX_TAX_BPS`), five reward rows (`MAX_REWARD_ROWS`), the agent allow-list native ETH + Base USDC, the USDC dev-buy hop through Uniswap v3 WETH/USDC 0.05%. **`PLATFORM_ADMIN` and `PLATFORM_RECIPIENT` are required** (no default to the deployer, no recipient copied from v4: the recipient is frozen into every coin's platform slot, so the owner names it; a wallet whose signers can rotate may be passed). Checks that the live v5 policy admits the bounds and both quotes and that the launch-buy adapter uses the same Uniswap v3 factory; starts the two-step handover to `PLATFORM_ADMIN`; never touches the gate. Order afterwards: the admin's `acceptOwnership()`, the read-back (`owner() == admin` and the configuration), and only then `gate.addLauncher(v5)` |
+| `DeployAgentCoinLauncher.s.sol` | `BootrAgentCoinLauncher` against Bootr's launch factory (`LAUNCH_FACTORY`) and the live guardian, gate, identity registry and kernel factory read from `CURRENT_AGENT_LAUNCHER` (fuel minimum, dormancy period, `minPlatformBps` and launch fee carried over); `AGENT_LAUNCHER_ADMIN` and `AGENT_LAUNCHER_PLATFORM_RECIPIENT` required; stops on a factory that is not Bootr's or whose default dividend exclusions lack the wrapper factory's vault; then `acceptOwnership`, read back, `gate.addLauncher`, and `pause()` on the current launcher. Simulated only: pass `--sender`, no key is read |
+| `DeployCoinLauncher.s.sol` | `BootrCoinLauncher` against Bootr's launch factory; `COIN_LAUNCHER_ADMIN`, `COIN_LAUNCHER_PLATFORM_RECIPIENT`, `COIN_LAUNCHER_PLATFORM_SHARE_BPS` and `COIN_LAUNCHER_LAUNCH_FEE_WEI` required; leaves the launcher paused until the admin has accepted ownership and calls `unpause()`. Simulated only: pass `--sender`, no key is read |
 | `DeployCallPolicy.s.sol` | deploys `BootrCallPolicy` (stateless) |
 | `DeploySwapHelper.s.sol` | deploys `BootrSwapHelper` (WETH/USDC pool fee `SWAP_POOL_FEE`, default 500) |
 | `Launch.s.sol` | example launch from `CREATOR_PRIVATE_KEY` (the planned $BOOTR launch) |
