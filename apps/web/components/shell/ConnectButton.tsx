@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Menu, MenuItem, MenuSeparator } from '@/components/ui/Menu';
 import { cn } from '@/components/ui/cn';
 import { appChain, chainBadge, explorer } from '@/lib/chains';
+import { plainCoinsOn } from '@/lib/coins/feature';
+import { WALLET_MENU_LABEL } from '@/lib/coins/privacy-copy';
 import { shortAddr } from '@/lib/format';
 import { connectedWith, connectorCopy, sortConnectors, type ConnectorCopy } from './connect-menu';
 
@@ -119,6 +121,12 @@ export function ConnectButton({
           {wrongChain ? (
             <MenuItem className={row} onClick={() => switchChain.mutate({ chainId: appChain.id })}>
               Switch to {appChain.name}
+            </MenuItem>
+          ) : null}
+          {/* The wallet page of private balances: only where coins without an agent are switched on. */}
+          {plainCoinsOn ? (
+            <MenuItem className={row} href="/wallet" data-testid="menu-private-balances">
+              {WALLET_MENU_LABEL}
             </MenuItem>
           ) : null}
           <MenuItem

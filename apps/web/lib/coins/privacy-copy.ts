@@ -11,6 +11,9 @@ export const PRIVACY_COPY = {
   closed: 'Privacy is switched off for new coins right now. You can switch it on later from the coin’s page.',
 } as const;
 
+/** The account menu's link to the wallet page. Its own export, so the header (on every page) takes this line and no more of this file. */
+export const WALLET_MENU_LABEL = 'Private balances';
+
 /**
  * A holder's own controls (the coin page's privacy block and the wallet page, sections 3.3 and 4): the private balance,
  * Keep private, Take out, Send privately, each step while it runs and what stays public. Plain words only: a private
@@ -111,7 +114,9 @@ export const HOLDER_COPY = {
     historyEmpty: 'Nothing yet.',
     hidden: 'hidden',
     madePublic: 'made public later',
-    menu: 'Private balances',
+    menu: WALLET_MENU_LABEL,
+    showAll: 'Show private balances',
+    invalid: 'That is not a valid wallet address.',
   },
 
   history: {
