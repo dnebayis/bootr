@@ -844,3 +844,540 @@ export const feedbackRelations = relations(feedback, ({ one }) => ({
 export const fuelRelations = relations(fuel, ({ one }) => ({
   agentRef: one(agent, { fields: [fuel.kernel], references: [agent.id] }),
 }));
+
+// ------------------------------------------------------------------ coins without an agent
+//
+// A coin launched through `BootrCoinLauncher` on Bootr's own launch factory (docs/design/private-launches.md): no
+// treasury, no identity, no agent. These coins live in tables of their own, every one below this line, and no handler of
+// theirs writes a table above it. So nothing an agent coin's reader gets can change: `token`, `agent`, `trade`,
+// `balance`, the fee tables, `milestone`, `dailyStat`, `platformStats` and `sourceStats` hold agent coins only, and a
+// coin without an agent is never offered to anything that looks for agents. Shapes follow the tables above where the
+// meaning is the same, so a page can read both with one set of components.
+
+/**
+ * A coin without an agent. The pool is paired with any asset the factory has registered (`pairedToken`; native ETH is
+ * the zero address): ETH and USDC have a USD price here (`pairedPriced`), any other asset does not yet, so its coins
+ * carry `priceQuote` and zero USD figures.
+ *
+ * Tax. `buyTaxBps` / `sellTaxBps` are hundredths of a bip (15_000 = 1.5%) and a trade pays its side's rate, taken by
+ * the hook on top of the pool's amounts. The six `*Bps` split columns are bps of the buy tax and sum to 10_000:
+ * `protocolBps` (the factory's protocol share, which on Bootr's factory is Bootr's own), `platformBps` (the launcher's
+ * locked slot), `creatorBps` (the creator's own row), `rewardsBps` (the extra reward rows), `burnBps` (taken in the coin
+ * for the dead address) and `dividendBps` (holders, through the coin's dividend tracker). `burnShareBps`,
+ * `dividendShareBps` and `platformShareBps` are the launch settings as given: bps of what is left after the protocol
+ * share.
+ */
+export const coin = onchainTable(
+  'coin',
+  (t) => ({
+    id: t.hex().primaryKey(),
+    chainId: t.integer().notNull(),
+    /** The `BootrCoinLauncher` that launched it. */
+    launcher: t.hex().notNull(),
+    name: t.text().notNull(),
+    symbol: t.text().notNull(),
+    /** The coin's `image` and `metadata` keys, as the chain has them now (the creator may edit them while editable). */
+    image: t.text().notNull(),
+    metadata: t.text().notNull(),
+    /** `LaunchContext.context` (`{"interface":"Bootr","platform":"bootr.fun","id":<draft>}`), empty when none. */
+    context: t.text().notNull(),
+    creator: t.hex().notNull(),
+    poolId: t.hex().notNull(),
+    hook: t.hex().notNull(),
+    feeEscrow: t.hex().notNull(),
+    pairedToken: t.hex().notNull(),
+    /** The paired asset's own `symbol()` (`ETH` for native ETH), `?` when it could not be read. */
+    pairedSymbol: t.text().notNull(),
+    pairedDecimals: t.integer().notNull(),
+    /** True when the paired asset has a USD price here (ETH at ETH/USD, USDC at one dollar); false: USD figures are 0. */
+    pairedPriced: t.boolean().notNull(),
+    coinIsToken0: t.boolean().notNull(),
+    tickSpacing: t.integer().notNull(),
+    /** The pool's opening tick, in the pool's own frame. */
+    startingTick: t.integer().notNull(),
+    /** The seeded band (the whole supply, single-sided). */
+    tickLower: t.integer().notNull(),
+    tickUpper: t.integer().notNull(),
+    buyTaxBps: t.integer().notNull(),
+    sellTaxBps: t.integer().notNull(),
+    burnShareBps: t.integer().notNull(),
+    dividendShareBps: t.integer().notNull(),
+    platformShareBps: t.integer().notNull(),
+    protocolBps: t.integer().notNull(),
+    platformBps: t.integer().notNull(),
+    creatorBps: t.integer().notNull(),
+    rewardsBps: t.integer().notNull(),
+    burnBps: t.integer().notNull(),
+    dividendBps: t.integer().notNull(),
+    /** Who the protocol share is credited to (`LaunchTaxConfigured`, else the first `ProtocolFeeCredited`); null until known. */
+    protocolRecipient: t.hex(),
+    /** The platform slot's recipient at launch (`CoinLaunched.platformRecipient`). */
+    platformRecipient: t.hex().notNull(),
+    /** With dividends: the least holding that earns them (raw coin units) and the coin's tracker; null otherwise. */
+    minDividendHolding: t.bigint(),
+    dividendContract: t.hex(),
+    /** The factory's anti-snipe fee on the first buys was on at launch. */
+    antiSnipe: t.boolean().notNull(),
+    /** The creator may still change image and metadata; false once locked (`metadataLocked`) or when launched fixed. */
+    metadataEditable: t.boolean().notNull(),
+    metadataLocked: t.boolean().notNull(),
+    metadataUpdatedAt: t.integer(),
+    /** The launcher's flat launch fee this launch paid (`LaunchFeePaid`), wei; 0 when none. */
+    launchFeeWei: t.bigint().notNull(),
+    launchedAt: t.integer().notNull(),
+    launchBlock: t.bigint().notNull(),
+    launchTx: t.hex().notNull(),
+    /** Log index of `CoinLaunched`: the launch transaction's earlier logs are replayed by the launch handler. */
+    launchLogIndex: t.integer().notNull(),
+    totalSupply: t.bigint().notNull(),
+    sqrtPriceX96: t.bigint().notNull(),
+    tick: t.integer().notNull(),
+    poolLiquidity: t.bigint().notNull(),
+    positionLiquidity: t.bigint().notNull(),
+    /** Coin price in ETH (0 without a USD price), in the paired asset (whole units) and in USD. */
+    priceWeth: t.doublePrecision().notNull(),
+    priceQuote: t.doublePrecision().notNull(),
+    priceUsd: t.doublePrecision().notNull(),
+    marketCapUsd: t.doublePrecision().notNull(),
+    liquidityUsd: t.doublePrecision().notNull(),
+    volume24hUsd: t.doublePrecision().notNull(),
+    volume7dUsd: t.doublePrecision().notNull(),
+    fees24hUsd: t.doublePrecision().notNull(),
+    change24hPct: t.doublePrecision(),
+    trades24h: t.integer().notNull(),
+    /** Every trade so far. */
+    tradeCount: t.integer().notNull(),
+    volumeTotalUsd: t.doublePrecision().notNull(),
+    /** The same volume in the paired asset's base units: exact, and there for coins without a USD price. */
+    volumeTotalQuote: t.bigint().notNull(),
+    /** The whole tax traders paid (quote side and burn), in USD at each trade's prices. */
+    feesTotalUsd: t.doublePrecision().notNull(),
+    /** Its quote side in the paired asset's base units, exact. */
+    feesTotalQuote: t.bigint().notNull(),
+    /** What was credited to the protocol's recipient: the protocol share, anti-snipe surcharges and redirected dividends. */
+    feesProtocolUsd: t.doublePrecision().notNull(),
+    dividendsTotalUsd: t.doublePrecision().notNull(),
+    dividendsRedirectedUsd: t.doublePrecision().notNull(),
+    /** Coins the burn tax set aside (`BurnTaxCredited`), and of those the ones already paid out to the dead address. */
+    burnCreditedTotal: t.bigint().notNull(),
+    burnedTotal: t.bigint().notNull(),
+    /** The coin's balance at 0x…dEaD from every Transfer; left out of `marketCapUsd`. */
+    deadBalance: t.bigint().notNull(),
+    lastTradeAt: t.integer(),
+    holders: t.integer().notNull(),
+    /**
+     * Privacy (design note section 3.1): whether the launcher has recorded a private version of the coin, which
+     * contract it is (`privacyWrapper`, Inco's wrapper of this coin), the vault that holds the wrapped coins, when it
+     * was switched on and whether that was in the launch transaction. Once on it never goes off.
+     */
+    privacy: t.boolean().notNull(),
+    privacyWrapper: t.hex(),
+    privacyVault: t.hex(),
+    privacyEnabledAt: t.integer(),
+    privacyAtLaunch: t.boolean().notNull(),
+    privacyTx: t.hex(),
+    /**
+     * Coins wrapped less coins unwrapped, from the wrapper's own events since the launcher recorded it. The vault's
+     * balance of the coin (`coinBalance` of `privacyVault`) is the backing on chain and can be higher: anyone may send
+     * coins to the vault, and a wrapper someone created before the switch may have taken wraps the indexer did not see.
+     */
+    wrappedTotal: t.bigint().notNull(),
+    wraps: t.integer().notNull(),
+    unwraps: t.integer().notNull(),
+    /** Private sends seen (sender and receiver are public, amounts are not). */
+    privateTransfers: t.integer().notNull(),
+  }),
+  (table) => ({
+    creatorIdx: index().on(table.creator),
+    launchedAtIdx: index().on(table.launchedAt),
+    privacyIdx: index().on(table.privacy),
+  }),
+);
+
+/** Pool id to coin, for the hook's events (which name the pool), with the v4 pool key. */
+export const coinPool = onchainTable('coin_pool', (t) => ({
+  id: t.hex().primaryKey(),
+  coin: t.hex().notNull(),
+  currency0: t.hex().notNull(),
+  currency1: t.hex().notNull(),
+  fee: t.integer().notNull(),
+  tickSpacing: t.integer().notNull(),
+  hooks: t.hex().notNull(),
+}));
+
+/**
+ * A trade of a coin without an agent. `amountToken` and `amountPaired` are the pool's own amounts, as in `trade`; the
+ * tax is on top and exact here: `feeQuote` in the paired asset (the protocol share and any anti-snipe surcharge
+ * included) and `feeToken` in the coin (the burn). A buyer paid `amountPaired + feeQuote` and received `amountToken -
+ * feeToken`; a seller paid `amountToken + feeToken` and received `amountPaired - feeQuote`.
+ */
+export const coinTrade = onchainTable(
+  'coin_trade',
+  (t) => ({
+    id: t.text().primaryKey(),
+    coin: t.hex().notNull(),
+    /** The transaction's sender. */
+    trader: t.hex().notNull(),
+    /** PoolManager `Swap.sender` (a router). */
+    sender: t.hex().notNull(),
+    side: t.text().notNull(),
+    amountToken: t.bigint().notNull(),
+    amountPaired: t.bigint().notNull(),
+    priceQuote: t.doublePrecision().notNull(),
+    priceUsd: t.doublePrecision().notNull(),
+    valueUsd: t.doublePrecision().notNull(),
+    feeQuote: t.bigint().notNull(),
+    feeToken: t.bigint().notNull(),
+    feeUsd: t.doublePrecision().notNull(),
+    timestamp: t.integer().notNull(),
+    blockNumber: t.bigint().notNull(),
+    logIndex: t.integer().notNull(),
+    txHash: t.hex().notNull(),
+  }),
+  (table) => ({
+    coinTsIdx: index().on(table.coin, table.timestamp),
+    coinBlockIdx: index().on(table.coin, table.blockNumber, table.logIndex),
+    tsIdx: index().on(table.timestamp),
+    traderIdx: index().on(table.trader),
+  }),
+);
+
+/** Hourly buckets behind a coin's rolling 24 h and 7 d figures (src/lib/windows.ts). */
+export const coinWindow = onchainTable('coin_window', (t) => ({
+  id: t.hex().primaryKey(),
+  buckets: t.json().notNull(),
+}));
+
+/** ERC-20 balances of coins without an agent (holder counts, the vault's balance, holdings). */
+export const coinBalance = onchainTable(
+  'coin_balance',
+  (t) => ({
+    id: t.text().primaryKey(),
+    coin: t.hex().notNull(),
+    holder: t.hex().notNull(),
+    amount: t.bigint().notNull(),
+    updatedAt: t.integer().notNull(),
+  }),
+  (table) => ({
+    holderIdx: index().on(table.holder),
+    coinIdx: index().on(table.coin),
+  }),
+);
+
+/**
+ * A coin's fee slots on the hook, in slot order: `platform` (slot 0, locked: the launcher is its admin), `creator` (the
+ * creator's own row) and `recipient` (an extra reward row), each with the admin who may change its recipient and admin
+ * on the hook. `weightBps` is the hook's weight among the slots (sum 10_000), `bps` the slot's part of the buy tax.
+ */
+export const coinFeeSlot = onchainTable(
+  'coin_fee_slot',
+  (t) => ({
+    id: t.text().primaryKey(),
+    coin: t.hex().notNull(),
+    slot: t.integer().notNull(),
+    recipient: t.hex().notNull(),
+    admin: t.hex().notNull(),
+    weightBps: t.integer().notNull(),
+    bps: t.integer().notNull(),
+    /** `platform` | `creator` | `recipient`; null for a slot the launcher's layout does not explain. */
+    kind: t.text(),
+  }),
+  (table) => ({ coinIdx: index().on(table.coin) }),
+);
+
+/** A slot admin's change on the hook (`FeeSlotRecipientUpdated` / `FeeSlotAdminUpdated`); `coinFeeSlot` holds the result. */
+export const coinFeeSlotUpdate = onchainTable(
+  'coin_fee_slot_update',
+  (t) => ({
+    id: t.text().primaryKey(),
+    coin: t.hex().notNull(),
+    slot: t.integer().notNull(),
+    /** `recipient` | `admin` */
+    field: t.text().notNull(),
+    from: t.hex().notNull(),
+    to: t.hex().notNull(),
+    timestamp: t.integer().notNull(),
+    blockNumber: t.bigint().notNull(),
+    txHash: t.hex().notNull(),
+  }),
+  (table) => ({ coinIdx: index().on(table.coin) }),
+);
+
+/**
+ * Every credit the hook booked in the fee escrow for a swap of a coin, exact and per swap. `kind`: a slot's
+ * (`platform`, `creator`, `recipient`, with `slot`), `burn` (in the coin, for the dead address), `dividend` (to the
+ * coin's tracker), `dividendRedirected` (that share sent to the protocol's recipient while no holder qualifies),
+ * `protocol` (the protocol share, to the protocol's recipient: Bootr's treasury on Bootr's factory), `antiSnipe` (the
+ * surcharge of the first seconds, to the same recipient) or `integrator` (unused by Bootr's launcher).
+ */
+export const coinFeeCredit = onchainTable(
+  'coin_fee_credit',
+  (t) => ({
+    id: t.text().primaryKey(),
+    coin: t.hex().notNull(),
+    poolId: t.hex().notNull(),
+    kind: t.text().notNull(),
+    slot: t.integer(),
+    recipient: t.hex().notNull(),
+    asset: t.hex().notNull(),
+    amount: t.bigint().notNull(),
+    amountUsd: t.doublePrecision().notNull(),
+    /** The `coinTrade` this credit belongs to. */
+    tradeId: t.text().notNull(),
+    timestamp: t.integer().notNull(),
+    blockNumber: t.bigint().notNull(),
+    logIndex: t.integer().notNull(),
+    txHash: t.hex().notNull(),
+  }),
+  (table) => ({
+    coinIdx: index().on(table.coin),
+    recipientIdx: index().on(table.recipient),
+    kindIdx: index().on(table.kind),
+  }),
+);
+
+/**
+ * What the escrow owes and has paid, per (recipient, asset, coin, kind). The escrow pays a recipient's whole balance
+ * of one asset at once, across every coin and kind, so a claim is split over these rows by what each still has
+ * outstanding; kept per kind, a wallet holding two kinds (the treasury as platform slot and protocol recipient) has
+ * each told apart exactly.
+ */
+export const coinFeeBalance = onchainTable(
+  'coin_fee_balance',
+  (t) => ({
+    id: t.text().primaryKey(),
+    recipient: t.hex().notNull(),
+    asset: t.hex().notNull(),
+    coin: t.hex().notNull(),
+    kind: t.text().notNull(),
+    credited: t.bigint().notNull(),
+    claimed: t.bigint().notNull(),
+    outstanding: t.bigint().notNull(),
+    creditedUsd: t.doublePrecision().notNull(),
+    claimedUsd: t.doublePrecision().notNull(),
+  }),
+  (table) => ({
+    ownerAssetIdx: index().on(table.recipient, table.asset),
+    coinIdx: index().on(table.coin),
+  }),
+);
+
+/** One coin's and kind's part of an escrow payout (`Claimed`). `destination` is where the money went. */
+export const coinFeeClaim = onchainTable(
+  'coin_fee_claim',
+  (t) => ({
+    id: t.text().primaryKey(),
+    coin: t.hex().notNull(),
+    recipient: t.hex().notNull(),
+    destination: t.hex().notNull(),
+    kind: t.text().notNull(),
+    asset: t.hex().notNull(),
+    amount: t.bigint().notNull(),
+    amountUsd: t.doublePrecision().notNull(),
+    timestamp: t.integer().notNull(),
+    blockNumber: t.bigint().notNull(),
+    logIndex: t.integer().notNull(),
+    txHash: t.hex().notNull(),
+  }),
+  (table) => ({
+    coinIdx: index().on(table.coin),
+    recipientIdx: index().on(table.recipient),
+  }),
+);
+
+/**
+ * Totals over every coin without an agent (`id` = `global`): what the path launched, traded and paid, and what of it
+ * reached Bootr (`feesProtocolUsd`: everything credited to the protocol's recipient; `feesPlatformUsd`: the locked
+ * platform slots). Kept apart from `platformStats` and `sourceStats`, which stay agent coins only.
+ */
+export const coinStats = onchainTable('coin_stats', (t) => ({
+  id: t.text().primaryKey(),
+  coins: t.integer().notNull(),
+  privacyCoins: t.integer().notNull(),
+  trades: t.integer().notNull(),
+  volumeTotalUsd: t.doublePrecision().notNull(),
+  feesTotalUsd: t.doublePrecision().notNull(),
+  feesProtocolUsd: t.doublePrecision().notNull(),
+  feesPlatformUsd: t.doublePrecision().notNull(),
+  /** The creators' own rows and the extra reward rows together. */
+  feesCreatorUsd: t.doublePrecision().notNull(),
+  feesBurnUsd: t.doublePrecision().notNull(),
+  feesDividendUsd: t.doublePrecision().notNull(),
+  feesClaimedUsd: t.doublePrecision().notNull(),
+  /** Flat launch fees paid to the platform, wei. */
+  launchFeesWei: t.bigint().notNull(),
+  /** Rolling sums over the coins, refreshed by the snapshot. */
+  volume24hUsd: t.doublePrecision().notNull(),
+  fees24hUsd: t.doublePrecision().notNull(),
+  wraps: t.integer().notNull(),
+  unwraps: t.integer().notNull(),
+  /**
+   * ETH/USD (Chainlink) as this path's handlers last read it, and the block of that read. Kept here and not in
+   * `priceFeed`, whose refresh times decide the prices agent coins are valued at.
+   */
+  ethPriceUsd: t.doublePrecision().notNull(),
+  ethPriceBlock: t.bigint().notNull(),
+  updatedAt: t.integer().notNull(),
+}));
+
+/**
+ * A coin launcher's own settings, as its events last said: the terms of future launches (`CoinDefaultsUpdated`), the
+ * flat launch fee (`LaunchFeeUpdated`) and the contract that creates private versions (`WrapperFactoryUpdated`; the
+ * zero address: launches with privacy and switch-ons are off).
+ */
+export const coinLauncher = onchainTable('coin_launcher', (t) => ({
+  id: t.hex().primaryKey(),
+  platformShareBps: t.integer(),
+  platformRecipient: t.hex(),
+  minTaxBps: t.integer(),
+  maxTaxBps: t.integer(),
+  maxRewardRows: t.integer(),
+  launchFeeWei: t.bigint(),
+  wrapperFactory: t.hex(),
+  updatedAt: t.integer().notNull(),
+}));
+
+/** A paired asset the owner took off a coin launcher, or admitted again (`QuoteBlockedUpdated`): its latest state. */
+export const coinQuoteBlocked = onchainTable('coin_quote_blocked', (t) => ({
+  id: t.text().primaryKey(),
+  launcher: t.hex().notNull(),
+  quote: t.hex().notNull(),
+  blocked: t.boolean().notNull(),
+  updatedAt: t.integer().notNull(),
+  txHash: t.hex().notNull(),
+}));
+
+// ------------------------------------------------------------------ privacy (Inco wrappers of coins with privacy)
+
+/**
+ * A coin's private version as the launcher recorded it (`PrivacyEnabled`): the wrapper contract (one per coin), the
+ * shared vault its wrapped coins sit in, the factory that made it and whether this launch or switch-on created it
+ * (`created` false: someone had created it before, and its earlier activity is not in `privacyActivity`).
+ */
+export const privacyWrapper = onchainTable(
+  'privacy_wrapper',
+  (t) => ({
+    id: t.hex().primaryKey(),
+    coin: t.hex().notNull(),
+    vault: t.hex(),
+    wrapperFactory: t.hex().notNull(),
+    created: t.boolean().notNull(),
+    atLaunch: t.boolean().notNull(),
+    enabledAt: t.integer().notNull(),
+    blockNumber: t.bigint().notNull(),
+    txHash: t.hex().notNull(),
+  }),
+  (table) => ({ coinIdx: index().on(table.coin) }),
+);
+
+/**
+ * What a wrapper's events make public, one row each (design note section 4):
+ * - `wrap`: `account` received a private balance of `amount` coins that `counterparty` paid into the vault.
+ * - `unwrap`: `account` gave up `amount` of its private balance and `counterparty` received the coins.
+ * - `transfer`: `account` sent a private amount to `counterparty`. The amount is not public and `amount` is null:
+ *   the row says that a send happened between the two, nothing more.
+ * `handle` is the event's encrypted-amount reference (wrap and transfer), which only someone with access can decrypt;
+ * it is not an amount. `disclosed` is set when that reference was later made public on chain (`AmountDisclosed`).
+ */
+export const privacyActivity = onchainTable(
+  'privacy_activity',
+  (t) => ({
+    id: t.text().primaryKey(),
+    coin: t.hex().notNull(),
+    wrapper: t.hex().notNull(),
+    /** `wrap` | `unwrap` | `transfer` */
+    kind: t.text().notNull(),
+    account: t.hex().notNull(),
+    counterparty: t.hex().notNull(),
+    amount: t.bigint(),
+    handle: t.hex(),
+    disclosed: t.bigint(),
+    /** The transaction's sender (a router's user). */
+    txFrom: t.hex().notNull(),
+    timestamp: t.integer().notNull(),
+    blockNumber: t.bigint().notNull(),
+    logIndex: t.integer().notNull(),
+    txHash: t.hex().notNull(),
+  }),
+  (table) => ({
+    coinIdx: index().on(table.coin, table.blockNumber, table.logIndex),
+    accountIdx: index().on(table.account),
+    counterpartyIdx: index().on(table.counterparty),
+    handleIdx: index().on(table.handle),
+  }),
+);
+
+/**
+ * An account's public record with one coin's private version: coins wrapped to it, coins it unwrapped, and how many
+ * private sends it made and received. `wrappedIn - unwrappedOut` is not its private balance: private sends move
+ * balances without a public amount.
+ */
+export const privacyAccount = onchainTable(
+  'privacy_account',
+  (t) => ({
+    id: t.text().primaryKey(),
+    coin: t.hex().notNull(),
+    account: t.hex().notNull(),
+    wrappedIn: t.bigint().notNull(),
+    unwrappedOut: t.bigint().notNull(),
+    wraps: t.integer().notNull(),
+    unwraps: t.integer().notNull(),
+    transfersOut: t.integer().notNull(),
+    transfersIn: t.integer().notNull(),
+    firstAt: t.integer().notNull(),
+    lastAt: t.integer().notNull(),
+  }),
+  (table) => ({
+    accountIdx: index().on(table.account),
+    coinIdx: index().on(table.coin),
+  }),
+);
+
+export const coinRelations = relations(coin, ({ one, many }) => ({
+  trades: many(coinTrade),
+  feeSlots: many(coinFeeSlot),
+  feeSlotUpdates: many(coinFeeSlotUpdate),
+  feeCredits: many(coinFeeCredit),
+  feeClaims: many(coinFeeClaim),
+  feeBalances: many(coinFeeBalance),
+  balances: many(coinBalance),
+  wrapper: one(privacyWrapper, { fields: [coin.privacyWrapper], references: [privacyWrapper.id] }),
+  privacyActivity: many(privacyActivity),
+  privacyAccounts: many(privacyAccount),
+}));
+
+export const coinTradeRelations = relations(coinTrade, ({ one }) => ({
+  coinRef: one(coin, { fields: [coinTrade.coin], references: [coin.id] }),
+}));
+
+export const coinFeeSlotRelations = relations(coinFeeSlot, ({ one }) => ({
+  coinRef: one(coin, { fields: [coinFeeSlot.coin], references: [coin.id] }),
+}));
+
+export const coinFeeSlotUpdateRelations = relations(coinFeeSlotUpdate, ({ one }) => ({
+  coinRef: one(coin, { fields: [coinFeeSlotUpdate.coin], references: [coin.id] }),
+}));
+
+export const coinFeeCreditRelations = relations(coinFeeCredit, ({ one }) => ({
+  coinRef: one(coin, { fields: [coinFeeCredit.coin], references: [coin.id] }),
+}));
+
+export const coinFeeClaimRelations = relations(coinFeeClaim, ({ one }) => ({
+  coinRef: one(coin, { fields: [coinFeeClaim.coin], references: [coin.id] }),
+}));
+
+export const coinFeeBalanceRelations = relations(coinFeeBalance, ({ one }) => ({
+  coinRef: one(coin, { fields: [coinFeeBalance.coin], references: [coin.id] }),
+}));
+
+export const coinBalanceRelations = relations(coinBalance, ({ one }) => ({
+  coinRef: one(coin, { fields: [coinBalance.coin], references: [coin.id] }),
+}));
+
+export const privacyActivityRelations = relations(privacyActivity, ({ one }) => ({
+  coinRef: one(coin, { fields: [privacyActivity.coin], references: [coin.id] }),
+}));
+
+export const privacyAccountRelations = relations(privacyAccount, ({ one }) => ({
+  coinRef: one(coin, { fields: [privacyAccount.coin], references: [coin.id] }),
+}));
