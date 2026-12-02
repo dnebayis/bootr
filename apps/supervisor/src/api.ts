@@ -32,6 +32,7 @@ import { servicesReport } from './services.js';
 import { createTelegramLink, removeTelegramLink } from './telegram.js';
 import { providerHold } from './provider-hold.js';
 import { checkModelCatalog, lastCatalogCheck } from './model-check.js';
+import { lastStartTickRun } from './start-ticks.js';
 import { migrateModels } from './model-migration.js';
 import type { AgentState } from './runtime.js';
 import { mountOwnRoutes } from './own/routes.js';
@@ -111,6 +112,7 @@ export function createApp(ctx: SupervisorContext, nowSec: () => number = () => M
   app.get('/health', async (c) => {
     const hold = providerHold(ctx.now());
     const catalog = lastCatalogCheck();
+    const startTicks = lastStartTickRun();
     const pictures = await pictureHold(ctx).catch(() => null);
     return c.json({
       ok: true,
@@ -120,6 +122,8 @@ export function createApp(ctx: SupervisorContext, nowSec: () => number = () => M
       pictureHold: pictures ? { until: new Date(pictures.until).toISOString(), error: pictures.error } : null,
       /** The last model-catalog check against BlockRun (model-check.ts): when, whether its list was read, the gaps, and agents on models it lacks. */
       modelCatalog: catalog ? { at: catalog.at, read: catalog.read, gaps: catalog.gaps.length, agentsOnMissingModels: catalog.agentsOnMissingModels.length } : null,
+      /** The last run of the start-tick mirror (start-ticks.ts): null while it is off or before its first run. */
+      startTicks: startTicks ? { at: startTicks.at, ran: startTicks.ran, dryRun: startTicks.dryRun, tracked: startTicks.tracked, equal: startTicks.equal, planned: startTicks.planned, updated: startTicks.updated, capped: startTicks.capped, misaligned: startTicks.misaligned, unlisted: startTicks.unlisted, failure: startTicks.failure, sourceQuietDays: startTicks.sourceQuietDays } : null,
     });
   });
 

@@ -458,7 +458,26 @@ export const cursors = pgTable('sv_cursors', {
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
 
-export const notificationEvents = ['review_waiting', 'review_expiring', 'fuel_low', 'gas_out', 'agent_asleep', 'agent_stopped', 'x_revoked', 'x_forbidden', 'key_rotation', 'model_changed', 'model_unavailable', 'post_silence'] as const;
+export const notificationEvents = [
+  'review_waiting',
+  'review_expiring',
+  'fuel_low',
+  'gas_out',
+  'agent_asleep',
+  'agent_stopped',
+  'x_revoked',
+  'x_forbidden',
+  'key_rotation',
+  'model_changed',
+  'model_unavailable',
+  'post_silence',
+  // The start-tick mirror's notices for the owner (start-ticks.ts), raised on the platform account only. The column is
+  // plain text (no database enum or check), so the new values need no migration.
+  'start_ticks_skipped',
+  'start_ticks_unlisted',
+  'start_ticks_failing',
+  'start_ticks_stalled',
+] as const;
 export type NotificationEvent = (typeof notificationEvents)[number];
 
 /**

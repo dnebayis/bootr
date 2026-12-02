@@ -6,6 +6,7 @@ import { logger } from './log.js';
 import { startCatalogChecks } from './model-check.js';
 import { notifierPass } from './notify-health.js';
 import { createContext } from './service.js';
+import { scheduleStartTickMirror } from './start-ticks.js';
 import { runTelegramLoop } from './telegram.js';
 import { createTickLog } from './tick-log.js';
 import { tick } from './tick.js';
@@ -14,7 +15,7 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const { db, close } = createDb(config.DATABASE_URL);
   const ctx = createContext(config, db);
-  logger.info({ chainId: config.CHAIN_ID, port: config.SUPERVISOR_PORT, tickMs: config.SUPERVISOR_TICK_MS, admin: !!ctx.adminSigner, sessionSigner: ctx.sessionSigner.address }, 'supervisor starting');
+  logger.info({ chainId: config.CHAIN_ID, port: config.SUPERVISOR_PORT, tickMs: config.SUPERVISOR_TICK_MS, admin: !!ctx.adminSigner, sessionSigner: ctx.sessionSigner.address, startTickMirror: !!config.BOOTR_LAUNCH_FACTORY_ADDRESS }, 'supervisor starting');
 
   const server = serve({ fetch: createApp(ctx).fetch, port: config.SUPERVISOR_PORT }, (info) => logger.info({ port: info.port }, 'admin api listening'));
 
@@ -63,6 +64,9 @@ async function main(): Promise<void> {
   if (ctx.telegram) void runTelegramLoop(ctx, telegramStop.signal);
   // Direct mode: the model catalog is held against BlockRun's live list at start and every few hours (model-check.ts).
   const stopCatalogChecks = config.BLOCKRUN_DIRECT_MODE === 'off' ? () => undefined : startCatalogChecks(ctx);
+  // The start ticks of the launch factory's pairs follow the source factory's, on a clock of their own (start-ticks.ts).
+  // Off unless BOOTR_LAUNCH_FACTORY_ADDRESS is set.
+  const startTicks = scheduleStartTickMirror(ctx);
 
   const shutdown = async (signal: string) => {
     if (stopped) return;
@@ -72,10 +76,11 @@ async function main(): Promise<void> {
     clearInterval(notifyTimer);
     clearInterval(rpcTimer);
     stopCatalogChecks();
+    startTicks.stop();
     telegramStop.abort();
     server.close();
     const deadline = Date.now() + 30_000;
-    while ((running || notifying) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 200));
+    while ((running || notifying || startTicks.busy()) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 200));
     await close();
     process.exit(0);
   };

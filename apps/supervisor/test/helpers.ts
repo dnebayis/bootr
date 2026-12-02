@@ -13,7 +13,7 @@ import type { ChainContext, LauncherEntry } from '../src/chain.js';
 import type { AgentRow, SupervisorContext } from '../src/context.js';
 import { MIGRATIONS_SCHEMA, MIGRATIONS_TABLE, type Db } from '../src/db/client.js';
 import * as schema from '../src/db/schema.js';
-import type { AdminSigner } from '../src/admin-signer.js';
+import { AdminTxError, type AdminSigner, type StartTickUpdate } from '../src/admin-signer.js';
 import type { KernelClient } from '../src/kernel.js';
 import { enableDigest } from '../src/session-key.js';
 import { MemoryStore } from '../src/memories.js';
@@ -582,6 +582,8 @@ export function entryPointUserOpHash(op: PackedUserOperation, chainId = 84532, e
 }
 
 export const HANDLE_OPS_TX: Hex = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+/** The hash the mocked admin signer answers a start-tick batch with. */
+export const START_TICKS_TX: Hex = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
 
 export interface MockAdminSigner {
   signer: AdminSigner;
@@ -597,12 +599,18 @@ export interface MockAdminSigner {
   /** `UserOperationRevertReason.revertReason` attached when `outcome === 'reverted'`. */
   revertReason: Hex;
   /** `EntryPoint.depositTo(kernel){value}` calls (gas bootstrap / admin top-up), in order. */
+  /** `setQuoteStartTicks` calls that went through, one entry per transaction. */
+  startTickBatches: StartTickUpdate[][];
+  /** Every `setQuoteStartTicks` call, sent or refused, in order. */
+  startTickAttempts: StartTickUpdate[][];
+  /** When set, decides whether a `setQuoteStartTicks` call fails and at which stage (null = it goes through). */
+  failStartTicks: ((updates: readonly StartTickUpdate[]) => 'simulation' | 'send' | 'receipt' | null) | null;
 }
 
 /** Admin signer whose `handleOps` behaves like a mined EntryPoint tx: it emits one `UserOperationEvent` per op. */
 export function mockAdminSigner(): MockAdminSigner {
   const admin = privateKeyToAccount(ADMIN_PK);
-  const m: MockAdminSigner = { signer: null as unknown as AdminSigner, approved: [], revoked: [], nonceRevoked: [], failRevoke: new Set(), handled: [], outcome: 'success', revertReason: '0x' };
+  const m: MockAdminSigner = { signer: null as unknown as AdminSigner, approved: [], revoked: [], nonceRevoked: [], failRevoke: new Set(), handled: [], outcome: 'success', revertReason: '0x', startTickBatches: [], startTickAttempts: [], failStartTicks: null };
   let kernelNonce = 0;
   m.signer = {
     address: admin.address,
@@ -623,6 +631,13 @@ export function mockAdminSigner(): MockAdminSigner {
     async revokeAllSessionKeysBatch(kernels) {
       m.nonceRevoked.push([...kernels]);
       return { txHash: '0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' };
+    },
+    async setQuoteStartTicks(updates) {
+      m.startTickAttempts.push([...updates]);
+      const stage = m.failStartTicks?.(updates) ?? null;
+      if (stage) throw new AdminTxError(stage, `batchSetQuoteStartTicks failed at ${stage}`, stage === 'receipt' ? { txHash: START_TICKS_TX } : {});
+      m.startTickBatches.push([...updates]);
+      return { txHash: START_TICKS_TX };
     },
     async handleOps(ops, beneficiary) {
       m.handled.push({ ops, beneficiary });

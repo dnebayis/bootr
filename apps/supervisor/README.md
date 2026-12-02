@@ -41,7 +41,8 @@ guardian owner key used only to approve session-key installs.
 | `src/launch-source.ts` | the treasury path by launch source: `agentSource`, the stored `config.clanker` block (`clankerDetailsOf`) and the lockers a Clanker coin claims from (`clankerLockersFor`) |
 | `src/session-key.ts` | policy set (BootrCallPolicy rules: two claim rules by launch source, the RWAGMI locker pair with `to == kernel` or the Clanker `collectRewards(token)` + `claim(kernel, *)` pair, then the swap pair, the windowed spender funding rule, ZeroDev gas / rate-limit / timestamp policies, signer with SKIP_SIGNATURE), `validatorData` encoding, permission id / validation id / nonce key, enable digest, enable-mode and session signature encodings (BootrCallPolicy time slot), deinit data for legacy and current layouts |
 | `src/spender.ts` | per-agent x402 spender EOA derived from `SPENDER_MASTER_KEY` (signs the EIP-3009 payments; the kernel only funds it) |
-| `src/admin-signer.ts` | `AdminSigner` interface (guardian owner: `approveSessionKey`, `revokeSessionKey`, `revokeAllSessionKeys`, `revokeAllSessionKeysBatch`, `handleOps`) + local-key implementation; swap for KMS/hardware later |
+| `src/admin-signer.ts` | `AdminSigner` interface (the admin wallet, guardian owner and owner of Bootr's launch factory: `approveSessionKey`, `revokeSessionKey`, `revokeAllSessionKeys`, `revokeAllSessionKeysBatch`, `handleOps`, `setQuoteStartTicks`) + local-key implementation, which sends one transaction at a time so that no two callers get the same nonce; swap for KMS/hardware later |
+| `src/start-ticks.ts` | the start-tick mirror: keeps the start tick of every pair on Bootr's launch factory equal to the source factory's (see "The start-tick mirror") |
 | `src/kernel.ts` | viem `toSmartAccount` implementation of the Kernel session account + bundler client (`prepareUserOp`, `submitUserOp`, `waitForReceipt`, `getReceipt`; `signTypedData` / `signMessage` always refused: the kernel has no ERC-1271 path); every userOp signature carries BootrCallPolicy's time slot; appends the ERC-8021 builder-code suffix to every userOp callData; self-bundles enable-mode ops through `EntryPoint.handleOps` when given a `selfBundle` sender |
 | `src/entrypoint.ts` | EntryPoint v0.7 helpers: the fixed self-bundle gas budget and `FailedOp` / `FailedOpWithRevert` decoding (inner Kernel / guardian / BootrCallPolicy errors) |
 | `src/builder-codes.ts` | Base Builder Codes: per-kernel registration (`ensureBuilderCode`, `backfillBuilderCodes`) and the ERC-8021 calldata suffix (`attributionSuffix`) |
@@ -228,6 +229,12 @@ Names live in the root `.env.example`. Empty strings are treated as unset.
 | `TREASURY_TURN_INTERVAL_MS` | no | `3600000` | the soonest an agent with the treasury turn on gets its next one (`src/roles.ts`); the turn's own `finish` may ask for later, up to a day. A pending treasury note, a closed bounty job, a creator request, a bounty suggestion that came due or a treasury that grew may bring it forward, never closer than a quarter of this to the last one |
 | `TREASURY_BALANCE_WAKE_USD` | no | `5` | the treasury turn is brought forward when the treasury is worth at least this many USD more than at the last treasury turn, and at least a quarter more (`treasuryGrew`); only growth counts. `0` = a change of balance never wakes it |
 | `NOTIFY_SWEEP_MS`, `NOTIFY_CHECK_MS` | no | `60000`, `300000` | the notifier's pass interval and the least time between checks of one agent (see "Creator notifications") |
+| `BOOTR_LAUNCH_FACTORY_ADDRESS` | no | | Bootr's launch factory. Unset = the start-tick mirror does not start (see "The start-tick mirror"). The admin wallet must be its owner or its price updater |
+| `START_TICK_MIRROR_SOURCE_FACTORY_ADDRESS` | no | the factory the pair list was read from | the source factory whose start ticks are followed |
+| `START_TICK_MIRROR_INTERVAL_MS` | no | `3600000` | how often the mirror runs (at least a minute) |
+| `START_TICK_MIRROR_MAX_MOVE_TICKS` | no | `3000` | the furthest one update may move a pair, in ticks (about 35% of price); a pair further away is skipped and the owner is told |
+| `START_TICK_MIRROR_STALL_DAYS` | no | `7` | days without any start-tick change on the source factory before the owner is told once; `0` = off |
+| `START_TICK_MIRROR_DRY_RUN` | no | `false` | `true` = read, compare, log what would be sent, tell the owner as usual, send nothing |
 
 ## BlockRun live check
 
@@ -746,6 +753,40 @@ Migration `0019_bounty_judge_retry` adds three nullable columns to `sv_bounty_jo
 `payout_post_error`. Migration `0020_bounty_required` adds one more, `required` (jsonb, the required criteria's
 numbers; null reads as `[1]`). To read why a ruling failed: `select judge_raw from sv_bounty_jobs where id = '<jobId>'`; the
 whole response of the first thought is also in `sv_inference.response` under `judgeKey(agentId, jobId)`.
+
+## The start-tick mirror
+
+`src/start-ticks.ts`, decision D5 of [`docs/design/private-launches.md`](../../docs/design/private-launches.md).
+Bootr's launch factory ([`packages/launch-factory`](../../packages/launch-factory)) opens every new coin at the start
+tick of the asset it is paired with, and only the factory's owner or price updater moves that tick. The source factory
+keeps its own start ticks current, so the mirror copies them. It is off unless `BOOTR_LAUNCH_FACTORY_ADDRESS` is set,
+runs on its own clock (at start and every `START_TICK_MIRROR_INTERVAL_MS`), and is on Base mainnet only.
+
+One run:
+
+1. **Reads** `quoteConfig` of every pair in `@bootr/shared/launch-pairs` on both factories, and our `quoteRevision`,
+   owner, price updater and tick spacing, with Multicall3: five requests for the 457 pairs.
+2. **Plans.** A pair registered on both whose start ticks differ becomes an update
+   `{quoteToken, newStartTick, expectedRevision}` with our revision as read. A pair we do not have registered is
+   ignored. Never sent, and the owner is told: a pair further from the source than `START_TICK_MIRROR_MAX_MOVE_TICKS`,
+   a source tick off our tick grid, and a pair registered on ours that the source no longer has (only the owner can
+   take a pair off; the job never does).
+3. **Sends** the updates sorted by address, at most 64 per `batchSetQuoteStartTicks` transaction, one at a time
+   through the admin signer, which simulates, sends and waits for the receipt. A batch refused in simulation is not
+   sent and the other batches still go; a batch that fails after that ends the run. Nothing is queued: the next run
+   reads the chain again. The revision makes a batch built on an old read revert instead of overwriting a newer tick.
+4. **Watches the source.** When none of its start ticks has changed for `START_TICK_MIRROR_STALL_DAYS`, the owner is
+   told once per stall.
+
+The owner is told by one `error` line in the log when a condition starts or changes, and by a notice on the platform
+account (`start_ticks_skipped`, `start_ticks_unlisted`, `start_ticks_failing`, `start_ticks_stalled`), which shows in
+that account's console inbox and goes to its creator's linked Telegram chat. A condition that stays the same is not
+said again by the job, and a condition that ends closes its notice. State is one row of `sv_cursors`
+(`start-tick-mirror`): the source's last seen start ticks as a hash and when they last changed, failed reads in a
+row, and what the owner has been told. `GET /health` shows the last run under `startTicks`.
+
+Before switching it on: the factory is deployed, the admin wallet has accepted ownership (or is the price updater),
+and the pairs are registered. Set `START_TICK_MIRROR_DRY_RUN=true` first and read the `start ticks (dry run)` lines.
 
 ## What the tick does not do every minute
 

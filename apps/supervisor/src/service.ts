@@ -1,7 +1,7 @@
 /** Composition root shared by `index.ts` and the tests. */
 import { platformBuilderCode } from './builder-codes.js';
 import { privateKeyToAccount } from 'viem/accounts';
-import type { Hex } from 'viem';
+import type { Address, Hex } from 'viem';
 import { createLocalAdminSigner } from './admin-signer.js';
 import { createChainContext } from './chain.js';
 import type { Config } from './config.js';
@@ -23,7 +23,7 @@ export function createContext(config: Config, db: Db, overrides: Partial<Supervi
     overrides.adminSigner !== undefined
       ? overrides.adminSigner
       : config.ADMIN_PRIVATE_KEY
-        ? createLocalAdminSigner({ privateKey: config.ADMIN_PRIVATE_KEY as Hex, chain: chain.chain, rpcUrl: config.RPC_URL as string, guardian: chain.guardian, publicClient: chain.publicClient, maxPrefundWei: BigInt(config.ENABLE_MODE_MAX_PREFUND_WEI) })
+        ? createLocalAdminSigner({ privateKey: config.ADMIN_PRIVATE_KEY as Hex, chain: chain.chain, rpcUrl: config.RPC_URL as string, guardian: chain.guardian, publicClient: chain.publicClient, maxPrefundWei: BigInt(config.ENABLE_MODE_MAX_PREFUND_WEI), ...(config.BOOTR_LAUNCH_FACTORY_ADDRESS ? { launchFactory: config.BOOTR_LAUNCH_FACTORY_ADDRESS as Address } : {}) })
         : null;
   const kernels = new Map<string, Promise<KernelClient>>();
   const ctx: SupervisorContext = {

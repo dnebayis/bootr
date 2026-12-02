@@ -26,6 +26,27 @@ export const guardianAbi = parseAbi([
   'event Activity(address indexed kernel, uint64 timestamp)',
 ]);
 
+/**
+ * Bootr's launch factory (packages/launch-factory, `TaxRWAERC20LaunchpadFactory`): the pair registry the start-tick
+ * mirror reads and writes (start-ticks.ts). The source factory answers `quoteConfig` the same way.
+ */
+export const launchFactoryAbi = parseAbi([
+  'struct QuoteTickUpdate { address quoteToken; int24 newStartTickToken0Frame; uint64 expectedRevision; }',
+  'function quoteConfig(address quoteToken) view returns (bool registered, uint8 quoteDecimals, int24 startTickToken0Frame)',
+  'function quoteRevision(address quoteToken) view returns (uint64)',
+  'function tickSpacing() view returns (int24)',
+  'function owner() view returns (address)',
+  'function priceUpdater() view returns (address)',
+  'function batchSetQuoteStartTicks(QuoteTickUpdate[] quoteTickUpdates)',
+  'error UnauthorizedPriceUpdater()',
+  'error StaleQuoteRevision(address quoteToken, uint64 expectedRevision, uint64 actualRevision)',
+  'error QuoteBatchOutOfBounds()',
+  'error QuoteBatchNotSorted()',
+  'error MisalignedStartTick()',
+  'error QuoteNotRegistered()',
+  'error OutOfBounds()',
+]);
+
 export const launcherAbi = parseAbi([
   'struct LaunchDefaults { uint24 lpFeeBps; uint16 agentBps; uint16 creatorBps; uint16 burnBps; uint16 platformBps; address platformRecipient; uint256 minFuelUsdc; uint32 dormancyPeriod; }',
   'event AgentLaunched(address indexed token, address indexed kernel, address indexed creator, address burner, uint256 agentId, LaunchDefaults defaults, bytes32 workerHash, string model, string agentURI, address supervisorSessionKey)',

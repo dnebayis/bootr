@@ -295,6 +295,15 @@ services:
       # Bootr's own dataset: here the flag only tells the owner's view (admin console) whether the dataset process
       # below is on. No agent reads the dataset yet, whatever the value.
       DATASET_ENABLED: ${DATASET_ENABLED:-}
+      # The start-tick mirror (apps/supervisor/src/start-ticks.ts): keeps the start ticks of the pairs on Bootr's launch
+      # factory equal to the source factory's, signed by the admin wallet. Empty BOOTR_LAUNCH_FACTORY_ADDRESS = off. The
+      # others keep their defaults when empty (1 hour, 3000 ticks, 7 days, no dry run). Not secrets.
+      BOOTR_LAUNCH_FACTORY_ADDRESS: ${BOOTR_LAUNCH_FACTORY_ADDRESS:-}
+      START_TICK_MIRROR_SOURCE_FACTORY_ADDRESS: ${START_TICK_MIRROR_SOURCE_FACTORY_ADDRESS:-}
+      START_TICK_MIRROR_INTERVAL_MS: ${START_TICK_MIRROR_INTERVAL_MS:-}
+      START_TICK_MIRROR_MAX_MOVE_TICKS: ${START_TICK_MIRROR_MAX_MOVE_TICKS:-}
+      START_TICK_MIRROR_STALL_DAYS: ${START_TICK_MIRROR_STALL_DAYS:-}
+      START_TICK_MIRROR_DRY_RUN: ${START_TICK_MIRROR_DRY_RUN:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
 
   # Bootr's own dataset (apps/supervisor/src/dataset, docs/design/agent-behaviour.md section 6.4): the supervisor's

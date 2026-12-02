@@ -60,7 +60,23 @@ export const EVENT_RULES: Readonly<Record<NotificationEvent, EventRule>> = {
    * held back by the last stretch's (`raisePostSilence`); one that lasts a day is said again.
    */
   post_silence: { label: 'Not posting', repeatMs: 24 * HOUR, sendAfterMs: 0, tone: 'warning' },
+  /**
+   * The start-tick mirror's notices for the owner (start-ticks.ts), raised on the platform account only: pairs it left
+   * alone because the move was over the cap, pairs the source factory no longer has, updates that did not go through,
+   * and a source factory that stopped moving start prices. The job sends a notice again at once when what it is about
+   * changes (another pair, another reason); the stall is said once per stall.
+   */
+  start_ticks_skipped: { label: 'Start prices not updated', repeatMs: 24 * HOUR, sendAfterMs: 0, tone: 'warning' },
+  start_ticks_unlisted: { label: 'Pairs gone from the source factory', repeatMs: 24 * HOUR, sendAfterMs: 0, tone: 'warning' },
+  start_ticks_failing: { label: 'Start price updates failing', repeatMs: 24 * HOUR, sendAfterMs: 0, tone: 'danger' },
+  start_ticks_stalled: { label: 'Source start prices not moving', repeatMs: 365 * 24 * HOUR, sendAfterMs: 0, tone: 'warning' },
 };
+
+/**
+ * Events that are raised for the platform account only (post-silence.ts, start-ticks.ts): a coin's creator is not shown
+ * a switch for a notice that never comes.
+ */
+export const PLATFORM_ONLY_EVENTS: ReadonlySet<NotificationEvent> = new Set(['post_silence', 'start_ticks_skipped', 'start_ticks_unlisted', 'start_ticks_failing', 'start_ticks_stalled']);
 
 /** How long a `model_changed` notice stays open before the notifier closes it. */
 export const MODEL_CHANGED_VISIBLE_MS = 7 * 24 * HOUR;
@@ -139,6 +155,73 @@ export function notificationText(event: NotificationEvent, data: Record<string, 
     }
     case 'post_silence':
       return postSilenceText(data);
+    case 'start_ticks_skipped':
+    case 'start_ticks_unlisted':
+    case 'start_ticks_failing':
+    case 'start_ticks_stalled':
+      return startTicksText(event, data);
+  }
+}
+
+/** A tick distance as a price move in percent, rounded: one tick is 0.01% of price, compounding. */
+export function tickMovePercent(ticks: number): number {
+  return Math.round((1.0001 ** Math.abs(ticks) - 1) * 100);
+}
+
+/** An address as we may print it, or null for anything else. */
+const addressOf = (v: unknown): string | null => (typeof v === 'string' && /^0x[0-9a-fA-F]{40}$/.test(v) ? v : null);
+
+/** The start-tick mirror's notices (start-ticks.ts), from their stored numbers, addresses and reason codes alone. */
+function startTicksText(event: 'start_ticks_skipped' | 'start_ticks_unlisted' | 'start_ticks_failing' | 'start_ticks_stalled', data: Record<string, unknown>): { title: string; body: string } {
+  const token = addressOf(data.token);
+  switch (event) {
+    case 'start_ticks_skipped': {
+      const capped = num(data.capped) ?? 0;
+      const misaligned = num(data.misaligned) ?? 0;
+      const total = Math.max(1, capped + misaligned);
+      const cap = num(data.cap);
+      const move = num(data.move);
+      const furthest = token && move !== null ? ` The furthest is the pair ${token}: the source factory's start price is ${move} ticks (about ${tickMovePercent(move)}%) from ours.` : '';
+      const overCap =
+        capped > 0
+          ? `${plural(capped, 'pair')} would have to move further than one update may${cap !== null ? ` (${cap} ticks, about ${tickMovePercent(cap)}%)` : ''}, so nothing was sent for ${capped === 1 ? 'it' : 'them'}.${furthest} If the move is real, set the start tick by hand as the launch factory's owner or raise START_TICK_MIRROR_MAX_MOVE_TICKS; if it is a mistake on the source's side, leave it.`
+          : '';
+      const offGrid = misaligned > 0 ? `${capped > 0 ? ' ' : ''}${plural(misaligned, 'pair')} ${misaligned === 1 ? 'has' : 'have'} a start tick on the source factory that is off our factory's tick grid and cannot be set.` : '';
+      return {
+        title: `Start prices not updated for ${plural(total, 'pair')}`,
+        body: `${overCap}${offGrid}${overCap || offGrid ? ' ' : ''}New coins on ${total === 1 ? 'this pair' : 'these pairs'} open at the old start price until then. This notice closes by itself when ${total === 1 ? 'the pair is' : 'the pairs are'} in step again.`,
+      };
+    }
+    case 'start_ticks_unlisted': {
+      const pairs = Math.max(1, num(data.pairs) ?? 1);
+      const which = pairs === 1 ? `a pair${token ? ` (${token})` : ''}` : `${pairs} pairs${token ? ` (the first: ${token})` : ''}`;
+      return {
+        title: `${plural(pairs, 'pair')} no longer on the source factory`,
+        body: `Our launch factory still offers ${which} that the source factory no longer has, so ${pairs === 1 ? 'its start price is' : 'their start prices are'} no longer updated and will go stale. Nothing was changed: only the launch factory's owner can take a pair off (unregisterQuote). This notice closes by itself when ${pairs === 1 ? 'the pair is' : 'the pairs are'} off our factory or back on the source.`,
+      };
+    }
+    case 'start_ticks_failing': {
+      const pairs = num(data.pairs);
+      const batches = num(data.batches) ?? 1;
+      const runs = num(data.runs);
+      const title = 'Start price updates failing';
+      if (data.reason === 'reads') return { title, body: `The start prices could not be read from the chain${runs !== null ? ` on ${plural(runs, 'run')} in a row` : ''}, so nothing was compared or sent. The job keeps trying on its usual clock.` };
+      if (data.reason === 'not_authorised') return { title, body: 'The admin wallet is neither the owner nor the price updater of our launch factory, so it cannot move start prices. Nothing was sent. Set the price updater (setPriceUpdater) to the admin wallet, or check BOOTR_LAUNCH_FACTORY_ADDRESS.' };
+      const what = `${plural(batches, 'update')}${pairs !== null ? ` (${plural(pairs, 'pair')})` : ''}`;
+      if (data.reason === 'simulation') return { title, body: `${what} of start prices ${batches === 1 ? 'was' : 'were'} refused when tried out before sending, so ${batches === 1 ? 'it was' : 'they were'} not sent and cost nothing. The next run reads the chain again and tries again.` };
+      if (data.reason === 'send') return { title, body: `${what} of start prices could not be sent. The run stopped there; the next run tries again.` };
+      if (data.reason === 'receipt') return { title, body: `${what} of start prices ${batches === 1 ? 'was' : 'were'} sent but reverted or ${batches === 1 ? 'was' : 'were'} not confirmed in time. The run stopped there; the next run reads the chain again and sends what still differs.` };
+      return { title, body: 'An update of start prices did not go through. The next run tries again.' };
+    }
+    case 'start_ticks_stalled': {
+      const days = num(data.days);
+      const since = num(data.since);
+      const when = since !== null && since > 0 ? ` since ${new Date(since).toISOString().slice(0, 10)}` : '';
+      return {
+        title: days !== null ? `Source start prices unchanged for ${plural(Math.floor(days), 'day')}` : 'Source start prices not moving',
+        body: `The source factory has not moved the start price of any pair${when}. It used to move some pair every two to three days, so it may have stopped. Our start prices follow it and go stale with it: decide whether to set them another way or to take pairs off our launch factory. This is said once and closes by itself when the source moves a start price again.`,
+      };
+    }
   }
 }
 
@@ -278,10 +361,10 @@ export async function notificationsView(ctx: Pick<SupervisorContext, 'db' | 'now
   return {
     items,
     active: items.filter((i) => i.state === 'active').length,
-    // The silence alarm is raised for the platform account only (post-silence.ts): a coin's creator is not shown a
-    // switch for a notice that never comes.
+    // The silence alarm and the start-tick notices are raised for the platform account only (`PLATFORM_ONLY_EVENTS`): a
+    // coin's creator is not shown a switch for a notice that never comes.
     events: notificationEvents
-      .filter((key) => key !== 'post_silence' || (agent.config as Record<string, unknown> | undefined)?.platform === true)
+      .filter((key) => !PLATFORM_ONLY_EVENTS.has(key) || (agent.config as Record<string, unknown> | undefined)?.platform === true)
       .map((key) => ({ key, label: EVENT_RULES[key].label, enabled: !optOut.includes(key) })),
     telegram: await telegramView(ctx, agent),
   };

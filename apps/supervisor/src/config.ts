@@ -1,3 +1,4 @@
+import { LAUNCH_PAIRS_SOURCE_FACTORY } from '@bootr/shared/launch-pairs';
 import { OWN_DEFAULTS } from '@bootr/shared/own-agent';
 import { z } from 'zod';
 
@@ -61,7 +62,11 @@ export const configSchema = z
      * session signer and the admin key. The spender signs the EIP-3009 payments; the kernel only funds it.
      */
     SPENDER_MASTER_KEY: hexKey,
-    /** Guardian owner. Only used by AdminSigner for approveSessionKey / revokeSessionKey transactions. */
+    /**
+     * Guardian owner, and the owner of Bootr's launch factory. Only used by AdminSigner (admin-signer.ts), whose header
+     * lists every transaction it signs: session-key approvals and revocations, a kernel's starting gas, self-bundled
+     * enable-mode operations, and the start-tick updates of the launch factory's pairs.
+     */
     ADMIN_PRIVATE_KEY: optionalHexKey,
     BOOTR_LAUNCHER_ADDRESS: address,
     BOOTR_GUARDIAN_ADDRESS: address,
@@ -487,6 +492,32 @@ export const configSchema = z
      * pass. 0 = off.
      */
     PLATFORM_SILENCE_ALERT_MS: int(2 * 3_600_000, 0),
+    /**
+     * The start-tick mirror (start-ticks.ts; docs/design/private-launches.md section 2.2, decision D5). Bootr's launch
+     * factory opens every new coin at its pair's start tick, and a start tick that is not moved goes stale as the paired
+     * asset's price moves. The job keeps each pair's start tick on Bootr's factory equal to the source factory's.
+     *
+     * `BOOTR_LAUNCH_FACTORY_ADDRESS`: Bootr's launch factory. Unset = the job does not start. The admin wallet
+     * (`ADMIN_PRIVATE_KEY`) must be its owner or its price updater; the job checks that on chain before every send.
+     */
+    BOOTR_LAUNCH_FACTORY_ADDRESS: optionalAddress,
+    /** The source factory whose start ticks are followed. The default is the one the pair list was read from (`@bootr/shared/launch-pairs`). */
+    START_TICK_MIRROR_SOURCE_FACTORY_ADDRESS: addressWithDefault(LAUNCH_PAIRS_SOURCE_FACTORY),
+    /** How often the job runs. One run is five read requests, and a transaction only when a start tick differs. */
+    START_TICK_MIRROR_INTERVAL_MS: int(3_600_000, 60_000),
+    /**
+     * The furthest one update may move a pair's start tick, in ticks (one tick is 0.01% of price; 3000 is about 35%).
+     * A pair whose start tick on the source factory is further away than this is never sent: it is skipped and the owner
+     * is told, because a jump that size is either a mistake on the source's side or a move the owner should look at.
+     */
+    START_TICK_MIRROR_MAX_MOVE_TICKS: int(3000, 1),
+    /**
+     * The owner is told once when the source factory has shown no start-tick change on any pair for this many days
+     * (it moves some pair every two to three days, so a week of none means it has stopped). 0 = off.
+     */
+    START_TICK_MIRROR_STALL_DAYS: num(7, 0),
+    /** `true`: the job reads, compares, logs what it would send and tells the owner as usual, but sends no transaction. */
+    START_TICK_MIRROR_DRY_RUN: bool('false'),
     /**
      * Own agents (docs/design/byo-agent.md section 13.2). The one flag: `true` offers the feature's surfaces (the connect
      * and run routes) and lets a coin become own. It never decides how a coin is run: a coin whose stored config says
