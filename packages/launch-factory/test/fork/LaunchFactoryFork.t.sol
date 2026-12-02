@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.26;
 
-import {Test, Vm} from "forge-std/Test.sol";
+import {Test, Vm, console2} from "forge-std/Test.sol";
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -51,10 +51,12 @@ struct ExactInputSingleParams {
 ///         fork is pinned to a recent round block: every test of one run then shares the same fetched state,
 ///         and forge keeps it on disk for the next run. `LAUNCH_FACTORY_FORK_BLOCK` pins another block.
 ///
-///         Stock pairs. 443 of the 457 pairs are Base-native tokens (code 0xef) that a local EVM cannot run.
-///         A coin can be launched against one here, because a launch never calls the paired token, but it cannot
-///         be bought or sold here. Trading is therefore tested on ETH, USDC and cbBTC, and
-///         `test_stockPair_launchesButCannotBeTradedOnALocalFork` states the limit.
+///         Stock pairs. 443 of the 457 pairs are Base-native tokens (code 0xef): the chain itself answers calls
+///         to them. Stock `forge` cannot run them. With it a coin can still be launched against one, because a
+///         launch never calls the paired token, but it cannot be bought or sold, and the deploy path takes each
+///         token's decimals from the source factory's record. `base-forge`, Base's build of forge, runs them:
+///         with it the deploy path asks the tokens themselves, and `test_stockPair_launches_andTradesWhereTheEvmRunsTheStockToken`
+///         also buys, sells and pays out in the stock token. Every test passes under both (`_runsNativeTokens`).
 contract LaunchFactoryForkTest is Test {
     using StateLibrary for IPoolManager;
     using PoolIdLibrary for PoolKey;
@@ -299,8 +301,10 @@ contract LaunchFactoryForkTest is Test {
     // Pairs
     // ------------------------------------------------------------------
 
-    /// @dev For the Base-native tokens the decimals on our side come from the source factory's record (see the
-    ///      deploy script), so for them only the registered flag and the start tick are independent checks.
+    /// @dev Where the EVM cannot run Base-native tokens (stock `forge`), their decimals on our side come from the
+    ///      source factory's record (see the deploy script), so for them only the registered flag and the start
+    ///      tick are independent checks. Where it can (`base-forge`), the factory asked each token itself and no
+    ///      local answer was needed.
     function test_allPairsAreRegisteredAsOnTheSource() public view {
         DeployLaunchFactory.ListedToken[] memory tokens =
             abi.decode(vm.parseJson(vm.readFile(QUOTE_LIST), ".tokens"), (DeployLaunchFactory.ListedToken[]));
@@ -325,7 +329,11 @@ contract LaunchFactoryForkTest is Test {
             if (script.isNativeToken(token)) ++native;
         }
         assertEq(native, 443, "Base-native tokens among the pairs");
-        assertEq(d.nativeQuotes, native, "every native token needed the local decimals answer");
+        if (_runsNativeTokens()) {
+            assertEq(d.nativeQuotes, 0, "this EVM runs native tokens: no local decimals answer was needed");
+        } else {
+            assertEq(d.nativeQuotes, native, "every native token needed the local decimals answer");
+        }
 
         // a token outside the list is not a pair
         (bool unlisted,,) = factory.quoteConfig(address(0xdead));
@@ -419,11 +427,10 @@ contract LaunchFactoryForkTest is Test {
     }
 
     /// @dev A launch never calls the paired token, so a coin can be launched against a Base-native stock token
-    ///      on a local fork. Buying or selling it moves the stock token, which this EVM cannot execute.
-    ///      Exercising a stock pair end to end needs a node that implements Base-native tokens: Base itself
-    ///      (a launch and a trade with real funds, or a simulation run by a Base node) or a local client with
-    ///      that support.
-    function test_stockPair_launchesButCannotBeTradedOnALocalFork() public {
+    ///      on any fork. Buying or selling it moves the stock token, which stock `forge` cannot execute and
+    ///      `base-forge` can: the second half of this test (a buy, a sell and the protocol share paid out, all in
+    ///      the stock token) runs only where the EVM runs it.
+    function test_stockPair_launches_andTradesWhereTheEvmRunsTheStockToken() public {
         _openLaunches();
         assertTrue(script.isNativeToken(AAPL), "AAPLc is a Base-native token");
         (bool registered, uint8 decimals, int24 frame) = factory.quoteConfig(AAPL);
@@ -446,10 +453,14 @@ contract LaunchFactoryForkTest is Test {
         (bool initialized,, address poolToken, address quoteToken,,,,,,,,,) = hook.poolConfig(key.toId());
         assertTrue(initialized && poolToken == token && quoteToken == AAPL, "pool registered against AAPLc");
 
-        // The limit of this test: the local EVM cannot run the stock token, so no buy or sell is attempted.
-        // If this starts to succeed, the EVM has learned to run native tokens: add a buy and a sell here.
-        (bool answered,) = AAPL.staticcall{gas: 100_000}(abi.encodeCall(IERC20.balanceOf, (trader)));
-        assertFalse(answered, "the local EVM now runs Base-native tokens: extend this test with a buy and a sell");
+        if (!_runsNativeTokens()) {
+            console2.log("stock pair: this EVM cannot run Base-native tokens, so the pair was launched but not traded");
+            console2.log("            (run this test with base-forge for the buy, the sell and the payout)");
+            return;
+        }
+        // 5% tax: a tenth of it is 0.5% of the trade, which is also the floor. Half an AAPLc in.
+        _buySellAndCheckShare(token, key, AAPL, 5_000_000, 500_000, 0.5e8);
+        console2.log("stock pair: buy, sell and the protocol share's payout in AAPLc ran on this EVM");
     }
 
     // ------------------------------------------------------------------
@@ -570,6 +581,18 @@ contract LaunchFactoryForkTest is Test {
         internal
     {
         (address token, PoolKey memory key) = _launch(quote, taxRate, false);
+        _buySellAndCheckShare(token, key, quote, taxRate, protocolRate, amountIn);
+    }
+
+    /// @dev The trading half of `_launchBuySellAndCheckShare`, for a coin that is already launched.
+    function _buySellAndCheckShare(
+        address token,
+        PoolKey memory key,
+        address quote,
+        uint32 taxRate,
+        uint256 protocolRate,
+        uint256 amountIn
+    ) internal {
         assertEq(uint160(token) & 0xffff, 0xbbbb, "token address ends in bbbb");
         assertEq(IERC20(token).totalSupply(), factory.launchSupply(), "supply");
         (bool initialized,, address poolToken, address quoteToken,,,,,,,,,) = hook.poolConfig(key.toId());
@@ -703,6 +726,13 @@ contract LaunchFactoryForkTest is Test {
         return asset == NATIVE ? who.balance : IERC20(asset).balanceOf(who);
     }
 
+    /// @dev Whether this EVM runs Base-native tokens (the stock tokens): `base-forge` does, stock `forge` does
+    ///      not. The probe is gas-capped because an EVM that cannot run the token burns all the gas it is given.
+    function _runsNativeTokens() internal view returns (bool) {
+        (bool answered, bytes memory ret) = AAPL.staticcall{gas: 100_000}(abi.encodeCall(IERC20.balanceOf, (trader)));
+        return answered && ret.length == 32;
+    }
+
     /// @dev One exact-input swap by the trader through the Universal Router, as a wallet does it (native ETH
     ///      from msg.value, tokens through Permit2). Returns what the hook credited.
     function _swap(PoolKey memory key, address tokenIn, address tokenOut, uint256 amountIn)
@@ -713,6 +743,11 @@ contract LaunchFactoryForkTest is Test {
         if (tokenIn == NATIVE) {
             vm.deal(trader, trader.balance + amountIn);
             value = amountIn;
+        } else if (script.isNativeToken(tokenIn)) {
+            // A Base-native token has no storage for `deal` to write, so it is moved from the largest holder at
+            // hand, the Uniswap v4 pool manager (test-only: the pools it belongs to are not used here).
+            vm.prank(address(POOL_MANAGER));
+            IERC20(tokenIn).transfer(trader, amountIn);
         } else if (!factory.isLaunchToken(tokenIn)) {
             deal(tokenIn, trader, IERC20(tokenIn).balanceOf(trader) + amountIn);
         }
