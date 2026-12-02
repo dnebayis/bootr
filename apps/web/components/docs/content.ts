@@ -14,6 +14,7 @@ import { OWN_DEFAULTS, OWN_ERRORS, type OwnErrorCode } from '@bootr/shared/own-a
 import { POSTS_PER_DAY, postIntervalForPostsPerDay, WORKER_TEMPLATES } from '@bootr/shared/workers';
 import { FALLBACK_V5_STANDARD } from '@/lib/abi/launcher';
 import { CLANKER_V5_SUPPLY, FALLBACK_V5_START_TICK, openingCapEth } from '@/lib/clanker-v5';
+import { plainCoinsOn } from '@/lib/coins/feature';
 import { clankerPath } from '@/lib/contracts';
 import { env } from '@/lib/env';
 import { feeModelOf, launcherPct, pctLabel, slotsBps, traderPaysPct } from '@/lib/fee-split';
@@ -36,6 +37,7 @@ import { WATCHED_ACCOUNTS_MAX } from '@/lib/types';
 import { V5_CAPS_TEXT } from '@/lib/v5-launch';
 import { AGENT_TOOLS, TOOL_GROUPS } from './agent-tools';
 import { GRAPHQL_EXAMPLES } from './graphql-examples';
+import { PLAIN_COIN_BLOCKS } from './plain-coins';
 import type { DocSlug } from './pages';
 
 /**
@@ -295,6 +297,8 @@ const launch: DocBody = {
     ),
     h2('graduation', 'Graduation'),
     p('A coin graduates once its market cap reaches the platform threshold ($50,000 today, `platformStats.graduationThresholdUsd` in the indexer). It is a label on the site and it is sticky. It does not change fees, contracts or the pool.'),
+    // Coins without an agent: documented only where this build offers them (`NEXT_PUBLIC_COIN_LAUNCHER_ADDRESS`).
+    ...(plainCoinsOn ? PLAIN_COIN_BLOCKS : []),
     note('Ready? Go to [Launch](/launch). Want to check the contracts first? See [Contracts](/docs/contracts).'),
   ],
 };

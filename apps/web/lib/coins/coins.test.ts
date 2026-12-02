@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { zeroAddress, type Address } from 'viem';
 import { LAUNCH_PAIRS } from '@bootr/shared/launch-pairs';
+import { PLAIN_COIN_BLOCKS } from '../../components/docs/plain-coins';
+import { blockToMarkdown } from '../docs/markdown';
 import { poolIdOf } from '../swap/core';
 import { plainCoinsEnabled } from './feature';
 import { MOCK_COIN_TERMS } from './launch';
@@ -247,5 +249,33 @@ describe('how a coin is shown', () => {
     expect(mockCoins.list({ privacy: false }, null, 50).items.some((c) => c.privacy)).toBe(false);
     expect(mockCoins.detail(priced.id)?.coin.symbol).toBe(priced.symbol);
     expect(mockCoins.detail(CREATOR)).toBeNull();
+  });
+});
+
+describe('the docs section of coins without an agent', () => {
+  const text = PLAIN_COIN_BLOCKS.flatMap((b) => ('items' in b ? b.items : 'text' in b ? [b.text] : [])).join('\n');
+
+  it('has its own anchors and renders to Markdown', () => {
+    const ids = PLAIN_COIN_BLOCKS.flatMap((b) => (b.t === 'h2' || b.t === 'h3' ? [b.id] : []));
+    expect(ids).toEqual(['plain-coins', 'privacy-switch']);
+    const md = PLAIN_COIN_BLOCKS.map((b) => blockToMarkdown(b, 'launch')).join('\n\n');
+    expect(md).toContain('## Coins without an agent');
+    expect(md).toContain('### The Privacy switch');
+    expect((text.match(/\`/g) ?? []).length % 2).toBe(0);
+  });
+
+  it('says what privacy does, what stays public and that it is one way, in plain words', () => {
+    expect(text).toMatch(/the amounts are hidden/);
+    expect(text).toMatch(/every trade in the pool/);
+    expect(text).toMatch(/Nobody can switch it off/);
+    expect(text).toMatch(/earns no dividend on coins they keep private/);
+    expect(text).not.toMatch(/anonymous|untraceable/i);
+    expect(text).toContain('457 pairs');
+    expect(text).toContain('ends in \`bbbb\`');
+  });
+
+  it('names no other launchpad and none of the private routes', () => {
+    expect(text).not.toMatch(/clanker|rwagmi|pump\.fun/i);
+    expect(text).not.toMatch(/\/internal|\/api\/admin/);
   });
 });
