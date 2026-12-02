@@ -41,9 +41,22 @@ export const PLAIN_COIN_BLOCKS: Block[] = [
       '**Dividends.** A holder earns no dividend on coins they keep private.',
     ],
   },
+  { t: 'h3', id: 'private-balance', text: 'A holder’s private balance' },
   {
-    t: 'note',
-    text: 'Today the coin’s page shows whether a coin has privacy and the total kept private. Moving coins into a private balance and sending privately from this site come in a later step.',
+    t: 'p',
+    text: 'On the page of a coin with privacy, a connected holder can show their private balance, keep coins private, take them out and send them privately. Private balances are an experiment.',
+  },
+  {
+    t: 'ul',
+    items: [
+      '**Your private balance.** Hidden until you press Show. Showing it asks your wallet for one signature, which opens a session with Inco for four hours, kept in the page’s memory only (a reload asks again); Inco’s signers then read the balance for you. Inco can see it too.',
+      '**Keep private.** Moves coins from your wallet into your private balance: an approval of the coin for exactly that amount when the current one is lower, then the move. The amount moved in is public.',
+      '**Take out.** Moves coins from your private balance back to your wallet. Inco’s signers first confirm that your private balance covers the amount, and only then does your wallet send the transaction. While their service is paused or does not answer, nothing leaves your private balance. The amount taken out is public.',
+      '**Send privately.** Sends from your private balance to another address. The amount is encrypted in your browser and stays hidden; your address and the recipient’s are public. Inco charges a fee for each hidden amount, read from the chain (`getFee()`) and shown before you send, on top of the network fee.',
+      '**Before your wallet asks.** Each step reads Inco’s pause and blocklist first (`paused`, `requireNotBlocked`, `requireTransferAllowed`) and runs the transaction as a simulation; a refusal is said in words and nothing is sent. An address on Inco’s blocklist cannot hold or move a private balance. A step shows as done only once the chain has confirmed its transaction.',
+      '**Dividends.** On a coin with dividends, the form says next to Keep private that coins you keep private earn none.',
+      '**The wallet page.** `/wallet` lists the coins with privacy your wallet has used: what it moved in and took out, how many private sends it made and received, its coins in the wallet, and the history with the amount where it is public and “hidden” for a private send. Your private balances can be shown there too. `/wallet/<address>` shows the same public record for any address, without private balances. The account menu links to it.',
+    ],
   },
   {
     t: 'p',
