@@ -196,7 +196,9 @@ contract DeployCoinLauncher is Script {
         console2.log("factory launches open   ", factory.launchCreationEnabled());
         console2.log("protocol fee recipient  ", factory.taxPolicy().protocolFeeConfiguration.protocolFeeRecipient);
         if (p.recipient.code.length == 0) {
-            console2.log("NOTE: the platform recipient has no code: a plain key, frozen into every coin's platform slot");
+            console2.log(
+                "NOTE: the platform recipient has no code: a plain key, frozen into every coin's platform slot"
+            );
         }
         if (p.wrapperFactory == address(0)) {
             console2.log("NOTE: no wrapper factory: private launches are off until the owner calls setWrapperFactory");
@@ -209,7 +211,9 @@ contract DeployCoinLauncher is Script {
             console2.log("  1. (the deployer is the admin: nothing to accept)");
         }
         console2.log("  2. read back: owner() == admin, pendingOwner() == 0, coinDefaults(), minPlatformBps(),");
-        console2.log("     launchFeeWei(), devBuyRoute(USDC), wrapperFactory(), factory(), hook(), feeEscrow(), paused()");
+        console2.log(
+            "     launchFeeWei(), devBuyRoute(USDC), wrapperFactory(), factory(), hook(), feeEscrow(), paused()"
+        );
         console2.log("  3. admin: cast send <launcher> 'unpause()'");
     }
 }

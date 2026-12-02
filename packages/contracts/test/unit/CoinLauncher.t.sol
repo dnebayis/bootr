@@ -803,7 +803,11 @@ contract CoinLauncherTest is Test {
     // Dev buy: in ETH (one hop, or two through the owner's v3 route) or in the paired asset (one hop)
     // ------------------------------------------------------------------
 
-    function _lastRoute() internal view returns (LaunchSuite.LaunchBuyParams memory buy, LaunchSuite.SwapDesc[] memory route) {
+    function _lastRoute()
+        internal
+        view
+        returns (LaunchSuite.LaunchBuyParams memory buy, LaunchSuite.SwapDesc[] memory route)
+    {
         buy = factory.lastBuy();
         route = abi.decode(buy.routeData, (LaunchSuite.SwapDesc[]));
     }
@@ -1326,7 +1330,9 @@ contract CoinLauncherTest is Test {
         vm.deal(address(launcher), 1 ether);
         reenterer.rescue(NATIVE, address(reenterer), 0.5 ether);
         assertEq(
-            bytes4(reenterer.reentryError()), ReentrancyGuard.ReentrancyGuardReentrantCall.selector, "inner call refused"
+            bytes4(reenterer.reentryError()),
+            ReentrancyGuard.ReentrancyGuardReentrantCall.selector,
+            "inner call refused"
         );
         assertEq(address(reenterer).balance, 0.5 ether, "only the outer rescue paid");
     }

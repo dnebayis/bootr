@@ -42,7 +42,7 @@ contract BootrCoinLauncher is BootrLaunchBase {
     /// @notice The launcher's own numbers for future launches (owner-settable within fixed bounds).
     struct CoinDefaults {
         uint16 platformShareBps; // the platform's slot, of the pool left after the protocol share: at least
-            // minPlatformBps and 1, at most 5000, rounded down
+        // minPlatformBps and 1, at most 5000, rounded down
         address platformRecipient;
         uint24 minTaxBps; // each side's tax, hundredths of a bip (the factory's policy is enforced on top)
         uint24 maxTaxBps;

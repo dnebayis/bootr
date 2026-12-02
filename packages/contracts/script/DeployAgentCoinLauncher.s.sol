@@ -267,7 +267,9 @@ contract DeployAgentCoinLauncher is Script {
         console2.log("factory launches open   ", factory.launchCreationEnabled());
         console2.log("protocol fee recipient  ", factory.taxPolicy().protocolFeeConfiguration.protocolFeeRecipient);
         if (p.recipient.code.length == 0) {
-            console2.log("NOTE: the platform recipient has no code: a plain key, frozen into every coin's platform slot");
+            console2.log(
+                "NOTE: the platform recipient has no code: a plain key, frozen into every coin's platform slot"
+            );
         }
         if (p.wrapperFactory == address(0)) {
             console2.log("NOTE: no wrapper factory: private launches are off until the owner calls setWrapperFactory");

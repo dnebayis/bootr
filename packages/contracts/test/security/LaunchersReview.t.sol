@@ -155,12 +155,16 @@ contract ReenteringCreator {
         results.push(_try(address(launcher), abi.encodeCall(BootrCoinLauncher.launch, (_again, _againSettings))));
         results.push(_try(address(launcher), abi.encodeCall(BootrLaunchBase.rescue, (address(0), address(this), 1))));
         // the launcher's rights on the suite, directly
-        results.push(_try(address(hook), abi.encodeCall(ILaunchHook.updateFeeSlotRecipient, (poolId, 0, address(this)))));
+        results.push(
+            _try(address(hook), abi.encodeCall(ILaunchHook.updateFeeSlotRecipient, (poolId, 0, address(this))))
+        );
         results.push(_try(address(hook), abi.encodeCall(ILaunchHook.updateFeeSlotAdmin, (poolId, 0, address(this)))));
         results.push(
             _try(address(factory), abi.encodeCall(ILaunchFactory.updateTokenExtraMetadata, (token, "image", "x")))
         );
-        results.push(_try(address(factory), abi.encodeCall(ILaunchFactory.setCreatorFeeRecipient, (token, address(this)))));
+        results.push(
+            _try(address(factory), abi.encodeCall(ILaunchFactory.setCreatorFeeRecipient, (token, address(this))))
+        );
     }
 
     /// @dev The selector of the error the call failed with; `0xffffffff` if it went through.
@@ -435,9 +439,12 @@ contract LaunchersReviewTest is LaunchSuiteFixture {
 
         BootrLaunchBase.TokenSettings memory s = _coinSettings(NATIVE);
         s.privacy = true;
-        s.rewards[0] = BootrLaunchBase.RewardInput({recipient: address(attacker), admin: address(attacker), bps: 10_000});
+        s.rewards[0] =
+            BootrLaunchBase.RewardInput({recipient: address(attacker), admin: address(attacker), bps: 10_000});
         BootrCoinLauncher.CoinParams memory p = _coinParams(0.01 ether, 0);
-        p.salt = _mine(address(coinLauncher), address(attacker), coinLauncher.tokenInitCodeHash(p, s), bytes32(uint256(8)), 0xbbbb);
+        p.salt = _mine(
+            address(coinLauncher), address(attacker), coinLauncher.tokenInitCodeHash(p, s), bytes32(uint256(8)), 0xbbbb
+        );
 
         vm.deal(address(this), 1 ether);
         address token = attacker.launch{value: 1 ether}(p, s);
@@ -460,7 +467,9 @@ contract LaunchersReviewTest is LaunchSuiteFixture {
         assertEq(attacker.fromRefundCount(), 10, "and again on the refund");
         assertEq(attacker.refunds(), 1, "one refund");
         for (uint256 i; i < 10; ++i) {
-            assertEq(attacker.fromWrapperCall(i), expected[i], string.concat("from createWrapper, attempt ", vm.toString(i)));
+            assertEq(
+                attacker.fromWrapperCall(i), expected[i], string.concat("from createWrapper, attempt ", vm.toString(i))
+            );
             assertEq(attacker.fromRefund(i), expected[i], string.concat("from the refund, attempt ", vm.toString(i)));
         }
 
@@ -655,7 +664,8 @@ contract LaunchersReviewTest is LaunchSuiteFixture {
             (KernelLib.validatorId(address(guardian)), address(guardian), bytes(""), hex"00", new bytes[](0))
         );
         vm.prank(stranger);
-        address squatted = IKernelFactory(KERNEL_FACTORY).createAccount(initData, keccak256(abi.encode(creator, p.salt)));
+        address squatted =
+            IKernelFactory(KERNEL_FACTORY).createAccount(initData, keccak256(abi.encode(creator, p.salt)));
         assertEq(squatted, predictedKernel, "the stranger deployed the creator's kernel");
         assertFalse(guardian.isRegistered(predictedKernel));
 
@@ -842,8 +852,16 @@ contract LaunchersReviewTest is LaunchSuiteFixture {
     }
 
     function _assertAgentReadBack(BootrAgentCoinLauncher launcher, ICurrentAgentLauncher live) internal view {
-        (uint16 agentBps, uint16 platformBps, address recipient, uint256 minFuel, uint32 dormancy, uint24 lo, uint24 hi, uint8 rows)
-        = launcher.agentDefaults();
+        (
+            uint16 agentBps,
+            uint16 platformBps,
+            address recipient,
+            uint256 minFuel,
+            uint32 dormancy,
+            uint24 lo,
+            uint24 hi,
+            uint8 rows
+        ) = launcher.agentDefaults();
         assertEq(agentBps, 500);
         assertEq(platformBps, 3000);
         assertEq(recipient, platformRecipient, "the recipient given, not one copied from the live launcher");

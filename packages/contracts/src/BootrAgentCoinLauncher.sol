@@ -144,9 +144,7 @@ contract BootrAgentCoinLauncher is BootrLaunchBase, IERC721Receiver {
     // ------------------------------------------------------------------
 
     constructor(address owner_, Deps memory deps, AgentDefaults memory defaults, uint16 minPlatformBps_)
-        BootrLaunchBase(
-            owner_, deps.factory, deps.weth, deps.uniswapV3Factory, deps.wrapperFactory, minPlatformBps_
-        )
+        BootrLaunchBase(owner_, deps.factory, deps.weth, deps.uniswapV3Factory, deps.wrapperFactory, minPlatformBps_)
     {
         if (
             deps.usdc == address(0) || deps.identityRegistry == address(0) || deps.kernelFactory == address(0)

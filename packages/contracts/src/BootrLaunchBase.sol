@@ -295,7 +295,9 @@ abstract contract BootrLaunchBase is Ownable2Step, Pausable, ReentrancyGuard {
         address wrapperFactory_,
         uint16 minPlatformBps_
     ) Ownable(owner_) {
-        if (factory_ == address(0) || weth_ == address(0) || uniswapV3Factory_ == address(0)) revert ZeroAddress();
+        if (factory_ == address(0) || weth_ == address(0) || uniswapV3Factory_ == address(0)) {
+            revert ZeroAddress();
+        }
         factory = ILaunchFactory(factory_);
         address hook_ = ILaunchFactory(factory_).hook();
         if (hook_ == address(0)) revert ZeroAddress();
@@ -451,11 +453,7 @@ abstract contract BootrLaunchBase is Ownable2Step, Pausable, ReentrancyGuard {
     }
 
     /// @notice The factory's `TaxConfiguration` `launch` builds from `s` (shares on the factory's 1e8 scale).
-    function taxConfigurationFor(TokenSettings calldata s)
-        external
-        pure
-        returns (LaunchSuite.TaxConfiguration memory)
-    {
+    function taxConfigurationFor(TokenSettings calldata s) external pure returns (LaunchSuite.TaxConfiguration memory) {
         return _taxConfiguration(s);
     }
 
@@ -618,7 +616,9 @@ abstract contract BootrLaunchBase is Ownable2Step, Pausable, ReentrancyGuard {
         string calldata context,
         string calldata contractURI
     ) internal pure {
-        if (bytes(name).length == 0 || bytes(symbol).length == 0) revert EmptyNameOrSymbol();
+        if (bytes(name).length == 0 || bytes(symbol).length == 0) {
+            revert EmptyNameOrSymbol();
+        }
         _cap(name, MAX_NAME_BYTES, "name");
         _cap(symbol, MAX_SYMBOL_BYTES, "symbol");
         _cap(image, MAX_URI_BYTES, "image");
@@ -658,9 +658,8 @@ abstract contract BootrLaunchBase is Ownable2Step, Pausable, ReentrancyGuard {
             return (token, poolId, spacing);
         }
         // the route names the token, so it is predicted first (the factory checks the prediction itself)
-        address predicted = _create2(
-            factory.tokenDeployer(), scopedSalt(creator, userSalt), factory.launchTokenInitCodeHash(params)
-        );
+        address predicted =
+            _create2(factory.tokenDeployer(), scopedSalt(creator, userSalt), factory.launchTokenInitCodeHash(params));
         bool twoHops = buy.quoteIn == 0 && s.quoteToken != address(0);
         LaunchSuite.SwapDesc[] memory route = new LaunchSuite.SwapDesc[](twoHops ? 2 : 1);
         if (twoHops) {

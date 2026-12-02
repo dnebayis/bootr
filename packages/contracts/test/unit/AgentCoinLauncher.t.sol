@@ -207,10 +207,11 @@ contract AgentCoinLauncherTest is Test {
         return vm.computeCreateAddress(address(factory), vm.getNonce(address(factory)));
     }
 
-    function _launch(BootrAgentCoinLauncher.LaunchParams memory p, BootrLaunchBase.TokenSettings memory s, uint256 value)
-        internal
-        returns (address token, address kernel)
-    {
+    function _launch(
+        BootrAgentCoinLauncher.LaunchParams memory p,
+        BootrLaunchBase.TokenSettings memory s,
+        uint256 value
+    ) internal returns (address token, address kernel) {
         vm.prank(creator);
         (token, kernel,,) = launcher.launch{value: value}(p, s);
     }
@@ -1388,7 +1389,9 @@ contract AgentCoinLauncherTest is Test {
 
         reenterer.rescue(NATIVE, address(reenterer), 0.5 ether);
         assertEq(
-            bytes4(reenterer.reentryError()), ReentrancyGuard.ReentrancyGuardReentrantCall.selector, "inner call refused"
+            bytes4(reenterer.reentryError()),
+            ReentrancyGuard.ReentrancyGuardReentrantCall.selector,
+            "inner call refused"
         );
         assertEq(address(reenterer).balance, 0.5 ether, "only the outer rescue paid");
         assertEq(address(launcher).balance, 0.5 ether);
@@ -1681,9 +1684,7 @@ contract AgentCoinLauncherTest is Test {
     function test_scopedSaltAndPrediction() public view {
         bytes32 salt = bytes32(uint256(7));
         bytes32 scoped = keccak256(abi.encode(address(launcher), keccak256(abi.encode(creator, salt))));
-        assertEq(
-            launcher.scopedSalt(creator, salt), scoped, "the factory scopes keccak(creator, salt) by its caller"
-        );
+        assertEq(launcher.scopedSalt(creator, salt), scoped, "the factory scopes keccak(creator, salt) by its caller");
         // predictToken is CREATE2 from the factory's token deployer over the scoped salt and the init code hash
         BootrAgentCoinLauncher.LaunchParams memory p = _params();
         p.salt = salt;
