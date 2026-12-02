@@ -16,14 +16,13 @@ import {
   seededTicks,
   type HookSlot,
 } from './lib/coin-launch';
+import { receiptOf } from './lib/coin-receipt';
 import { applyCoinClaim, applyCoinTransfer, applyHookSwap, bumpCoinStats } from './lib/coin-store';
 import { hookSwaps, type HookSwap } from './lib/coin-swaps';
 import { enabledSources, indexerEnv } from './lib/env';
 import { oneSidedLiquidity } from './lib/price';
 import { quoteAsset } from './lib/quote';
-import { rpcClient } from './lib/rpc';
 import { lc, type Ctx } from './lib/store';
-import type { ReceiptLog } from './lib/swaps';
 
 /**
  * Coins without an agent (docs/design/private-launches.md step 4), all in the `coin*` tables:
@@ -42,31 +41,6 @@ import type { ReceiptLog } from './lib/swaps';
  *   LaunchFeeEscrow.Claimed          a recipient's whole balance of one asset paid out
  * The privacy wrappers are in src/privacy.ts. Events of pools that no followed launcher launched are dropped.
  */
-
-type Receipt = { blockHash: Hex; logs: readonly ReceiptLog[] };
-let lastReceipt: { key: string; receipt: Receipt } | null = null;
-
-/**
- * A transaction's receipt through Ponder's client, which keeps it in its RPC cache. That cache is keyed by the hash
- * alone, so a receipt stored before a reorg moved the transaction is read again from the indexer's own client. The
- * last one is remembered: a transaction with several swaps asks for the same receipt once per `Trade`.
- */
-async function receiptOf(context: Ctx, at: { txHash: Hex; blockHash: Hex }): Promise<Receipt> {
-  const key = `${at.txHash}-${at.blockHash}`;
-  if (lastReceipt?.key === key) return lastReceipt.receipt;
-  let receipt = (await context.client.getTransactionReceipt({ hash: at.txHash })) as unknown as Receipt;
-  if (lc(receipt.blockHash) !== lc(at.blockHash)) {
-    receipt = (await rpcClient().getTransactionReceipt({ hash: at.txHash })) as unknown as Receipt;
-    if (lc(receipt.blockHash) !== lc(at.blockHash)) throw new Error(`[indexer] receipt of ${at.txHash} is in block ${receipt.blockHash}, the event in ${at.blockHash}`);
-  }
-  lastReceipt = { key, receipt };
-  return receipt;
-}
-
-/** Test hook: forget the remembered receipt. */
-export function resetCoinReceipts(): void {
-  lastReceipt = null;
-}
 
 /** A printable symbol of at most 32 characters from a token's own `symbol()`. */
 function cleanSymbol(raw: unknown): string {

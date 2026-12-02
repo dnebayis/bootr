@@ -21,5 +21,8 @@
  *                  the creator's edits, the owner's settings, the coins' Transfer, the launch hook's Trade (one swap
  *                  whole, with its credits, from the receipt: lib/coin-swaps.ts) and slot changes, the fee escrow's
  *                  Claimed
+ *   privacy.ts     the privacy of those coins: BootrCoinLauncher.PrivacyEnabled (the coin's wrapper, at launch or
+ *                  later) and the wrapper's own ConfidentialTransfer (a wrap, or a private send without an amount),
+ *                  Unwrapped and AmountDisclosed
  */
 export {};

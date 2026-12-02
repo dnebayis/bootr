@@ -39,9 +39,11 @@ const COIN = '0x80ab1162758cb42a32b22f6f7c39749c8906cccc';
 const POOL_ID = '0x545624d7a51f1be9b8981ca5274cd20e875e5774a8920ff120d72ac14d396b2f';
 const CREATOR = '0x2497aaaa2832b6e0ade9e09ec51911a4d955b33f';
 const TRACKER = '0x505d58f1538b6d762db85c1613eb228f08a174ec';
+/** Inco's shared vault, as a wrapper's `commonVault()` answers. */
+const VAULT = '0x35a38efec618cd1924cbf4fb84be187323fa7e55';
 
 let fake: typeof import('../test/fake-ponder');
-let coinHandlers: typeof import('./coin');
+let receiptCache: typeof import('./lib/coin-receipt');
 
 beforeAll(async () => {
   vi.stubEnv('CHAIN_ID', '8453');
@@ -54,13 +56,15 @@ beforeAll(async () => {
   vi.stubEnv('BOOTR_CLANKER_LAUNCHERS', '0x01f290cc00000000000000000000000000000002@53400000');
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   fake = await import('../test/fake-ponder');
-  coinHandlers = await import('./coin');
+  receiptCache = await import('./lib/coin-receipt');
+  await import('./coin');
+  await import('./privacy');
   await import('./market');
   await import('./fees');
 });
 
 beforeEach(() => {
-  coinHandlers.resetCoinReceipts();
+  receiptCache.resetReceipts();
   ownClient.getTransactionReceipt.mockReset();
 });
 
@@ -73,6 +77,7 @@ async function world() {
     if (functionName === 'name') return 'Night Shift';
     if (functionName === 'symbol') return 'NIGHT';
     if (functionName === 'decimals') return 6;
+    if (functionName === 'commonVault') return VAULT;
     throw new Error(`unexpected read ${functionName}`);
   });
   const client = { getTransactionReceipt: vi.fn(async ({ hash }: { hash: string }) => receipts.get(hash)!), readContract };
@@ -348,6 +353,18 @@ describe('a launch with a dev buy (the real receipt 0x2f774b3c…7f94 plus the l
     expect(w.rows('coin')).toEqual([]);
     expect(w.rows('coinPool')).toEqual([]);
     expect(w.rows('coinTrade')).toEqual([]);
+  });
+
+  it('a launch with privacy: PrivacyEnabled of the same receipt gives the coin its private version from the first block', async () => {
+    const w = await world();
+    const wrapper = '0x00000000000000000000000000000000000c7a11';
+    const enabled = launcherLog(LAUNCHER, 'PrivacyEnabled', { token: COIN, wrapper, wrapperFactory: '0x6f9a0ecd77c3dade8dc14a507cababfd746575f8', created: true }, lastLog + 4);
+    await w.play(launch, { extra: [...launcherLogs({ privacy: true }), enabled] });
+    expect(await w.coin(COIN)).toMatchObject({ privacy: true, privacyWrapper: wrapper, privacyVault: VAULT, privacyAtLaunch: true, privacyEnabledAt: launch.timestamp, privacyTx: launch.txHash, tradeCount: 1 });
+    expect(w.rows('privacyWrapper')).toEqual([
+      { id: wrapper, coin: COIN, vault: VAULT, wrapperFactory: '0x6f9a0ecd77c3dade8dc14a507cababfd746575f8', created: true, atLaunch: true, enabledAt: launch.timestamp, blockNumber: BigInt(launch.blockNumber), txHash: launch.txHash },
+    ]);
+    expect(w.rows('coinStats')[0]).toMatchObject({ coins: 1, privacyCoins: 1 });
   });
 });
 
