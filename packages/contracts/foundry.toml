@@ -13,6 +13,13 @@ remappings = [
   "forge-std/=lib/forge-std/src/",
   "@openzeppelin/contracts=lib/openzeppelin-contracts/contracts",
 ]
+# The fork tests of the launchers on Bootr's launch factory create the factory suite from the artifacts of
+# packages/launch-factory (the bytecode that package proves against Base) by running its compiled deploy script,
+# which reads the list of pairs from the research data file. Read-only, and no compiler setting.
+fs_permissions = [
+  { access = "read", path = "../launch-factory/out" },
+  { access = "read", path = "../../docs/research/data" },
+]
 
 [rpc_endpoints]
 base = "${BASE_RPC_URL}"
