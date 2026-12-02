@@ -30,7 +30,7 @@ export const PLAIN_COIN_BLOCKS: Block[] = [
   { t: 'h3', id: 'privacy-switch', text: 'The Privacy switch' },
   {
     t: 'p',
-    text: 'Privacy is the creator’s choice and is off unless switched on. With it on, the launch also gives the coin a private version, kept by Inco, and the launcher records it (`wrapperOf`, `PrivacyEnabled`). A holder can then keep a private balance of the coin and send it privately: the amounts are hidden.',
+    text: 'Privacy is the creator’s choice and is off unless switched on. With it on, the launch also gives the coin a private version, kept by Inco, and the launcher records it (`PrivacyEnabled`). A holder can then keep a private balance of the coin and send it privately: the amounts are hidden.',
   },
   {
     t: 'ul',

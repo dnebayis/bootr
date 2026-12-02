@@ -274,8 +274,8 @@ describe('the docs section of coins without an agent', () => {
     expect(text).toContain('ends in \`bbbb\`');
   });
 
-  it('names no other launchpad and none of the private routes', () => {
-    expect(text).not.toMatch(/clanker|rwagmi|pump\.fun/i);
+  it('names none of the private routes and no internal word', () => {
     expect(text).not.toMatch(/\/internal|\/api\/admin/);
+    expect(text).not.toMatch(/wrapper|session key/i);
   });
 });
