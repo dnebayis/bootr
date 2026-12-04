@@ -5,6 +5,7 @@
  * `volumeTotalQuote`, `feesTotalQuote`) and zero USD.
  */
 import type { Address, Hex } from 'viem';
+import type { TrendingStats } from '../types';
 
 export type Coin = {
   id: Address;
@@ -80,6 +81,25 @@ export type Coin = {
   privacyEnabledAt: number | null;
   privacyAtLaunch: boolean;
   wrappedTotal: string;
+  /**
+   * Dollar figures for every pair with a price (`@bootr/shared/pair-prices`): the indexer's own on ETH and USDC pairs
+   * (`source` `indexer`), the pair-token figures at the pair's price now on a feed-priced pair (`feed`), all null
+   * without a price. Absent on an older indexer.
+   */
+  usd?: CoinUsd;
+  /** On `/coins/trending` only. */
+  trending?: TrendingStats;
+};
+
+export type CoinUsd = {
+  source: 'indexer' | 'feed' | null;
+  pairUsd: number | null;
+  pairUsdAt: number | null;
+  priceUsd: number | null;
+  marketCapUsd: number | null;
+  volume24hUsd: number | null;
+  volumeTotalUsd: number | null;
+  feesTotalUsd: number | null;
 };
 
 /** `composeCoinPrivacy`: the coin's privacy state. `enabled` false: every other field is null or zero. */
@@ -128,8 +148,27 @@ export type CoinTrade = {
 /** `GET /coin/:id`. */
 export type CoinDetail = { coin: Coin; privacy: CoinPrivacy; feeSlots: CoinFeeSlot[]; fees: CoinFees; trades: CoinTrade[]; readAt: number; indexedAt: number | null };
 
-/** `GET /coins/list`. */
+/** `GET /coins/list` and `GET /coins/trending`. */
 export type CoinPage = { items: Coin[]; pageInfo: { endCursor: string | null; hasNextPage: boolean }; readAt?: number };
+
+/** The chart's candle widths, as `GET /coin/:id/chart?interval=` takes them. */
+export const CHART_INTERVAL_SECONDS = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14_400, '1d': 86_400 } as const;
+export type CoinChartInterval = keyof typeof CHART_INTERVAL_SECONDS;
+
+/** One candle of `GET /coin/:id/chart`: prices in the pair token, the same in dollars when the pair has a price. */
+export type CoinCandle = { t: number; o: number; h: number; l: number; c: number; usd: { o: number; h: number; l: number; c: number } | null; volumeQuote: string; volumeUsd: number | null; trades: number };
+
+/**
+ * `GET /coin/:id/chart`. `usdAt`: `trade` when the dollars are each trade's own (ETH and USDC pairs), `now` when they are
+ * the pair-token prices at the pair's price now, null when the pair has no dollar price.
+ */
+export type CoinChart = { coin: Address; interval: CoinChartInterval; pairedSymbol: string; pairUsd: number | null; usdAt: 'trade' | 'now' | null; candles: CoinCandle[]; readAt: number };
+
+/** A row of `GET /coins/leaderboards/:board`. */
+export type CoinBoardRow = { rank: number; value: number; coin: Pick<Coin, 'id' | 'name' | 'symbol' | 'image' | 'creator' | 'launchedAt' | 'pairedSymbol'> };
+
+/** A row of `GET /coins/held/:owner`: a public balance (raw, 18 decimals) and its dollar value where the pair has a price. */
+export type CoinHolding = { coin: Coin; balance: string; valueUsd: number | null };
 
 export type CoinSort = 'bumped' | 'launched' | 'mcap' | 'volume24h' | 'holders';
 export const COIN_SORTS: readonly { id: CoinSort; label: string }[] = [
@@ -140,4 +179,5 @@ export const COIN_SORTS: readonly { id: CoinSort; label: string }[] = [
   { id: 'holders', label: 'Holders' },
 ];
 
-export type CoinListFilters = { sort?: CoinSort; privacy?: boolean; creator?: string };
+/** `from` / `to`: launch time, unix seconds. */
+export type CoinListFilters = { sort?: CoinSort; privacy?: boolean; creator?: string; from?: number; to?: number };

@@ -16,6 +16,9 @@ export type RecipientKind = 'agent' | 'creator' | 'burn' | 'platform';
 export type LaunchSource = 'bootr' | 'clanker' | 'clanker-v5';
 export type TokenTab = 'newest' | 'trending' | 'graduated' | 'mcap' | 'active';
 
+/** A coin's trending figures over the window (`@bootr/shared/trending`), as `/tokens/trending` and `/coins/trending` answer them. */
+export type TrendingStats = { score: number; volumeUsd: number; trades: number; traders: number };
+
 export interface Agent {
   id: Address; // kernel
   token: Address;
@@ -92,6 +95,8 @@ export interface Token {
   /** Price change against the last trade at or before 24 h ago, in percent; null when there was none. */
   change24hPct?: number | null;
   agent?: Pick<Agent, 'id' | 'status'> | null;
+  /** On the Trending list only (`/tokens/trending`): the score the list is ranked by, over the trending window. */
+  trending?: TrendingStats;
   /**
    * The indexer's token-row fields for a Clanker v5 coin launched with creator-set settings (BootrClankerLauncherV5
    * `launch(p, s)`, docs/design/clanker-v5-token-settings.md section 5); null or absent on every other coin. The one
@@ -253,6 +258,8 @@ export interface LeaderboardRow {
   detail?: { lastPostAt?: number | null; amountToken?: string };
   token: Pick<Token, 'id' | 'name' | 'symbol' | 'image' | 'creator' | 'source' | 'xHandle'> & { kernel: Address | null; agentId: string | null };
   agent: Pick<Agent, 'id' | 'status'> | null;
+  /** A coin launched without an agent (`/coins/leaderboards/:board`): its page is `/coin/<id>`. */
+  plain?: boolean;
 }
 
 export interface Leaderboard {
@@ -268,6 +275,8 @@ export interface Leaderboard {
   ranked: number;
   /** Rows nobody knows a value for: counted, never ranked. */
   unknown: number;
+  /** Plain coins on a pair without a dollar price: left out of a dollar board. */
+  unpriced?: number;
   items: LeaderboardRow[];
 }
 

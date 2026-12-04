@@ -10,7 +10,10 @@ import { poolIdOf } from '../swap/core';
 import { MOCK_COIN_TERMS } from './launch';
 import type { CoinFeeBalanceRow, CoinLauncherAdmin, LaunchFactoryAdmin, StartTickGap, StartTickHealth } from './admin';
 import { coinTradeSplit, type CoinDefaults, type CoinTokenSettings } from './settings';
-import type { Coin, CoinDetail, CoinFeeKind, CoinFeeSlot, CoinListFilters, CoinPage, CoinTrade } from './types';
+import { CHART_INTERVAL_SECONDS, type Coin, type CoinBoardRow, type CoinCandle, type CoinChart, type CoinChartInterval, type CoinDetail, type CoinFeeKind, type CoinFeeSlot, type CoinHolding, type CoinListFilters, type CoinPage, type CoinTrade, type CoinUsd } from './types';
+import type { TrendingStats } from '../types';
+import { isPricedPair } from '@bootr/shared/pair-prices';
+import { TRENDING_WINDOW_HOURS, trendingScore } from '@bootr/shared/trending';
 
 const SUPPLY = 1_000_000_000n * 10n ** 18n;
 const ETH_USD = 3000;
@@ -47,6 +50,7 @@ const SEEDS: Seed[] = [
   { name: 'Orchard', symbol: 'ORCH', pair: 'AAPLc', buyTaxPct: 1.5, sellTaxPct: 1.5, burnPct: 5, dividendsPct: 0, privacy: true, cap: 310, ageDays: 1, holders: 39, description: 'Trades against a stock token, with privacy.' },
   { name: 'Low Tide', symbol: 'TIDE', pair: 'ETH', buyTaxPct: 5, sellTaxPct: 5, burnPct: 30, dividendsPct: 0, privacy: false, cap: 9_400, ageDays: 0.2, holders: 12, description: 'A new coin with a burn.' },
   { name: 'Field Notes', symbol: 'NOTE', pair: 'USDC', buyTaxPct: 1, sellTaxPct: 1, burnPct: 0, dividendsPct: 0, privacy: true, cap: 27_800, ageDays: 14, holders: 96, description: 'Launched plain; its creator switched privacy on later.' },
+  { name: 'Night Market', symbol: 'NITE', pair: 'BNKR', buyTaxPct: 2, sellTaxPct: 2, burnPct: 0, dividendsPct: 0, privacy: false, cap: 4_200_000, ageDays: 5, holders: 21, description: 'Launched on a pair that has no dollar price on Bootr.' },
 ];
 
 function build(seed: Seed, i: number, now: number): CoinDetail {
@@ -242,11 +246,51 @@ function coins(): CoinDetail[] {
   return store;
 }
 
+/**
+ * Mock mode's pair prices, standing in for the indexer's Chainlink reads (`/coins/pair-prices`): every pair of
+ * `@bootr/shared/pair-prices` has one (a round figure for the seeded pairs, a stable made-up one for the rest), and a
+ * pair outside that list has none, as on the real indexer.
+ */
+const MOCK_PAIR_USD: Record<string, number> = { ETH: ETH_USD, USDC: 1, cbBTC: 50_000, AAPLc: 250 };
+export function mockPairUsd(pairToken: string): number | null {
+  if (!isPricedPair(pairToken)) return null;
+  const pair = LAUNCH_PAIRS.find((p) => p.address.toLowerCase() === pairToken.toLowerCase());
+  return (pair && MOCK_PAIR_USD[pair.symbol]) ?? 10;
+}
+
+const units = (raw: string | bigint, decimals: number) => Number(BigInt(raw)) / 10 ** decimals;
+
+/** The indexer's `usd` block for a mock coin (apps/indexer/src/api/coin-usd.ts `composeCoinUsd`), computed the same way. */
+function usdOf(d: CoinDetail, now = Date.now() / 1000): CoinUsd {
+  const c = d.coin;
+  const pairUsd = mockPairUsd(c.pairedToken);
+  if (c.pairedPriced) return { source: 'indexer', pairUsd, pairUsdAt: Math.floor(now) - 300, priceUsd: c.priceUsd, marketCapUsd: c.marketCapUsd, volume24hUsd: c.volume24hUsd, volumeTotalUsd: c.volumeTotalUsd, feesTotalUsd: c.feesTotalUsd };
+  if (pairUsd === null) return { source: null, pairUsd: null, pairUsdAt: null, priceUsd: null, marketCapUsd: null, volume24hUsd: null, volumeTotalUsd: null, feesTotalUsd: null };
+  const day = d.trades.filter((t) => t.timestamp > now - DAY).reduce((s, t) => s + units(t.amountPaired, c.pairedDecimals), 0);
+  const priceUsd = c.priceQuote * pairUsd;
+  const circulating = Number(BigInt(c.totalSupply) - BigInt(c.deadBalance)) / 1e18;
+  return {
+    source: 'feed',
+    pairUsd,
+    pairUsdAt: Math.floor(now) - 300,
+    priceUsd,
+    marketCapUsd: priceUsd * circulating,
+    volume24hUsd: day * pairUsd,
+    volumeTotalUsd: units(c.volumeTotalQuote, c.pairedDecimals) * pairUsd,
+    feesTotalUsd: units(c.feesTotalQuote, c.pairedDecimals) * pairUsd,
+  };
+}
+
+const withUsd = (d: CoinDetail): Coin => ({ ...d.coin, usd: usdOf(d) });
+
+/** A dollar figure for ordering: a coin without one comes last, as the indexer's `desc nulls last`. */
+const orNone = (v: number | null | undefined) => (v === null || v === undefined ? -Infinity : v);
+
 const SORT: Record<NonNullable<CoinListFilters['sort']>, (c: Coin) => number> = {
   bumped: (c) => c.lastTradeAt ?? c.launchedAt,
   launched: (c) => c.launchedAt,
-  mcap: (c) => c.marketCapUsd,
-  volume24h: (c) => c.volume24hUsd,
+  mcap: (c) => orNone(c.usd?.marketCapUsd),
+  volume24h: (c) => orNone(c.usd?.volume24hUsd),
   holders: (c) => c.holders,
 };
 
@@ -254,22 +298,126 @@ function stored(id: string): CoinDetail | undefined {
   return coins().find((d) => d.coin.id.toLowerCase() === id.toLowerCase());
 }
 
+function matching(filters: CoinListFilters): Coin[] {
+  return coins()
+    .map(withUsd)
+    .filter(
+      (c) =>
+        (filters.privacy === undefined || c.privacy === filters.privacy) &&
+        (!filters.creator || c.creator.toLowerCase() === filters.creator.toLowerCase()) &&
+        (filters.from === undefined || c.launchedAt >= filters.from) &&
+        (filters.to === undefined || c.launchedAt <= filters.to),
+    );
+}
+
+/** The mock trending score of a coin, as `/coins/trending` scores it: its wallets in the window, dollars as `usd` gives them. */
+function trendingOf(d: CoinDetail, now: number): TrendingStats {
+  const c = d.coin;
+  const pairUsd = mockPairUsd(c.pairedToken);
+  const wallets = new Map<string, { volumeUsd: number; trades: number }>();
+  for (const t of d.trades) {
+    if (t.timestamp < now - TRENDING_WINDOW_HOURS * 3600) continue;
+    const w = wallets.get(t.trader) ?? { volumeUsd: 0, trades: 0 };
+    w.volumeUsd += c.pairedPriced ? t.valueUsd : pairUsd ? units(t.amountPaired, c.pairedDecimals) * pairUsd : 0;
+    w.trades += 1;
+    wallets.set(t.trader, w);
+  }
+  const list = [...wallets.values()];
+  return { score: trendingScore(list), volumeUsd: list.reduce((s, w) => s + w.volumeUsd, 0), trades: list.reduce((s, w) => s + w.trades, 0), traders: list.length };
+}
+
+const page = <T,>(all: T[], after: string | null, limit: number) => {
+  const offset = after ? Number(after) : 0;
+  const hasNextPage = offset + limit < all.length;
+  return { items: all.slice(offset, offset + limit), pageInfo: { endCursor: hasNextPage ? String(offset + limit) : null, hasNextPage } };
+};
+
 export const mockCoins = {
   list(filters: CoinListFilters, after: string | null, limit: number): CoinPage {
     const by = SORT[filters.sort ?? 'bumped'];
-    const all = coins()
-      .map((d) => d.coin)
-      .filter((c) => (filters.privacy === undefined || c.privacy === filters.privacy) && (!filters.creator || c.creator.toLowerCase() === filters.creator.toLowerCase()))
-      .sort((a, b) => by(b) - by(a));
-    const offset = after ? Number(after) : 0;
-    const items = all.slice(offset, offset + limit);
-    const hasNextPage = offset + limit < all.length;
-    return { items, pageInfo: { endCursor: hasNextPage ? String(offset + limit) : null, hasNextPage } };
+    return page(
+      matching(filters).sort((a, b) => by(b) - by(a) || (a.id < b.id ? 1 : -1)),
+      after,
+      limit,
+    );
+  },
+  /** What `/coins/trending` answers: coins traded in the window, by score. */
+  trending(filters: CoinListFilters, after: string | null, limit: number): CoinPage {
+    const now = Date.now() / 1000;
+    const ids = new Set(matching(filters).map((c) => c.id));
+    const ranked = coins()
+      .filter((d) => ids.has(d.coin.id))
+      .map((d) => ({ ...withUsd(d), trending: trendingOf(d, now) }))
+      .filter((c) => c.trending.trades > 0)
+      .sort((a, b) => b.trending.score - a.trending.score || b.trending.traders - a.trending.traders || a.id.localeCompare(b.id));
+    return page(ranked, after, limit);
+  },
+  /** What `/coins/search` answers. */
+  search(q: string): Coin[] {
+    const s = q.trim().replace(/^\$/, '').toLowerCase();
+    if (!s) return [];
+    return matching({})
+      .filter((c) => c.name.toLowerCase().includes(s) || c.symbol.toLowerCase().includes(s) || (s.startsWith('0x') && (c.id.toLowerCase().startsWith(s) || c.creator.toLowerCase().startsWith(s))))
+      .sort((a, b) => orNone(b.usd?.marketCapUsd) - orNone(a.usd?.marketCapUsd))
+      .slice(0, 20);
+  },
+  /** What `/coin/:id/chart` answers, from the coin's mock trades. */
+  chart(id: string, interval: CoinChartInterval): CoinChart | null {
+    const d = stored(id);
+    if (!d) return null;
+    const c = d.coin;
+    const step = CHART_INTERVAL_SECONDS[interval];
+    const pairUsd = c.pairedPriced ? null : mockPairUsd(c.pairedToken);
+    const usdAt = c.pairedPriced ? 'trade' : pairUsd ? 'now' : null;
+    const buckets = new Map<number, CoinTrade[]>();
+    for (const t of [...d.trades].sort((a, b) => a.timestamp - b.timestamp)) {
+      const at = Math.floor(t.timestamp / step) * step;
+      buckets.set(at, [...(buckets.get(at) ?? []), t]);
+    }
+    // Mock trades share one price; a small drift per trade gives the candles a body.
+    const drift = (t: CoinTrade, n: number) => t.priceQuote * (1 + ((n % 5) - 2) * 0.03);
+    let n = 0;
+    const candles: CoinCandle[] = [...buckets.entries()].map(([t, trades]) => {
+      const prices = trades.map((tr) => drift(tr, n++));
+      const q = { o: prices[0]!, h: Math.max(...prices), l: Math.min(...prices), c: prices[prices.length - 1]! };
+      const rate = usdAt === 'trade' ? (c.priceQuote > 0 ? c.priceUsd / c.priceQuote : 0) : (pairUsd ?? 0);
+      const volumeQuote = trades.reduce((s, tr) => s + BigInt(tr.amountPaired), 0n);
+      return {
+        t,
+        ...q,
+        usd: usdAt ? { o: q.o * rate, h: q.h * rate, l: q.l * rate, c: q.c * rate } : null,
+        volumeQuote: volumeQuote.toString(),
+        volumeUsd: usdAt ? units(volumeQuote, c.pairedDecimals) * (usdAt === 'trade' ? (c.pairedSymbol === 'USDC' ? 1 : ETH_USD) : pairUsd!) : null,
+        trades: trades.length,
+      };
+    });
+    return { coin: c.id, interval, pairedSymbol: c.pairedSymbol, pairUsd, usdAt, candles, readAt: Math.floor(Date.now() / 1000) };
+  },
+  /** What `/coins/leaderboards/:board` answers for volume and holders. */
+  board(board: 'volume' | 'holders', period: string): { ranked: number; unknown: number; items: CoinBoardRow[] } {
+    const rows = coins().map((d) => {
+      const c = withUsd(d);
+      const value = board === 'holders' ? c.holders : period === 'all' ? c.usd?.volumeTotalUsd ?? null : period === '7d' ? (c.usd?.volume24hUsd ?? null) === null ? null : c.usd!.volume24hUsd! * 5 : c.usd?.volume24hUsd ?? null;
+      return { coin: { id: c.id, name: c.name, symbol: c.symbol, image: c.image, creator: c.creator, launchedAt: c.launchedAt, pairedSymbol: c.pairedSymbol }, value };
+    });
+    const known = rows.filter((r): r is typeof r & { value: number } => r.value !== null && r.value > 0).sort((a, b) => b.value - a.value);
+    return { ranked: known.length, unknown: rows.filter((r) => r.value === null).length, items: known.slice(0, 50).map((r, i) => ({ ...r, rank: i + 1 })) };
+  },
+  /** What `/coins/held/:owner` answers: in mock mode every wallet holds the first two seeded coins. */
+  held(): CoinHolding[] {
+    return coins()
+      .slice(-SEEDS.length)
+      .slice(0, 2)
+      .map((d, i) => {
+        const coin = withUsd(d);
+        const balance = BigInt(25_000 * (i + 1)) * 10n ** 18n;
+        return { coin, balance: balance.toString(), valueUsd: coin.usd?.priceUsd != null ? (25_000 * (i + 1)) * coin.usd.priceUsd : null };
+      });
   },
   /** A fresh object each time, as a fetch would give: the stored one is changed in place by `update`. */
   detail(id: string): CoinDetail | null {
     const d = stored(id);
-    return d ? { ...d } : null;
+    return d ? { ...d, coin: withUsd(d) } : null;
   },
   /** A mock launch: the coin appears in the list and on its page, as the indexer would show it a block later. */
   launch(input: { id: Address; creator: Address; name: string; symbol: string; image: string; metadata: string; context: string; settings: CoinTokenSettings }): Address {

@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useLeaderboard } from '@/lib/indexer';
+import { useBoard } from '@/lib/home-feed-query';
+import { PlainMark } from '@/components/coins/PlainMark';
+import { plainCoinsOn } from '@/lib/coins/feature';
 import { env } from '@/lib/env';
 import { num, shortAddr, units, usd } from '@/lib/format';
 import { isBoardId, BOARD_DEFAULT, boardPeriods, clockUtc, periodLabel, type BoardMeta, BOARD_META } from '@/lib/leaderboards';
@@ -29,14 +31,16 @@ function Row({ row, board }: { row: LeaderboardRow; board: Leaderboard }) {
     <tr className="border-t border-hairline">
       <td className={`${td} font-mono text-sm text-mute tabular`}>{row.rank}</td>
       <td className={`${td} min-w-0`}>
-        <Link href={`/token/${t.id}`} className="flex min-w-0 items-center gap-2.5 hover:text-link">
+        <Link href={row.plain ? `/coin/${t.id}` : `/token/${t.id}`} className="flex min-w-0 items-center gap-2.5 hover:text-link" data-testid={row.plain ? 'board-plain-coin' : undefined}>
           <TokenImage src={t.image} symbol={t.symbol} size={28} className="rounded-xs" />
           <span className="truncate text-sm text-ink">{t.name}</span>
           <span className="font-mono text-caption text-mute max-sm:hidden">${t.symbol}</span>
         </Link>
       </td>
       <td className={`${td} max-sm:hidden`}>
-        {t.kernel && row.agent ? (
+        {row.plain ? (
+          <PlainMark />
+        ) : t.kernel && row.agent ? (
           <Link href={`/agent/${t.kernel}`} className="inline-flex items-center gap-1.5 text-caption text-body hover:text-link">
             <StatusDot status={row.agent.status} />
             {t.xHandle ? `@${t.xHandle}` : shortAddr(t.kernel)}
@@ -83,11 +87,14 @@ function Segment({ board, period, periods }: { board: BoardId; period: BoardPeri
 }
 
 function Board({ meta, period }: { meta: BoardMeta; period: BoardPeriod }) {
-  const q = useLeaderboard(meta.id, period);
+  const q = useBoard(meta.id, period);
   const board = q.data;
   return (
     <Panel title={meta.metric} bodyClassName="p-0" action={<Segment board={meta.id} period={period} periods={boardPeriods(meta.id)} />}>
-      <p className="border-b border-hairline px-5 py-2.5 text-caption text-mute max-sm:px-3">{meta.description}</p>
+      <p className="border-b border-hairline px-5 py-2.5 text-caption text-mute max-sm:px-3">
+        {meta.description}
+        {meta.id === 'volume' && plainCoinsOn ? ' A plain coin on a pair other than ETH or USDC counts at that pair’s dollar price now.' : null}
+      </p>
       {q.isPending ? (
         <div className="flex flex-col gap-2 p-5" aria-busy="true">
           {Array.from({ length: 8 }, (_, i) => (
@@ -111,7 +118,7 @@ function Board({ meta, period }: { meta: BoardMeta; period: BoardPeriod }) {
           </thead>
           <tbody>
             {board.items.map((row) => (
-              <Row key={row.token.id} row={row} board={board} />
+              <Row key={`${row.plain ? 'coin' : 'token'}:${row.token.id}`} row={row} board={board} />
             ))}
           </tbody>
         </table>
@@ -122,6 +129,7 @@ function Board({ meta, period }: { meta: BoardMeta; period: BoardPeriod }) {
           {board.indexedAt ? <span>Market figures refreshed {clockUtc(board.indexedAt)}</span> : null}
           {board.ranked > board.items.length ? <span>Top {board.items.length} of {board.ranked}</span> : null}
           {board.unknown > 0 ? <span>{board.unknown} with no recent report, left out</span> : null}
+          {board.unpriced ? <span>{board.unpriced} plain {board.unpriced === 1 ? 'coin' : 'coins'} on a pair without a dollar price, left out</span> : null}
           {env.useMock ? <span>Mock data</span> : null}
         </p>
       ) : null}

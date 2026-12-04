@@ -3,7 +3,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import type { Token } from '@/lib/types';
+import type { FeedItem } from '@/lib/home-feed';
+import { CoinCard } from '@/components/coins/CoinCard';
 import { useNow } from '@/lib/hooks';
 import { CARD_HEIGHT, TokenCard } from './TokenCard';
 
@@ -18,7 +19,7 @@ function columnsFor(width: number) {
 }
 
 /** Tracks ids that appeared after the first render so new launches can flash once. */
-function useFreshIds(tokens: Token[], resetKey: string) {
+function useFreshIds(tokens: FeedItem[], resetKey: string) {
   const seen = useRef<Set<string> | null>(null);
   const key = useRef(resetKey);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
@@ -42,7 +43,7 @@ function useFreshIds(tokens: Token[], resetKey: string) {
  * Ids whose `lastTradeAt` moved forward since the previous render (a buy or a sell just landed), so the card
  * can shake once as it jumps to the front, pump.fun style. The first render of a tab only records the baseline.
  */
-function useBumpedIds(tokens: Token[], resetKey: string) {
+function useBumpedIds(tokens: FeedItem[], resetKey: string) {
   const last = useRef<Map<string, number> | null>(null);
   const key = useRef(resetKey);
   const [bumped, setBumped] = useState<Set<string>>(new Set());
@@ -69,7 +70,12 @@ function Bump({ on, children }: { on: boolean; children: ReactNode }) {
   return <div className={on ? 'motion-safe:animate-shake' : undefined}>{children}</div>;
 }
 
-export function TokenGrid({ tokens, resetKey }: { tokens: Token[]; resetKey: string }) {
+/** One card: an agent coin's or, in a list of both kinds, a plain coin's with its mark. */
+function Card({ item, now, flash }: { item: FeedItem; now: number; flash: boolean }) {
+  return item.kind === 'agent' ? <TokenCard token={item.token} now={now} flash={flash} /> : <CoinCard coin={item.coin} now={now} flash={flash} mixed />;
+}
+
+export function TokenGrid({ tokens, resetKey }: { tokens: FeedItem[]; resetKey: string }) {
   const now = useNow();
   const fresh = useFreshIds(tokens, resetKey);
   const bumped = useBumpedIds(tokens, resetKey);
@@ -93,7 +99,7 @@ export function TokenGrid({ tokens, resetKey }: { tokens: Token[]; resetKey: str
   const virtual = tokens.length > VIRTUALIZE_AFTER;
   const cols = columnsFor(width);
   const rows = useMemo(() => {
-    const out: Token[][] = [];
+    const out: FeedItem[][] = [];
     for (let i = 0; i < tokens.length; i += cols) out.push(tokens.slice(i, i + cols));
     return out;
   }, [tokens, cols]);
@@ -119,7 +125,7 @@ export function TokenGrid({ tokens, resetKey }: { tokens: Token[]; resetKey: str
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             >
               <Bump on={bumped.has(t.id)}>
-                <TokenCard token={t} now={now} flash={fresh.has(t.id) || bumped.has(t.id)} />
+                <Card item={t} now={now} flash={fresh.has(t.id) || bumped.has(t.id)} />
               </Bump>
             </motion.li>
           ))}
@@ -143,7 +149,7 @@ export function TokenGrid({ tokens, resetKey }: { tokens: Token[]; resetKey: str
             {rows[row.index]!.map((t) => (
               <motion.li key={t.id} layout="position" transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
                 <Bump on={bumped.has(t.id)}>
-                  <TokenCard token={t} now={now} flash={fresh.has(t.id) || bumped.has(t.id)} />
+                  <Card item={t} now={now} flash={fresh.has(t.id) || bumped.has(t.id)} />
                 </Bump>
               </motion.li>
             ))}

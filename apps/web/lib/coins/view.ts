@@ -20,9 +20,29 @@ export function wholeCoins(raw: string | bigint | null | undefined): number {
   return Number(formatUnits(typeof raw === 'bigint' ? raw : big(raw), 18));
 }
 
-/** "$0.00042" on a priced pair, "0.00042 cbBTC" on any other. */
-export function coinPriceLabel(c: Pick<Coin, 'pairedPriced' | 'priceUsd' | 'priceQuote' | 'pairedSymbol'>): string {
-  return c.pairedPriced ? `$${price(c.priceUsd)}` : `${price(c.priceQuote)} ${c.pairedSymbol}`;
+/** A coin's dollar figures, or null when its pair has no dollar price right now. */
+export type CoinDollars = { priceUsd: number; marketCapUsd: number; volume24hUsd: number; volumeTotalUsd: number; feesTotalUsd: number; source: 'indexer' | 'feed'; pairUsd: number | null };
+
+type DollarInput = Pick<Coin, 'pairedPriced' | 'priceUsd' | 'marketCapUsd' | 'volume24hUsd' | 'volumeTotalUsd' | 'feesTotalUsd' | 'usd'>;
+
+/**
+ * Where a coin's dollars come from: the indexer's `usd` block when it has one (ETH and USDC pairs from the indexer's own
+ * columns, the other priced pairs at the pair's Chainlink price now); on an indexer without that block, the columns on
+ * ETH and USDC pairs. Null for a pair without a price: its figures stay in the pair token.
+ */
+export function coinDollars(c: DollarInput): CoinDollars | null {
+  const u = c.usd;
+  if (u && u.source && u.priceUsd !== null && u.marketCapUsd !== null) {
+    return { priceUsd: u.priceUsd, marketCapUsd: u.marketCapUsd, volume24hUsd: u.volume24hUsd ?? 0, volumeTotalUsd: u.volumeTotalUsd ?? 0, feesTotalUsd: u.feesTotalUsd ?? 0, source: u.source, pairUsd: u.pairUsd };
+  }
+  if (c.pairedPriced) return { priceUsd: c.priceUsd, marketCapUsd: c.marketCapUsd, volume24hUsd: c.volume24hUsd, volumeTotalUsd: c.volumeTotalUsd, feesTotalUsd: c.feesTotalUsd, source: 'indexer', pairUsd: u?.pairUsd ?? null };
+  return null;
+}
+
+/** "$0.00042" on a pair with a dollar price, "0.00042 cbBTC" on any other. */
+export function coinPriceLabel(c: DollarInput & Pick<Coin, 'priceQuote' | 'pairedSymbol'>): string {
+  const d = coinDollars(c);
+  return d ? `$${price(d.priceUsd)}` : `${price(c.priceQuote)} ${c.pairedSymbol}`;
 }
 
 /** The supply outside the dead address, in whole coins: what a market cap counts. */
@@ -34,22 +54,36 @@ export function circulatingCoins(c: Pick<Coin, 'totalSupply' | 'deadBalance'>): 
 /** One figure of a coin: the label above it and the text, in dollars or in the paired token. */
 export type CoinFigure = { label: string; value: string; usd: number | null };
 
-/** Market cap: the indexer's dollar figure on a priced pair, else the price in the paired token times the supply. */
-export function coinMarketCap(c: Pick<Coin, 'pairedPriced' | 'marketCapUsd' | 'priceQuote' | 'pairedSymbol' | 'totalSupply' | 'deadBalance'>): CoinFigure {
-  if (c.pairedPriced) return { label: 'Market cap', value: usd(c.marketCapUsd), usd: c.marketCapUsd };
+/** Market cap: in dollars where the pair has a price, else the price in the paired token times the supply. */
+export function coinMarketCap(c: DollarInput & Pick<Coin, 'priceQuote' | 'pairedSymbol' | 'totalSupply' | 'deadBalance'>): CoinFigure {
+  const d = coinDollars(c);
+  if (d) return { label: 'Market cap', value: usd(d.marketCapUsd), usd: d.marketCapUsd };
   return { label: 'Market cap', value: `${num(c.priceQuote * circulatingCoins(c))} ${c.pairedSymbol}`, usd: null };
 }
 
-/** Volume: the last 24 hours in dollars on a priced pair; on any other, all of it in the paired token (the indexer keeps no 24 h figure there). */
-export function coinVolume(c: Pick<Coin, 'pairedPriced' | 'volume24hUsd' | 'volumeTotalQuote' | 'pairedDecimals' | 'pairedSymbol'>): CoinFigure {
-  if (c.pairedPriced) return { label: 'Volume 24h', value: usd(c.volume24hUsd), usd: c.volume24hUsd };
+/** Volume: the last 24 hours in dollars where the pair has a price; on any other, all of it in the paired token (the indexer keeps no 24 h figure there). */
+export function coinVolume(c: DollarInput & Pick<Coin, 'volumeTotalQuote' | 'pairedDecimals' | 'pairedSymbol'>): CoinFigure {
+  const d = coinDollars(c);
+  if (d) return { label: 'Volume 24h', value: usd(d.volume24hUsd), usd: d.volume24hUsd };
   return { label: 'Volume, all time', value: `${num(Number(formatUnits(big(c.volumeTotalQuote), c.pairedDecimals)))} ${c.pairedSymbol}`, usd: null };
 }
 
-/** The tax traders have paid so far: dollars on a priced pair, the paired token otherwise. */
-export function coinFeesTotal(c: Pick<Coin, 'pairedPriced' | 'feesTotalUsd' | 'feesTotalQuote' | 'pairedDecimals' | 'pairedSymbol'>): CoinFigure {
-  if (c.pairedPriced) return { label: 'Tax paid, all time', value: usd(c.feesTotalUsd), usd: c.feesTotalUsd };
+/** The tax traders have paid so far: dollars where the pair has a price, the paired token otherwise. */
+export function coinFeesTotal(c: DollarInput & Pick<Coin, 'feesTotalQuote' | 'pairedDecimals' | 'pairedSymbol'>): CoinFigure {
+  const d = coinDollars(c);
+  if (d) return { label: 'Tax paid, all time', value: usd(d.feesTotalUsd), usd: d.feesTotalUsd };
   return { label: 'Tax paid, all time', value: `${num(Number(formatUnits(big(c.feesTotalQuote), c.pairedDecimals)))} ${c.pairedSymbol}`, usd: null };
+}
+
+/**
+ * The sentence under a coin's figures about where its dollars come from: for a feed-priced pair, that they use the pair
+ * token's price now; for a pair without a price, that the figures are in the pair token. Null on ETH and USDC pairs.
+ */
+export function coinPriceNote(c: DollarInput & Pick<Coin, 'pairedSymbol'>): string | null {
+  const d = coinDollars(c);
+  if (!d) return `${c.pairedSymbol} has no dollar price on Bootr yet, so this coin’s figures are in ${c.pairedSymbol}.`;
+  if (d.source === 'feed') return `Dollar figures use ${c.pairedSymbol}’s price now${d.pairUsd ? ` ($${price(d.pairUsd)})` : ''} from Chainlink.`;
+  return null;
 }
 
 export type CoinTaxPartKey = 'creator' | 'dividend' | 'burn' | 'platform' | 'protocol';
@@ -108,6 +142,8 @@ export function coinListQuery(filters: CoinListFilters, after: string | null, li
   if (filters.sort && filters.sort !== 'bumped') q.set('sort', filters.sort);
   if (filters.privacy !== undefined) q.set('privacy', String(filters.privacy));
   if (filters.creator) q.set('creator', filters.creator.toLowerCase());
+  if (filters.from !== undefined) q.set('from', String(filters.from));
+  if (filters.to !== undefined) q.set('to', String(filters.to));
   if (after) q.set('after', after);
   return q.toString();
 }

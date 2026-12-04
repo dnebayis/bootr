@@ -55,14 +55,34 @@ test('token settings: the platform’s locked share and no agent share, the per-
   await expect(page.getByTestId('summary-trading-tax')).toContainText('2.00% buy · 3.00% sell');
 });
 
-test('the pair picker: grouped with ETH first, searchable, and the dev buy follows the pair', async ({ page }) => {
+test('the pair picker: every pair with a dollar price at once, grouped with ETH first, searchable, keyboard-ready, and the dev buy follows the pair', async ({ page }) => {
   await openPlainForm(page);
   const picker = page.getByTestId('pair-picker');
   await expect(picker.getByTestId('pair-selected')).toContainText('ETH');
   await expect(picker.getByTestId('pair-group-main').getByRole('radio')).toHaveCount(2);
   await expect(picker.getByTestId('pair-group-main').getByRole('radio').first()).toBeChecked();
-  await expect(picker.getByTestId('pair-group-crypto')).toBeVisible();
-  await expect(picker.getByTestId('pair-group-stock')).toContainText('438');
+  // The whole open list, no inner scroll box: 12 crypto pairs (ETH and USDC among them) and 19 stock tokens.
+  await expect(picker.getByTestId('pair-chip')).toHaveCount(31);
+  await expect(picker.getByTestId('pair-group-crypto').getByTestId('pair-chip')).toHaveCount(10);
+  await expect(picker.getByTestId('pair-group-stock').getByTestId('pair-chip')).toHaveCount(19);
+  await expect(picker.getByTestId('pair-search')).toHaveAttribute('placeholder', 'Search 31 pairs by ticker, name or address');
+  expect(await picker.getByTestId('pair-list').evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible');
+  await picker.getByTestId('pair-group-stock').getByTestId('pair-chip').last().scrollIntoViewIfNeeded();
+  await expect(picker.getByTestId('pair-group-stock').getByTestId('pair-chip').last()).toBeVisible();
+  await expect(picker.getByTestId('pair-chip').filter({ hasText: 'cbBTC' })).toHaveAttribute('title', 'cbBTC: Coinbase Wrapped BTC (cbBTC)');
+  await expect(picker.locator('[data-selected="true"]')).toHaveCount(1);
+  await expect(picker.locator('[data-selected="true"]')).toContainText('ETH');
+  // A pair without a dollar price is not offered.
+  await picker.getByTestId('pair-search').fill('bnkr');
+  await expect(picker.getByTestId('pair-list')).toContainText('No pair matches “bnkr”.');
+  await picker.getByTestId('pair-search').fill('');
+  // Keyboard: the arrow keys move along the one radio group.
+  await picker.getByRole('radio', { name: 'ETH, Ether (ETH)' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(picker.getByRole('radio', { name: 'USDC, USD Coin (USDC)' })).toBeChecked();
+  await expect(picker.locator('[data-selected="true"]')).toContainText('USDC');
+  await picker.getByRole('radio', { name: 'USDC, USD Coin (USDC)' }).press('ArrowLeft');
+  await expect(picker.getByRole('radio', { name: 'ETH, Ether (ETH)' })).toBeChecked();
   await expect(page.getByTestId('devbuy-note')).toHaveText('Paid in ETH with the launch. The coins are sent to your wallet.');
 
   await picker.getByTestId('pair-search').fill('aapl');
@@ -133,31 +153,35 @@ test('a mock launch with privacy lands on the coin’s own page, and the coin is
   await expect(coin.getByTestId('coin-kind')).toContainText('A coin without an agent');
   await expect(coin.getByTestId('coin-kind')).toContainText('trades against ETH');
   await expect(page.getByTestId('trade-panel')).toBeVisible();
+  // No trade yet: the chart says so rather than failing.
+  await expect(coin.getByTestId('coin-chart-empty')).toContainText('The chart starts with the first trade of $TPOOL.');
 
   await page.getByRole('link', { name: 'Tokens' }).first().click();
   await page.getByTestId('tab-plain').click();
   await expect(page.getByTestId('coins-grid').getByTestId('coin-card').first()).toContainText('Tide Pool');
 });
 
-test('the plain list: its own tab, never in the agent lists, with a mark and a filter for privacy', async ({ page }) => {
+test('the plain list: its own tab as a filter, with a mark and a filter for privacy', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('coin-card')).toHaveCount(0);
   await page.getByTestId('tab-plain').click();
   await expect(page).toHaveURL(/\?tab=plain$/);
   await expect(page.getByTestId('tab-plain')).toHaveAttribute('aria-current', 'page');
   const cards = page.getByTestId('coins-grid').getByTestId('coin-card');
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(7);
   await expect(page.getByTestId('coins-grid').locator('[data-privacy="true"]')).toHaveCount(3);
+  // The Plain coins tab lists nothing else, so its cards need no Plain coin mark.
+  await expect(page.getByTestId('coins-grid').getByTestId('plain-mark')).toHaveCount(0);
   await expect(page.getByTestId('coins-grid').locator('[data-privacy="true"]').first().getByTestId('privacy-mark')).toBeVisible();
-  // A pair without a dollar price shows its figures in the paired token.
-  await expect(cards.filter({ hasText: 'Sat Stack' })).toContainText('cbBTC');
+  // A pair with a Chainlink price shows dollars; a pair without one shows its figures in the paired token.
+  await expect(cards.filter({ hasText: 'Sat Stack' })).toContainText('$46K');
+  await expect(cards.filter({ hasText: 'Night Market' })).toContainText('BNKR');
 
   await page.getByRole('button', { name: 'With privacy' }).click();
   await expect(page).toHaveURL(/privacy=1/);
   await expect(cards).toHaveCount(3);
   await expect(page.getByTestId('coins-grid').locator('[data-privacy="false"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'All', exact: true }).click();
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(7);
 });
 
 test('a plain coin’s page: figures, the tax split, trading on its own pool, and the creator’s one-way privacy switch', async ({ page }) => {
@@ -192,10 +216,128 @@ test('a plain coin’s page: figures, the tax split, trading on its own pool, an
   // Dividends are on for this coin, so the page says what privacy costs a holder.
   await expect(coin.getByTestId('coin-privacy-dividends')).toHaveText('A holder earns no dividend on coins they keep private.');
 
-  // A coin on a pair without a dollar price says so and shows the paired token.
+  // A stock-token pair with a Chainlink price: dollar figures at the pair's price now, and the trade form stays in AAPLc.
   await page.goto('/?tab=plain');
   await page.getByTestId('coins-grid').getByTestId('coin-card').filter({ hasText: 'Orchard' }).click();
-  await expect(page.getByTestId('coin-unpriced')).toContainText('AAPLc has no dollar price on Bootr yet');
-  await expect(page.getByTestId('coin-price')).toContainText('AAPLc');
+  await expect(page.getByTestId('coin-feed-priced')).toHaveText('Dollar figures use AAPLc’s price now ($250) from Chainlink.');
+  await expect(page.getByTestId('coin-price')).toHaveText(/^\$/);
+  await expect(page.getByTestId('coin-stats')).toContainText('$');
   await expect(page.getByTestId('trade-pay-with')).toHaveCount(0);
+  await expect(page.getByTestId('trade-panel')).toContainText('AAPLc');
+
+  // A coin on a pair without a dollar price says so and shows the paired token.
+  await page.goto('/?tab=plain');
+  await page.getByTestId('coins-grid').getByTestId('coin-card').filter({ hasText: 'Night Market' }).click();
+  await expect(page.getByTestId('coin-unpriced')).toContainText('BNKR has no dollar price on Bootr yet');
+  await expect(page.getByTestId('coin-price')).toContainText('BNKR');
+});
+
+test('a plain coin’s chart: candles from its trades, with the candle width and the unit to choose', async ({ page }) => {
+  await page.goto('/?tab=plain');
+  await page.getByTestId('coins-grid').getByTestId('coin-card').filter({ hasText: 'Sat Stack' }).click();
+  const chart = page.getByTestId('coin-chart');
+  await expect(chart.getByTestId('coin-chart-svg')).toBeVisible();
+  await expect(chart.getByTestId('coin-candle').first()).toBeVisible();
+  await expect(chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '15m' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(chart.getByTestId('coin-chart-note')).toContainText('Dollar prices use cbBTC’s price now.');
+  await expect(chart.getByTestId('coin-chart-ohlc')).toContainText('$');
+  await chart.getByRole('group', { name: 'Price in' }).getByRole('button', { name: 'cbBTC' }).click();
+  await expect(chart.getByTestId('coin-chart-ohlc')).not.toContainText('$');
+  await expect(chart.getByTestId('coin-chart-note')).toContainText('cbBTC');
+  const at15m = await chart.getByTestId('coin-candle').count();
+  await chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '1D' }).click();
+  await expect(chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '1D' })).toHaveAttribute('aria-pressed', 'true');
+  // Eight trades over about four hours: one daily candle, or two across midnight UTC.
+  await expect(async () => expect(await chart.getByTestId('coin-candle').count()).toBeLessThanOrEqual(Math.min(2, at15m))).toPass();
+});
+
+/** Loads every page of the home grid (the sentinel loads as the page scrolls; the button is there too). */
+async function loadAll(page: Page) {
+  const end = page.getByText(/^\d+ coins?$/);
+  const more = page.getByRole('button', { name: 'Load more' });
+  await expect(page.locator('ul li a').first()).toBeVisible();
+  for (let i = 0; i < 40; i++) {
+    if (await end.isVisible()) return;
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    if (await more.isVisible()) await more.click({ timeout: 1000 }).catch(() => undefined);
+    await page.waitForTimeout(250);
+  }
+  await expect(end).toBeVisible();
+}
+
+/**
+ * Every card of the grid in order, as `[kind, name, has the Plain coin mark]`. A long grid renders only the rows on
+ * screen, so the page is scrolled down step by step and each card is taken once.
+ */
+async function allCards(page: Page) {
+  const seen = new Map<string, [string, string, boolean]>();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (let i = 0; i < 80; i++) {
+    const rows = await page.locator('ul li a[href^="/token/"], ul li a[href^="/coin/"]').evaluateAll((els) =>
+      els.map((el) => [el.getAttribute('href') ?? '', el.getAttribute('href')?.startsWith('/coin/') ? 'plain' : 'agent', el.querySelector('.truncate')?.textContent ?? '', !!el.querySelector('[data-testid="plain-mark"]')] as const),
+    );
+    for (const [href, kind, name, mark] of rows) if (!seen.has(href)) seen.set(href, [kind, name, mark]);
+    const done = await page.evaluate(() => window.scrollY + window.innerHeight >= document.body.scrollHeight - 2);
+    if (done) break;
+    await page.evaluate(() => window.scrollBy(0, Math.floor(window.innerHeight * 0.6)));
+    await page.waitForTimeout(60);
+  }
+  return [...seen.values()];
+}
+
+test('the home lists: plain coins next to agent coins in Newest, Trending and Market cap, with a Plain coin mark and dollars compared with dollars', async ({ page }) => {
+  await page.goto('/?tab=mcap');
+  await loadAll(page);
+  const cards = await allCards(page);
+  const plain = cards.filter(([kind]) => kind === 'plain');
+  expect(plain.map(([, name]) => name).sort()).toEqual(['Field Notes', 'Harbor', 'Low Tide', 'Night Market', 'Orchard', 'Quiet Ledger', 'Sat Stack']);
+  expect(plain.every(([, , mark]) => mark)).toBe(true);
+  expect(cards.filter(([kind]) => kind === 'agent').length).toBeGreaterThan(0);
+  const names = cards.map(([, name]) => name);
+  // Sat Stack is paired with cbBTC ($46,000 at cbBTC's price), Field Notes with USDC ($27,800): dollars against dollars.
+  expect(names.indexOf('Sat Stack')).toBeLessThan(names.indexOf('Field Notes'));
+  expect(names.indexOf('Orchard')).toBeLessThan(names.indexOf('Harbor'));
+  // A coin on a pair without a dollar price has no dollar market cap: it comes last.
+  expect(names[names.length - 1]).toBe('Night Market');
+
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Newest', exact: true })).toHaveAttribute('aria-current', 'page');
+  await loadAll(page);
+  expect((await allCards(page)).filter(([kind]) => kind === 'plain')).toHaveLength(7);
+
+  await page.goto('/?tab=trending');
+  await expect(page.getByTestId('trending-note')).toBeVisible();
+  await loadAll(page);
+  // Coins traded in the window: Low Tide and Orchard among them; Quiet Ledger last traded days ago.
+  const trending = (await allCards(page)).filter(([kind]) => kind === 'plain').map(([, name]) => name);
+  expect(trending).toContain('Low Tide');
+  expect(trending).not.toContain('Quiet Ledger');
+
+  // Graduation and awake agents are about agent coins only.
+  await page.getByRole('link', { name: 'Graduated', exact: true }).click();
+  await expect(page.locator('a[href^="/token/"]').first()).toBeVisible();
+  await expect(page.getByTestId('coin-card')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Active', exact: true }).click();
+  await expect(page.locator('a[href^="/token/"]').first()).toBeVisible();
+  await expect(page.getByTestId('coin-card')).toHaveCount(0);
+
+  // A plain coin's card opens its own page.
+  await page.goto('/?tab=mcap');
+  await page.getByTestId('coin-card').filter({ hasText: 'Quiet Ledger' }).click();
+  await expect(page).toHaveURL(/\/coin\/0x[0-9a-f]{40}$/i);
+  await expect(page.getByTestId('coin-page')).toBeVisible();
+});
+
+test('search finds plain coins next to agent coins and opens their own page', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('ControlOrMeta+k');
+  const palette = page.getByRole('dialog', { name: 'Search tokens' });
+  await palette.getByRole('combobox').fill('harbor');
+  const hit = palette.getByTestId('search-plain-coin');
+  await expect(hit).toHaveCount(1);
+  await expect(hit).toContainText('Harbor');
+  await expect(hit.getByTestId('plain-mark')).toBeVisible();
+  await hit.click();
+  await expect(page).toHaveURL(/\/coin\/0x[0-9a-f]{40}$/i);
+  await expect(page.getByTestId('coin-page').getByRole('heading', { name: 'Harbor' })).toBeVisible();
 });

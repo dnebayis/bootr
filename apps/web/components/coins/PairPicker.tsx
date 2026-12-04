@@ -2,16 +2,12 @@
 
 import { useState } from 'react';
 import type { Address } from 'viem';
-import { LAUNCH_PAIRS } from '@bootr/shared/launch-pairs';
-import { pairByAddress, pairGroups, pairOffered, type LaunchPair, type PairGroupId, type PairStates } from '@/lib/coins/pairs';
+import { offeredPairs, pairByAddress, pairGroups, pairOffered, type LaunchPair, type PairGroupId, type PairStates } from '@/lib/coins/pairs';
 import { shortAddr } from '@/lib/format';
 import { Input } from '@/components/ui/Field';
 import { CandlestickIcon, CoinsIcon } from '@/components/ui/GlyphIcons';
-import { SearchIcon } from '@/components/ui/Icons';
+import { CheckIcon, SearchIcon } from '@/components/ui/Icons';
 import { cn } from '@/components/ui/cn';
-
-/** Rows shown per group before the creator searches (the stock group alone has 438). */
-const GROUP_LIMIT = 24;
 
 const GROUP_ICON: Record<PairGroupId, typeof CoinsIcon> = { main: CoinsIcon, crypto: CoinsIcon, stock: CandlestickIcon };
 
@@ -21,10 +17,11 @@ export function PairKindIcon({ pair, size = 16, className }: { pair: Pick<Launch
 }
 
 /**
- * The pair picker of a coin without an agent: one radio group over every pair the chain still offers, searchable by
- * ticker, name or address, grouped (ETH and USDC, crypto tokens, stock tokens). A pair the launcher has blocked or the
- * factory no longer has is not in the list (`states`); while the chain has not answered, the whole list is shown and
- * the launcher's own check, when the launch is simulated, has the last word.
+ * The pair picker of a coin without an agent: one radio group over every pair open for new coins, all shown at once as
+ * ticker chips in groups (ETH and USDC, crypto tokens, stock tokens), filtered live by ticker, name or address. Open
+ * means a pair with a dollar price on Bootr (`@bootr/shared/pair-prices`) that the launcher has not blocked and the
+ * factory still has (`states`); while the chain has not answered, every priced pair is shown and the launcher's own
+ * check, when the launch is simulated, has the last word.
  */
 export function PairPicker({
   value,
@@ -42,8 +39,8 @@ export function PairPicker({
   unanswered?: boolean;
 }) {
   const [query, setQuery] = useState('');
-  const searching = query.trim() !== '';
-  const groups = pairGroups(query, states, searching ? {} : { limit: GROUP_LIMIT });
+  const groups = pairGroups(query, states);
+  const offered = offeredPairs(states).length;
   const selected = pairByAddress(value);
   const selectedOpen = !!selected && pairOffered(selected, states);
   const shown = groups.reduce((n, g) => n + g.pairs.length, 0);
@@ -75,7 +72,7 @@ export function PairPicker({
         <Input
           type="search"
           aria-label="Search pairs"
-          placeholder={`Search ${LAUNCH_PAIRS.length} pairs by ticker, name or address`}
+          placeholder={`Search ${offered} pairs by ticker, name or address`}
           className="pl-8"
           value={query}
           autoComplete="off"
@@ -85,43 +82,44 @@ export function PairPicker({
         />
       </div>
 
-      <div className="mt-2 max-h-72 overflow-y-auto rounded-sm border border-hairline" data-testid="pair-list" data-shown={shown}>
+      {/* Every open pair at once, no inner scroll: a grid of ticker chips per group (two columns on a phone). */}
+      <div className="mt-3 flex flex-col gap-3" data-testid="pair-list" data-shown={shown}>
         {groups.length === 0 ? (
-          <p className="px-3 py-4 text-caption text-mute">No pair matches &ldquo;{query.trim()}&rdquo;.</p>
+          <p className="rounded-sm border border-hairline px-3 py-4 text-caption text-mute">No pair matches &ldquo;{query.trim()}&rdquo;.</p>
         ) : (
           groups.map((g) => {
             const Icon = GROUP_ICON[g.id];
             return (
-              <div key={g.id} role="group" aria-label={g.label} data-testid={`pair-group-${g.id}`}>
-                <div className="sticky top-0 z-[1] flex items-center justify-between gap-3 border-b border-hairline bg-canvas-soft px-3 py-1.5 text-micro font-medium text-mute">
-                  <span className="flex items-center gap-1.5">
-                    <Icon size={12} />
-                    {g.label}
-                  </span>
+              <div key={g.id} role="radiogroup" aria-label={g.label} data-testid={`pair-group-${g.id}`}>
+                <div className="mb-1.5 flex items-center gap-1.5 text-micro font-medium text-mute">
+                  <Icon size={12} />
+                  <span>{g.label}</span>
                   <span className="font-mono tabular">{g.total}</span>
                 </div>
-                {g.pairs.map((p) => {
-                  const on = selected?.address === p.address;
-                  return (
-                    <label
-                      key={p.address}
-                      className={cn(
-                        'flex cursor-pointer items-center gap-3 border-b border-hairline px-3 py-1.5 text-sm transition-colors duration-150 last:border-b-0 hover:bg-canvas-sub has-[:focus-visible]:bg-canvas-sub has-[:focus-visible]:shadow-[inset_2px_0_0_var(--accent)]',
-                        on && 'bg-canvas-sub',
-                      )}
-                    >
-                      <input type="radio" name="pair" value={p.address} checked={on} onChange={() => onChange(p)} className="sr-only" />
-                      <span className="w-20 shrink-0 truncate font-mono text-ink">{p.symbol}</span>
-                      <span className="min-w-0 flex-1 truncate text-caption text-mute">{p.name}</span>
-                      {on ? <span className="shrink-0 text-micro font-medium text-ink">Selected</span> : null}
-                    </label>
-                  );
-                })}
-                {g.total > g.pairs.length ? (
-                  <p className="border-b border-hairline px-3 py-1.5 text-micro text-mute last:border-b-0">
-                    {g.pairs.length} of {g.total} shown. Search to find the rest.
-                  </p>
-                ) : null}
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(132px,1fr))]">
+                  {g.pairs.map((p) => {
+                    const on = selected?.address === p.address;
+                    return (
+                      <label
+                        key={p.address}
+                        title={`${p.symbol}: ${p.name}`}
+                        data-testid="pair-chip"
+                        data-selected={on ? 'true' : 'false'}
+                        className={cn(
+                          'relative flex min-w-0 cursor-pointer flex-col rounded-sm border px-2.5 py-1.5 transition-colors duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent',
+                          on ? 'border-ink bg-canvas-sub' : 'border-hairline hover:border-hairline-strong hover:bg-canvas-sub',
+                        )}
+                      >
+                        <input type="radio" name="pair" value={p.address} checked={on} onChange={() => onChange(p)} aria-label={`${p.symbol}, ${p.name}`} className="sr-only" />
+                        <span className="flex items-center justify-between gap-1">
+                          <span className="truncate font-mono text-sm font-medium text-ink">{p.symbol}</span>
+                          {on ? <CheckIcon size={12} className="shrink-0 text-ink" aria-hidden="true" /> : null}
+                        </span>
+                        <span className="truncate text-micro text-mute">{p.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
             );
           })
@@ -131,8 +129,8 @@ export function PairPicker({
         {checking
           ? 'Checking which pairs are open…'
           : unanswered
-            ? 'The chain did not say which pairs are open, so the whole list is shown. The launch checks the pair again before anything is sent.'
-            : 'Only pairs that are open for new coins are listed. The coin trades against this asset for good, and its tax, rewards and dividends are paid in it.'}
+            ? 'The chain did not say which pairs are open, so every pair with a dollar price is shown. The launch checks the pair again before anything is sent.'
+            : 'Listed: the pairs with a dollar price on Bootr that are open for new coins. The coin trades against this asset for good, and its tax, rewards and dividends are paid in it.'}
       </p>
     </fieldset>
   );

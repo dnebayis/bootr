@@ -512,10 +512,25 @@ private balance, which nobody can read from the chain.
 
 | Route | Answers |
 | --- | --- |
-| `GET /coins/list` | Coins with `creator`, `privacy` (`true` / `false`), `paired`, `from` / `to` filters; `sort` = `bumped` (default) / `launched` / `mcap` / `volume24h` / `holders`; `limit`, `after`. `{items, pageInfo, readAt}`. |
-| `GET /coin/:id` | `{coin, privacy, feeSlots, fees, trades, readAt, indexedAt}`: the row, the privacy state with `wrappedTotal` and `vaultBalance`, the slots, credited and claimed per kind with `toProtocolUsd`, the last 20 trades. 404 for anything that is not a coin of this path. |
+| `GET /coins/list` | Coins with `creator`, `privacy` (`true` / `false`), `paired`, `from` / `to` filters; `sort` = `bumped` (default) / `launched` / `mcap` / `volume24h` / `holders`; `limit`, `after`. `{items, pageInfo, readAt}`. Each item has `usd` (below); `mcap` and `volume24h` sort by those dollar figures, a coin without one last. |
+| `GET /coin/:id` | `{coin, privacy, feeSlots, fees, trades, readAt, indexedAt}`: the row with `usd`, the privacy state with `wrappedTotal` and `vaultBalance`, the slots, credited and claimed per kind with `toProtocolUsd`, the last 20 trades. 404 for anything that is not a coin of this path. |
+| `GET /coin/:id/chart` | Candles from the coin's trades: `interval` = `5m` / `15m` (default) / `1h` / `4h` / `1d`, oldest first, at most 500, each with open, high, low and close in the pair token and in dollars (`usdAt`: `trade` on ETH and USDC pairs, `now` on a feed-priced pair, null without a price), volume and trades. An untraded coin answers an empty list. |
 | `GET /coin/:id/privacy` | The coin's wrapper activity, newest first (`kind`, `limit`, `after`). |
+| `GET /coins/trending` | The filters of `/coins/list`; coins ranked by the trending score agent coins use (`@bootr/shared/trending`), each with `usd` and `trending`. |
+| `GET /coins/search?q=` | Up to 20 coins by name, symbol, address or creator address, largest dollar market cap first. |
+| `GET /coins/leaderboards/:board` | `volume` (`24h` / `7d` / `all`) and `holders` (`now`), ranked like `/leaderboards/:board`; a pair without a price is left out of `volume`. |
+| `GET /coins/held/:owner` | The coins an address holds a public balance of, with `valueUsd` where the pair has a price. |
+| `GET /coins/pair-prices` | `{prices, readAt}`: the dollar price of each priced pair asset now, by lowercase address. |
 | `GET /wallet/:address/privacy` | `{address, coins, history}`: every coin with privacy the address has a public record with (its coin balance and its record), and its rows of wrapper activity with `role` (`wrapped`, `paid`, `unwrapped`, `received`, `sent`). |
+
+**Dollars for every priced pair.** The pair assets with a dollar price are listed once, in `@bootr/shared/pair-prices`
+(Chainlink feeds on Base; USDC at one dollar); the launch form offers only those. `src/api/pair-prices.ts` reads the
+feeds with one multicall at most once a minute and drops an answer that is not positive, older than the feed's
+`maxAgeSec` or from an older round, as the supervisor does with `CHAINLINK_MAX_AGE_SECONDS`. `usd` on each coin is
+`{source, pairUsd, pairUsdAt, priceUsd, marketCapUsd, volume24hUsd, volumeTotalUsd, feesTotalUsd}`: the indexer's own
+columns on ETH and USDC pairs (`source` `indexer`), the pair-token figures times the pair's price now on a feed-priced
+pair (`feed`), and all null on a pair without a price, whose figures stay in the pair token. These routes are API code
+only: no new `DATABASE_SCHEMA`, and no agent route reads them.
 
 `/stream` carries no hints for these coins. **Deploying this needs a new `DATABASE_SCHEMA`** (new tables, new indexing
 code, and, once the addresses are set, new sources: each is part of Ponder's build id), through the routine of

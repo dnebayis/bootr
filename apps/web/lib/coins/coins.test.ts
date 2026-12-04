@@ -8,9 +8,9 @@ import { plainCoinsEnabled } from './feature';
 import { MOCK_COIN_TERMS } from './launch';
 import { buildCoinContractMetadata, coinDescriptionOf, coinLinksOf, coinMetadataJson, launchIdOfContext } from './metadata';
 import { mockCoins } from './mock';
-import { ETH_PAIR, offeredPairs, pairByAddress, pairGroups, pairMatches, pairOffered, pairReadsAnswered, pairStatesFrom, type PairState } from './pairs';
+import { ETH_PAIR, PRICED_LAUNCH_PAIRS, offeredPairs, pairByAddress, pairGroups, pairMatches, pairOffered, pairReadsAnswered, pairStatesFrom, type PairState } from './pairs';
 import { coinBounds, coinPerTradeLines, coinSettingsProblems, coinStringProblems, coinTradeSplit, devBuyChoices, protocolFeePct, type CoinSettingsInput } from './settings';
-import { circulatingCoins, coinListQuery, coinMarketCap, coinPoolKey, coinPriceLabel, coinTaxLabel, coinTaxParts, coinVolume } from './view';
+import { circulatingCoins, coinDollars, coinFeesTotal, coinListQuery, coinMarketCap, coinPoolKey, coinPriceLabel, coinPriceNote, coinTaxLabel, coinTaxParts, coinVolume } from './view';
 
 const CREATOR = '0x1111111111111111111111111111111111111111' as Address;
 const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as Address;
@@ -51,12 +51,21 @@ describe('the feature switch', () => {
 });
 
 describe('the pair picker', () => {
-  it('lists every pair, ETH first, then USDC, the crypto tokens and the stock tokens', () => {
+  it('lists every pair with a dollar price, ETH first, then USDC, the crypto tokens and the stock tokens', () => {
     const groups = pairGroups('');
     expect(groups.map((g) => g.id)).toEqual(['main', 'crypto', 'stock']);
     expect(groups[0]!.pairs.map((p) => p.symbol)).toEqual(['ETH', 'USDC']);
-    expect(groups.reduce((n, g) => n + g.total, 0)).toBe(LAUNCH_PAIRS.length);
+    expect(groups.reduce((n, g) => n + g.total, 0)).toBe(PRICED_LAUNCH_PAIRS.length);
     expect(LAUNCH_PAIRS.length).toBe(457);
+    // 12 crypto pairs (ETH and USDC among them) and 19 stock pairs have a Chainlink price on Base.
+    expect(PRICED_LAUNCH_PAIRS.filter((p) => p.kind === 'crypto')).toHaveLength(12);
+    expect(PRICED_LAUNCH_PAIRS.filter((p) => p.kind === 'stock')).toHaveLength(19);
+    expect(groups[1]!.pairs.map((p) => p.symbol)).toEqual(['cbBTC', 'cbDOGE', 'cbXRP', 'cbLTC', 'cbADA', 'cbZEC', 'cbHYPE', 'VVV', 'AERO', 'MORPHO']);
+    // A pair without a price is not offered, though a coin already on it keeps its pair.
+    const bnkr = LAUNCH_PAIRS.find((p) => p.symbol === 'BNKR')!;
+    expect(pairOffered(bnkr, null)).toBe(false);
+    expect(pairGroups('bnkr')).toEqual([]);
+    expect(pairByAddress(bnkr.address)?.symbol).toBe('BNKR');
     expect(groups[2]!.pairs.every((p) => p.kind === 'stock')).toBe(true);
     expect(ETH_PAIR.address).toBe(zeroAddress);
   });
@@ -76,7 +85,7 @@ describe('the pair picker', () => {
   it('caps a group and still says how many matched', () => {
     const stock = pairGroups('', null, { limit: 10 }).find((g) => g.id === 'stock')!;
     expect(stock.pairs).toHaveLength(10);
-    expect(stock.total).toBe(438);
+    expect(stock.total).toBe(19);
   });
 
   it('does not offer a pair the launcher blocked or the factory no longer has', () => {
@@ -91,7 +100,7 @@ describe('the pair picker', () => {
     expect(pairOffered(aapl, states)).toBe(false);
     expect(pairGroups('', states)[0]!.pairs.map((p) => p.symbol)).toEqual(['ETH']);
     expect(pairGroups('aapl', states)).toEqual([]);
-    expect(offeredPairs(states)).toHaveLength(455);
+    expect(offeredPairs(states)).toHaveLength(PRICED_LAUNCH_PAIRS.length - 2);
     expect(coinSettingsProblems(input({ pair: USDC }), bounds, policy, states)[0]).toMatchObject({ field: 'pair', message: expect.stringContaining('USDC is not open') });
   });
 
@@ -199,16 +208,36 @@ describe('a coin’s texts', () => {
 describe('how a coin is shown', () => {
   const list = mockCoins.list({}, null, 50).items;
   const priced = list.find((c) => c.pairedSymbol === 'ETH')!;
-  const unpriced = list.find((c) => c.pairedSymbol === 'cbBTC')!;
+  const fed = list.find((c) => c.pairedSymbol === 'cbBTC')!;
+  const unpriced = list.find((c) => c.pairedSymbol === 'BNKR')!;
 
   it('uses dollars where the pair has a dollar price and the paired token elsewhere', () => {
     expect(coinPriceLabel(priced)).toMatch(/^\$/);
-    expect(coinPriceLabel(unpriced)).toMatch(/ cbBTC$/);
+    expect(coinPriceLabel(unpriced)).toMatch(/ BNKR$/);
     expect(coinMarketCap(priced)).toMatchObject({ label: 'Market cap', usd: priced.marketCapUsd });
-    expect(coinMarketCap(unpriced).value).toMatch(/ cbBTC$/);
+    expect(coinMarketCap(unpriced).value).toMatch(/ BNKR$/);
     expect(coinMarketCap(unpriced).usd).toBeNull();
     expect(coinVolume(priced).label).toBe('Volume 24h');
     expect(coinVolume(unpriced)).toMatchObject({ label: 'Volume, all time', usd: null });
+    expect(coinPriceNote(priced)).toBeNull();
+    expect(coinPriceNote(unpriced)).toBe('BNKR has no dollar price on Bootr yet, so this coin’s figures are in BNKR.');
+    // cbBTC has a Chainlink price: the indexer's `usd` block turns its figures into dollars, at cbBTC's price now.
+    expect(fed.pairedPriced).toBe(false);
+    expect(coinPriceLabel(fed)).toMatch(/^\$/);
+    expect(coinMarketCap(fed).usd).toBeCloseTo(0.92 * 50_000, 6);
+    expect(coinVolume(fed).label).toBe('Volume 24h');
+    expect(coinFeesTotal(fed).usd).toBeGreaterThan(0);
+    expect(coinPriceNote(fed)).toBe('Dollar figures use cbBTC’s price now ($50,000) from Chainlink.');
+  });
+
+  it('an indexer without the `usd` block still gives dollars on ETH and USDC pairs and the pair token elsewhere', () => {
+    const old = { ...fed, usd: undefined };
+    expect(coinDollars(old)).toBeNull();
+    expect(coinMarketCap(old).value).toMatch(/ cbBTC$/);
+    const oldPriced = { ...priced, usd: undefined };
+    expect(coinDollars(oldPriced)).toMatchObject({ source: 'indexer', marketCapUsd: priced.marketCapUsd });
+    // A `usd` block of a pair whose feed went stale is no dollar figure.
+    expect(coinDollars({ ...fed, usd: { ...fed.usd!, source: null, priceUsd: null, marketCapUsd: null } })).toBeNull();
     expect(circulatingCoins({ totalSupply: (10n ** 27n).toString(), deadBalance: (10n ** 26n).toString() })).toBe(900_000_000);
   });
 
@@ -271,7 +300,8 @@ describe('the docs section of coins without an agent', () => {
     expect(text).toMatch(/Nobody can switch it off/);
     expect(text).toMatch(/earns no dividend on coins they keep private/);
     expect(text).not.toMatch(/anonymous|untraceable/i);
-    expect(text).toContain('457 pairs');
+    expect(text).toContain('with a dollar price on Base (31 pairs)');
+    expect(text).toContain('a pair without one is not offered');
     expect(text).toContain('ends in \`bbbb\`');
   });
 

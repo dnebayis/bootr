@@ -21,6 +21,35 @@ import { ArrowUpRightIcon } from '@/components/ui/Icons';
 import { XLinkedBadge } from '@/components/token/XLinkedBadge';
 import { CoinLabel, Rows } from './ProfileView';
 import { isClankerSource } from '@/lib/launch-source';
+import { plainCoinsOn } from '@/lib/coins/feature';
+import { useCoinsByCreator } from '@/lib/coins/indexer';
+import type { Coin } from '@/lib/coins/types';
+import { coinMarketCap } from '@/lib/coins/view';
+import { PlainMark } from '@/components/coins/PlainMark';
+
+/** A coin this address launched without an agent: its own page, the Plain coin mark, its pair and market cap. */
+export function PlainCoinRow({ coin }: { coin: Coin }) {
+  const cap = coinMarketCap(coin);
+  return (
+    <li className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4" data-testid="profile-plain-coin">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Link href={`/coin/${coin.id}`} className="hover:text-link">
+          <CoinLabel token={coin} />
+        </Link>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-[38px]">
+          <PlainMark />
+          <span className="text-caption text-mute">Trades against {coin.pairedSymbol}</span>
+        </div>
+      </div>
+      <dl className="flex shrink-0 items-baseline gap-5 pl-[38px] font-mono tabular sm:pl-0 sm:text-right">
+        <div>
+          <dt className="text-micro text-mute">{cap.label}</dt>
+          <dd className="text-sm text-ink">{cap.value}</dd>
+        </div>
+      </dl>
+    </li>
+  );
+}
 
 function CoinLinks({ coin }: { coin: CreatorCoin }) {
   const links = useCoinLinks(coin.metadata);
@@ -81,6 +110,8 @@ function CoinRow({ coin }: { coin: CreatorCoin }) {
 export function PublicProfileView({ address }: { address: string }) {
   const valid = isAddress(address, { strict: false });
   const q = useCreatorProfile(valid ? address : undefined);
+  const plain = useCoinsByCreator(valid ? address : undefined, plainCoinsOn);
+  const plainCoins = plain.data ?? [];
   const { address: wallet } = useConnection();
   const own = !!wallet && wallet.toLowerCase() === address.toLowerCase();
 
@@ -107,7 +138,7 @@ export function PublicProfileView({ address }: { address: string }) {
       ) : (
         <>
           <StatRow className="grid-cols-2 lg:grid-cols-4">
-            <StatTile label="Coins launched" value={p ? p.totals.coins : '—'} />
+            <StatTile label="Coins launched" value={p ? p.totals.coins + plainCoins.length : '—'} />
             <StatTile label="Agents" value={p ? p.totals.agents : '—'} />
             <StatTile label="Fees earned" value={p ? usd(p.totals.earnedUsd, { compact: false }) : '—'} />
             <StatTile label="Fees claimed" value={p ? usd(p.totals.claimedUsd, { compact: false }) : '—'} />
@@ -116,12 +147,15 @@ export function PublicProfileView({ address }: { address: string }) {
           <Panel title="Coins launched" bodyClassName="p-0">
             {q.isPending ? (
               <Rows />
-            ) : !p?.coins.length ? (
+            ) : !p?.coins.length && plainCoins.length === 0 ? (
               <Empty>No coin has been launched from this address.</Empty>
             ) : (
               <ul className="divide-y divide-hairline">
-                {p.coins.map((c) => (
+                {p?.coins.map((c) => (
                   <CoinRow key={c.id} coin={c} />
+                ))}
+                {plainCoins.map((c) => (
+                  <PlainCoinRow key={c.id} coin={c} />
                 ))}
               </ul>
             )}
