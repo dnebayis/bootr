@@ -122,6 +122,7 @@ Behind one switch, `NEXT_PUBLIC_COIN_LAUNCHER_ADDRESS` (`lib/coins/feature.ts`);
 - **Trade**: `CoinTradePanel` in `components/token/TradePanel.tsx` is the shared trade form with the coin’s pool key built from the indexer’s row (`coinPoolKey`: pair, tick spacing, hook; refused unless it hashes to the coin’s pool id) and a `TradeMarket` (pair symbol and decimals, each side’s tax). `PoolKey.paired` tells `lib/swap/core.ts` which side is the paired asset when it is not ETH, WETH or USDC.
 - **Privacy** (`components/coins/CoinPrivacyPanel.tsx`): state (whether on, the total kept private, counts) and the creator’s one-way `enablePrivacy`; its `actions` are the holder’s own controls (`PrivateActions.tsx`, loaded with `next/dynamic`).
 - **A holder’s private balance** (`lib/coins/private/`, an experiment): the balance on request, Keep private (approval and `wrap`, sent with wagmi), Take out and Send privately. `flow.ts` is the step machine (done only after a confirmed transaction), `problems.ts` turns every revert of Inco’s wrapper, factory, the coin and the executor into a sentence, `fee.ts` shows Inco’s `getFee()` on a send, `amounts.ts` holds an amount to what the holder is known to have. Inco’s SDK (`@inco/ctoken` 0.2.0, MIT, with `@inco/lightning-js` 1.1.3, Apache-2.0) is imported by `inco.ts` alone and only through `import()` (`use-private.ts`), when a holder reads a balance, takes out or sends; a test holds that. Each live step reads Inco’s pause and blocklist and simulates before the wallet asks; the SDK’s transactions are dry-run by the wrapped wallet transport in `inco.ts`. The balance reading, Take out and Send privately need Inco’s service (its signers and their encryption keys), so they cannot complete on a local fork; Keep private and every read are plain chain calls.
+- **A recipient's share** (`components/coins/CoinWithdraw.tsx`, `lib/coins/claims.ts`, `use-withdraw.ts`): a connected wallet that is the recipient of the coin's creator row or an extra recipient row sees "Your share": the fee escrow's own balance for it (`owed(wallet, asset)`, read from the chain) in the paired asset, and in the coin when the escrow holds some for it, with Withdraw = `claimFor(wallet, asset)` on the escrow the launcher names (`feeEscrow()`), simulated first, reverts in words (`withdrawProblem`). The escrow keeps one balance per recipient and asset across every coin of the factory, and the page says so. The platform's row is withdrawn from the console. Changing a row's recipient is not offered (the agent coins' pages do not offer it either).
 - **Wallet page** (`components/coins/WalletPrivacyView.tsx`): `/wallet` (connected address, private balances on request) and `/wallet/<address>` (read-only), from the indexer’s `GET /wallet/:address/privacy`; linked from the account menu. Both answer 404 with the switch unset.
 - **Mock mode**: `lib/coins/mock.ts` seeds six coins and takes mock launches; the terms are the deploy script’s defaults. `lib/coins/private/mock.ts` fakes private balances and confirmations (every mock account starts with 20,000 QLED kept private and a private send each way); `localStorage['bootr:mock-inco']` = `slow`, `down` or `paused` plays Inco’s states, and a send to `0x…B10c` meets the blocklist.
 - **Tests**: `lib/coins/*.test.ts` (vitest); `e2e/plain-coins-off.spec.ts` in the main e2e build (switch unset: nothing shows); `e2e-plain/` with its own build, `pnpm --filter web exec playwright test -c playwright.plain.config.ts` (run it apart from the main suite: both build into `.next`).
@@ -257,6 +258,24 @@ transfer to the kernel). `pauseAgent/unpauseAgent` are creator-only on-chain, so
 "Platform fees" lists, per coin from the indexer's agent list, the platform recipient (last reward recipient in
 `tokenRewards`) and its claimable balances, with per-balance Claim and a sequential "Claim all"; any wallet may send
 these (`claim` is permissionless and pays the recipient).
+
+With `NEXT_PUBLIC_COIN_LAUNCHER_ADDRESS` set, three more panels follow "Launch fee" (`lib/coins/admin.ts`; every write
+is simulated from the connected wallet first, reverts in words by `ownerWriteProblem`; mock mode changes `mockCoinAdmin`):
+
+- **Coin launcher** (`CoinLauncherPanel.tsx`): owner and pending owner, `pause` / `unpause`, `setCoinDefaults` (platform
+  share and recipient, tax bounds, creator rows; checked like the contract, under `minPlatformBps`), `setLaunchFee`
+  (at most `MAX_LAUNCH_FEE_WEI`), `setWrapperFactory` to zero ("Turn private launches off") or to Inco's wrapper factory,
+  and `setQuoteBlocked` per pair of `@bootr/shared/launch-pairs`. `minPlatformBps`, `setDevBuyRoute`, `rescue` and
+  ownership transfers are not sent from the site.
+- **Launch factory** (`LaunchFactoryPanel.tsx`): owner, pending owner, price updater, `launchCreationEnabled`, the
+  protocol fee recipient and `taxPolicy()`, read-only; `acceptOwnership` for the connected pending owner is the only write.
+  The start-tick mirror's last run comes from the supervisor's `/health` through `GET /api/admin/start-ticks` (admin
+  session, server-side, `SUPERVISOR_URL`), and the pairs whose start tick is more than 3000 ticks from the source
+  factory's are read from both factories' `quoteConfig`.
+- **Platform fees from coins without an agent** (`CoinPlatformFees.tsx`): the escrow's balances (`owed`) of the launcher's
+  platform recipient, the factory's protocol fee recipient and any earlier one the indexer credited, per asset, each with
+  Withdraw (`claimFor(recipient, asset)`, any wallet, pays the recipient), and the indexer's dollar totals of both shares
+  (GraphQL `coinFeeBalances`).
 
 ## Rendering notes
 
