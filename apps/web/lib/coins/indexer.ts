@@ -51,16 +51,15 @@ export async function fetchCoinSearch(q: string): Promise<Coin[]> {
   return (await read<{ items: Coin[] }>(`/coins/search?q=${encodeURIComponent(q.trim())}`)).items;
 }
 
-/** `GET /coin/:id/chart`, or null for an address that is not a coin of this path. */
-export async function fetchCoinChart(id: string, interval: CoinChartInterval): Promise<CoinChart | null> {
+/** `GET /coin/:id/chart`. Asked on a coin's page only, so any answer but a chart (a 404 included) is an error, not "no trades". */
+export async function fetchCoinChart(id: string, interval: CoinChartInterval): Promise<CoinChart> {
   if (env.useMock) {
     await delay();
-    return mockCoins.chart(id, interval);
+    const chart = mockCoins.chart(id, interval);
+    if (!chart) throw new Error(`No chart for ${id}`);
+    return chart;
   }
-  const res = await fetch(`${env.indexerUrl}/coin/${id.toLowerCase()}/chart?interval=${interval}`);
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Indexer responded ${res.status} for /coin/${id}/chart`);
-  return (await res.json()) as CoinChart;
+  return read<CoinChart>(`/coin/${id.toLowerCase()}/chart?interval=${interval}`);
 }
 
 /** `GET /coins/leaderboards/:board`: the volume and holders boards of these coins. */

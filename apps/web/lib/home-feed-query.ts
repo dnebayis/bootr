@@ -15,6 +15,21 @@ import type { BoardId, BoardPeriod, TokenTab } from './types';
 
 type FeedPage = { items: FeedItem[]; next: MergeCursor | string | null };
 
+const NOTHING = { items: [], pageInfo: { endCursor: null, hasNextPage: false } };
+
+/**
+ * A plain-coin read that failed counts as no plain coin rather than failing the list: the agent coins, which most of the
+ * site is about, still show. The next refetch asks again.
+ */
+async function plainOrNothing<T extends { items: unknown[]; pageInfo: { endCursor: string | null; hasNextPage: boolean } }>(read: Promise<T>): Promise<T> {
+  try {
+    return await read;
+  } catch (err) {
+    console.warn('[home] plain coins did not load', err);
+    return NOTHING as unknown as T;
+  }
+}
+
 /** The home grid of a tab with filters: `{pages: [{items: FeedItem[]}]}`. */
 export function useHomeFeed(tab: TokenTab, filters: TokenFilters) {
   const plain = plainCoinsOn ? plainSourceOf(tab, filters) : null;
@@ -28,7 +43,7 @@ export function useHomeFeed(tab: TokenTab, filters: TokenFilters) {
       const { items, next } = await mergePage(
         pageParam as MergeCursor | null,
         (after) => fetchTokens(tab, after, PAGE_SIZE, filters),
-        (after) => (plain.trending ? fetchCoinsTrending(plain.filters, after, PAGE_SIZE) : fetchCoins(plain.filters, after, PAGE_SIZE)),
+        (after) => plainOrNothing(plain.trending ? fetchCoinsTrending(plain.filters, after, PAGE_SIZE) : fetchCoins(plain.filters, after, PAGE_SIZE)),
         mergeOrder(mergeSort(tab, filters)),
         PAGE_SIZE,
       );
@@ -48,7 +63,14 @@ export function useBoard(board: BoardId, period: BoardPeriod) {
     queryKey: [...qk.leaderboard(board, period), plain ? 'with-plain' : 'agents'],
     queryFn: async () => {
       if (!plain) return fetchLeaderboard(board, period);
-      const [agents, coins] = await Promise.all([fetchLeaderboard(board, period), fetchCoinBoard(board as 'volume' | 'holders', period)]);
+      const [agents, coins] = await Promise.all([
+        fetchLeaderboard(board, period),
+        // As in the lists: a failed plain read leaves the agent board as it is.
+        fetchCoinBoard(board as 'volume' | 'holders', period).catch((err: unknown) => {
+          console.warn('[leaderboards] plain coins did not load', err);
+          return { ranked: 0, unknown: 0, items: [] };
+        }),
+      ]);
       return mergeBoard(agents, coins);
     },
     staleTime: 15_000,
