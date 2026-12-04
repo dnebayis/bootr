@@ -12,9 +12,9 @@ scripts/local-fork/run.sh handover  # print the hand-over values of the last run
 scripts/local-fork/run.sh stop      # stop what --keep left running
 ```
 
-A run takes about two minutes when the fork block's state is already on this machine, and six to eight minutes
-otherwise: the factory's deploy script reads about 460 token accounts through the fork from a public endpoint, and
-`base-anvil` keeps what it read on disk per fork block. The fork block is the latest block rounded down to 30,000
+A run takes two to eight minutes when the fork block's state is already on this machine, and about fifteen otherwise
+(measured on `https://mainnet.base.org`): the factory's deploy script reads about 460 token accounts through the fork
+from a public endpoint, and `base-anvil` keeps what it read on disk per fork block. The fork block is the latest block rounded down to 30,000
 (100 minutes), so a second run within that window is a fast one.
 
 ## What it needs
