@@ -1,13 +1,14 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { formatUnits, isAddress, type Address } from 'viem';
 import { useConnection } from 'wagmi';
 import { addresses } from '@bootr/shared/addresses';
 import { chainBadge, explorer } from '@/lib/chains';
-import { useCoin } from '@/lib/coins/indexer';
+import { COIN_WAIT_SHOWN_MS, useCoin } from '@/lib/coins/indexer';
 import { coinDescriptionOf, coinLinksOf } from '@/lib/coins/metadata';
 import type { Coin, CoinDetail, CoinFeeKind, CoinTrade } from '@/lib/coins/types';
 import { coinFeesTotal, coinMarketCap, coinPoolKey, coinPriceLabel, coinTaxLabel, coinTaxParts, coinVolume } from '@/lib/coins/view';
@@ -75,6 +76,18 @@ function NotFound({ address, reason }: { address: string; reason: string }) {
       <Link href="/?tab=plain" className="text-link hover:underline">
         Back to plain coins
       </Link>
+    </div>
+  );
+}
+
+/** A coin the indexer has not recorded yet, while the page keeps asking: what a creator sees right after launching. */
+function WaitingForCoin({ address }: { address: string }) {
+  return (
+    <div className="flex flex-col items-start gap-3 py-16" role="status" aria-live="polite" data-testid="coin-waiting">
+      <Isometric kind="blueprint" size={64} className="text-mute" />
+      <span className="font-mono text-caption text-mute">{shortAddr(address)}</span>
+      <h1 className="text-display-md font-semibold text-ink">Setting up this coin’s page…</h1>
+      <p className="text-sm text-mute">A coin that was just launched shows up here within a few seconds. This page updates by itself.</p>
     </div>
   );
 }
@@ -222,6 +235,7 @@ export function CoinView({ address }: { address: string }) {
   const valid = isAddress(address, { strict: false });
   const { data, isPending, isError, refetch } = useCoin(valid ? address : undefined);
   const now = useNow();
+  const [openedAt] = useState(() => Date.now());
   const { address: wallet } = useConnection();
 
   if (!valid) return <NotFound address={address} reason="That is not a valid coin address." />;
@@ -232,6 +246,7 @@ export function CoinView({ address }: { address: string }) {
         The indexer did not respond.
       </Empty>
     );
+  if (!data && (now === 0 || now - openedAt < COIN_WAIT_SHOWN_MS)) return <WaitingForCoin address={address} />;
   if (!data) return <NotFound address={address} reason="It may be a coin with an agent, which has its own page, or the indexer has not seen it yet." />;
 
   const { coin, privacy } = data;

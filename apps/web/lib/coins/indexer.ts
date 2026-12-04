@@ -95,6 +95,18 @@ export function useCoinFeed(filters: CoinListFilters, enabled = true) {
   });
 }
 
+/** How long a coin the indexer has not seen yet is asked for again every few seconds: a launch lands on its page before the indexer has taken its block. */
+const COIN_WAIT_TRIES = 40;
+const COIN_WAIT_MS = 3_000;
+/** How long the coin page shows "setting up" before it says "not found" (the polling above lasts about as long). */
+export const COIN_WAIT_SHOWN_MS = COIN_WAIT_TRIES * COIN_WAIT_MS;
+
 export function useCoin(id: string | undefined) {
-  return useQuery({ queryKey: coinKeys.coin(id ?? ''), queryFn: () => fetchCoin(id!), enabled: !!id, refetchInterval: 20_000 });
+  return useQuery({
+    queryKey: coinKeys.coin(id ?? ''),
+    queryFn: () => fetchCoin(id!),
+    enabled: !!id,
+    // Not found yet: ask again every 3 s for about two minutes (a coin just launched), then at the usual pace.
+    refetchInterval: (query) => (query.state.data === null && query.state.dataUpdateCount < COIN_WAIT_TRIES ? COIN_WAIT_MS : 20_000),
+  });
 }
