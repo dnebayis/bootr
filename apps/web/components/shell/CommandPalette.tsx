@@ -4,6 +4,10 @@ import { Command } from 'cmdk';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useSearch } from '@/lib/indexer';
+import { plainCoinsOn } from '@/lib/coins/feature';
+import { useCoinSearch } from '@/lib/coins/indexer';
+import { coinDollars, coinMarketCap } from '@/lib/coins/view';
+import { PlainMark } from '@/components/coins/PlainMark';
 import { shortAddr, usd } from '@/lib/format';
 import { OPEN_SEARCH_EVENT } from './search-events';
 import { NAV_ITEMS } from './nav-items';
@@ -15,6 +19,7 @@ export function CommandPalette() {
   const [debounced, setDebounced] = useState('');
   const router = useRouter();
   const search = useSearch(debounced);
+  const coinSearch = useCoinSearch(debounced, plainCoinsOn);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -47,7 +52,12 @@ export function CommandPalette() {
     router.push(href);
   };
 
-  const results = search.data ?? [];
+  // Both kinds of coin, largest dollar market cap first; a plain coin without a dollar figure after the rest.
+  const results = [
+    ...(search.data ?? []).map((t) => ({ kind: 'agent' as const, id: t.id, cap: t.marketCapUsd, token: t })),
+    ...(plainCoinsOn ? (coinSearch.data ?? []) : []).map((c) => ({ kind: 'plain' as const, id: c.id, cap: coinDollars(c)?.marketCapUsd ?? -Infinity, coin: c })),
+  ].sort((a, b) => b.cap - a.cap);
+  const fetching = search.isFetching || (plainCoinsOn && coinSearch.isFetching);
 
   return (
     <Command.Dialog
@@ -68,27 +78,45 @@ export function CommandPalette() {
         <kbd className="rounded-xs border border-hairline px-1 font-mono text-micro text-mute">esc</kbd>
       </div>
       <Command.List className="max-h-[min(420px,60vh)] overflow-y-auto p-2">
-        {debounced && !search.isFetching && results.length === 0 ? (
+        {debounced && !fetching && results.length === 0 ? (
           <Command.Empty className="px-3 py-8 text-center text-sm text-mute">No tokens match “{debounced}”.</Command.Empty>
         ) : null}
         {results.length > 0 ? (
           <Command.Group heading="Tokens" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-caption [&_[cmdk-group-heading]]:text-mute">
-            {results.map((t) => (
-              <Command.Item
-                key={t.id}
-                value={t.id}
-                onSelect={() => go(`/token/${t.id}`)}
-                className="flex cursor-pointer items-center gap-3 rounded-sm px-2 py-2 data-[selected=true]:bg-canvas-sub data-[selected=true]:shadow-[inset_2px_0_0_var(--accent)]"
-              >
-                <TokenImage src={t.image} symbol={t.symbol} size={24} className="rounded-xs" />
-                <span className="min-w-0 flex-1 truncate text-sm text-ink">
-                  {t.name} <span className="font-mono text-caption text-mute">${t.symbol}</span>
-                </span>
-                {t.xHandle ? <span className="hidden font-mono text-caption text-mute sm:inline">@{t.xHandle}</span> : null}
-                <span className="font-mono text-caption text-mute tabular">{usd(t.marketCapUsd)}</span>
-                <span className="hidden font-mono text-caption text-mute sm:inline">{shortAddr(t.id, 4, 4)}</span>
-              </Command.Item>
-            ))}
+            {results.map((r) =>
+              r.kind === 'agent' ? (
+                <Command.Item
+                  key={r.id}
+                  value={r.id}
+                  onSelect={() => go(`/token/${r.id}`)}
+                  className="flex cursor-pointer items-center gap-3 rounded-sm px-2 py-2 data-[selected=true]:bg-canvas-sub data-[selected=true]:shadow-[inset_2px_0_0_var(--accent)]"
+                >
+                  <TokenImage src={r.token.image} symbol={r.token.symbol} size={24} className="rounded-xs" />
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink">
+                    {r.token.name} <span className="font-mono text-caption text-mute">${r.token.symbol}</span>
+                  </span>
+                  {r.token.xHandle ? <span className="hidden font-mono text-caption text-mute sm:inline">@{r.token.xHandle}</span> : null}
+                  <span className="font-mono text-caption text-mute tabular">{usd(r.token.marketCapUsd)}</span>
+                  <span className="hidden font-mono text-caption text-mute sm:inline">{shortAddr(r.id, 4, 4)}</span>
+                </Command.Item>
+              ) : (
+                <Command.Item
+                  key={r.id}
+                  value={r.id}
+                  onSelect={() => go(`/coin/${r.id}`)}
+                  data-testid="search-plain-coin"
+                  className="flex cursor-pointer items-center gap-3 rounded-sm px-2 py-2 data-[selected=true]:bg-canvas-sub data-[selected=true]:shadow-[inset_2px_0_0_var(--accent)]"
+                >
+                  <TokenImage src={r.coin.image} symbol={r.coin.symbol} size={24} className="rounded-xs" />
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink">
+                    {r.coin.name} <span className="font-mono text-caption text-mute">${r.coin.symbol}</span>
+                  </span>
+                  <PlainMark className="shrink-0" />
+                  <span className="font-mono text-caption text-mute tabular">{coinMarketCap(r.coin).value}</span>
+                  <span className="hidden font-mono text-caption text-mute sm:inline">{shortAddr(r.id, 4, 4)}</span>
+                </Command.Item>
+              ),
+            )}
           </Command.Group>
         ) : null}
         {!debounced ? (

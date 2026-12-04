@@ -142,6 +142,8 @@ export function coinListQuery(filters: CoinListFilters, after: string | null, li
   if (filters.sort && filters.sort !== 'bumped') q.set('sort', filters.sort);
   if (filters.privacy !== undefined) q.set('privacy', String(filters.privacy));
   if (filters.creator) q.set('creator', filters.creator.toLowerCase());
+  if (filters.from !== undefined) q.set('from', String(filters.from));
+  if (filters.to !== undefined) q.set('to', String(filters.to));
   if (after) q.set('after', after);
   return q.toString();
 }

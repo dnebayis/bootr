@@ -301,7 +301,13 @@ function stored(id: string): CoinDetail | undefined {
 function matching(filters: CoinListFilters): Coin[] {
   return coins()
     .map(withUsd)
-    .filter((c) => (filters.privacy === undefined || c.privacy === filters.privacy) && (!filters.creator || c.creator.toLowerCase() === filters.creator.toLowerCase()));
+    .filter(
+      (c) =>
+        (filters.privacy === undefined || c.privacy === filters.privacy) &&
+        (!filters.creator || c.creator.toLowerCase() === filters.creator.toLowerCase()) &&
+        (filters.from === undefined || c.launchedAt >= filters.from) &&
+        (filters.to === undefined || c.launchedAt <= filters.to),
+    );
 }
 
 /** The mock trending score of a coin, as `/coins/trending` scores it: its wallets in the window, dollars as `usd` gives them. */

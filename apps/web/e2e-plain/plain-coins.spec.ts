@@ -161,25 +161,27 @@ test('a mock launch with privacy lands on the coin’s own page, and the coin is
   await expect(page.getByTestId('coins-grid').getByTestId('coin-card').first()).toContainText('Tide Pool');
 });
 
-test('the plain list: its own tab, never in the agent lists, with a mark and a filter for privacy', async ({ page }) => {
+test('the plain list: its own tab as a filter, with a mark and a filter for privacy', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('coin-card')).toHaveCount(0);
   await page.getByTestId('tab-plain').click();
   await expect(page).toHaveURL(/\?tab=plain$/);
   await expect(page.getByTestId('tab-plain')).toHaveAttribute('aria-current', 'page');
   const cards = page.getByTestId('coins-grid').getByTestId('coin-card');
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(7);
   await expect(page.getByTestId('coins-grid').locator('[data-privacy="true"]')).toHaveCount(3);
+  // The Plain coins tab lists nothing else, so its cards need no Plain coin mark.
+  await expect(page.getByTestId('coins-grid').getByTestId('plain-mark')).toHaveCount(0);
   await expect(page.getByTestId('coins-grid').locator('[data-privacy="true"]').first().getByTestId('privacy-mark')).toBeVisible();
-  // A pair without a dollar price shows its figures in the paired token.
-  await expect(cards.filter({ hasText: 'Sat Stack' })).toContainText('cbBTC');
+  // A pair with a Chainlink price shows dollars; a pair without one shows its figures in the paired token.
+  await expect(cards.filter({ hasText: 'Sat Stack' })).toContainText('$46K');
+  await expect(cards.filter({ hasText: 'Night Market' })).toContainText('BNKR');
 
   await page.getByRole('button', { name: 'With privacy' }).click();
   await expect(page).toHaveURL(/privacy=1/);
   await expect(cards).toHaveCount(3);
   await expect(page.getByTestId('coins-grid').locator('[data-privacy="false"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'All', exact: true }).click();
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(7);
 });
 
 test('a plain coin’s page: figures, the tax split, trading on its own pool, and the creator’s one-way privacy switch', async ({ page }) => {
@@ -245,4 +247,68 @@ test('a plain coin’s chart: candles from its trades with the candle width and 
   await chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '1D' }).click();
   await expect(chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '1D' })).toHaveAttribute('aria-pressed', 'true');
   await expect(chart.getByTestId('coin-candle')).toHaveCount(1);
+});
+
+/** Loads every page of the home grid (the sentinel loads as the page scrolls; the button is there too). */
+async function loadAll(page: Page) {
+  const more = page.getByRole('button', { name: 'Load more' });
+  for (let i = 0; i < 20; i++) {
+    await expect(page.getByText(/^\d+ coins?$/).or(more)).toBeVisible();
+    if (!(await more.isVisible())) return;
+    await more.click();
+  }
+}
+
+/** The coin names of the grid's cards, in order. */
+const cardNames = (page: Page) => page.locator('ul li a[href^="/token/"], ul li a[href^="/coin/"]').evaluateAll((els) => els.map((el) => el.querySelector('.truncate')?.textContent ?? ''));
+
+test('the home lists: plain coins next to agent coins in Newest, Trending and Market cap, with a Plain coin mark and dollars compared with dollars', async ({ page }) => {
+  await page.goto('/?tab=mcap');
+  await loadAll(page);
+  const plain = page.getByTestId('coin-card');
+  await expect(plain).toHaveCount(7);
+  await expect(page.locator('a[href^="/token/"]').first()).toBeVisible();
+  for (const card of await plain.all()) await expect(card.getByTestId('plain-mark')).toHaveText('Plain coin');
+  const names = await cardNames(page);
+  // Sat Stack is paired with cbBTC ($46,000 at cbBTC's price), Field Notes with USDC ($27,800): dollars against dollars.
+  expect(names.indexOf('Sat Stack')).toBeLessThan(names.indexOf('Field Notes'));
+  expect(names.indexOf('Orchard')).toBeLessThan(names.indexOf('Harbor'));
+  // A coin on a pair without a dollar price has no dollar market cap: it comes last.
+  expect(names[names.length - 1]).toBe('Night Market');
+
+  await page.getByRole('link', { name: 'Newest', exact: true }).click();
+  await loadAll(page);
+  await expect(page.getByTestId('coin-card')).toHaveCount(7);
+
+  await page.getByRole('link', { name: 'Trending', exact: true }).click();
+  await expect(page.getByTestId('trending-note')).toBeVisible();
+  await expect(page.getByTestId('coin-card').filter({ hasText: 'Low Tide' })).toBeVisible();
+
+  // Graduation and awake agents are about agent coins only.
+  await page.getByRole('link', { name: 'Graduated', exact: true }).click();
+  await expect(page.locator('a[href^="/token/"]').first()).toBeVisible();
+  await expect(page.getByTestId('coin-card')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Active', exact: true }).click();
+  await expect(page.locator('a[href^="/token/"]').first()).toBeVisible();
+  await expect(page.getByTestId('coin-card')).toHaveCount(0);
+
+  // A plain coin's card opens its own page.
+  await page.goto('/?tab=mcap');
+  await page.getByTestId('coin-card').filter({ hasText: 'Quiet Ledger' }).click();
+  await expect(page).toHaveURL(/\/coin\/0x[0-9a-f]{40}$/i);
+  await expect(page.getByTestId('coin-page')).toBeVisible();
+});
+
+test('search finds plain coins next to agent coins and opens their own page', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('ControlOrMeta+k');
+  const palette = page.getByRole('dialog', { name: 'Search tokens' });
+  await palette.getByRole('combobox').fill('harbor');
+  const hit = palette.getByTestId('search-plain-coin');
+  await expect(hit).toHaveCount(1);
+  await expect(hit).toContainText('Harbor');
+  await expect(hit.getByTestId('plain-mark')).toBeVisible();
+  await hit.click();
+  await expect(page).toHaveURL(/\/coin\/0x[0-9a-f]{40}$/i);
+  await expect(page.getByTestId('coin-page').getByRole('heading', { name: 'Harbor' })).toBeVisible();
 });

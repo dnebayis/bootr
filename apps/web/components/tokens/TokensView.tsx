@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef } from 'react';
 import { TRENDING_MAX_TRADERS, TRENDING_WALLET_TRADES_CAP, TRENDING_WALLET_VOLUME_CAP_USD, TRENDING_WINDOW_HOURS } from '@bootr/shared/trending';
-import { useTokenFeed } from '@/lib/indexer';
+import { useHomeFeed } from '@/lib/home-feed-query';
 import { hasFilters, parseTokenFilters, tokensPageQuery, type TokenFilters } from '@/lib/token-filters';
 import type { TokenTab } from '@/lib/types';
 import { cn } from '@/components/ui/cn';
@@ -20,7 +20,7 @@ import { coinListHref, parseCoinListFilters } from '@/lib/coins/list-params';
 /** Loaded when its tab is opened, so the agent lists carry none of it. */
 const CoinsFeed = dynamic(() => import('@/components/coins/CoinsFeed').then((m) => m.CoinsFeed), { ssr: false, loading: () => <GridSkeleton /> });
 
-/** The tab of coins without an agent: a list of its own, offered only where those coins are switched on. */
+/** The tab of coins without an agent alone (a filter: Newest, Trending and Market cap list them too), offered only where those coins are switched on. */
 const PLAIN_TAB = 'plain';
 
 export const TABS: { id: TokenTab; label: string; empty: string }[] = [
@@ -96,7 +96,7 @@ function TrendingNote() {
 }
 
 function Feed({ tab, filters }: { tab: TokenTab; filters: TokenFilters }) {
-  const feed = useTokenFeed(tab, filters);
+  const feed = useHomeFeed(tab, filters);
   // Dedupe by id: in bump order a coin can move from a later page to an earlier one between page fetches.
   const tokens = useMemo(() => {
     const seen = new Set<string>();
@@ -134,7 +134,7 @@ function Feed({ tab, filters }: { tab: TokenTab; filters: TokenFilters }) {
             Load more
           </Button>
         ) : (
-          <span className="font-mono text-caption text-mute">{tokens.length} tokens</span>
+          <span className="font-mono text-caption text-mute">{tokens.length} {tokens.length === 1 ? 'coin' : 'coins'}</span>
         )}
       </div>
     </>
@@ -147,7 +147,7 @@ export function TokensView() {
   const query = params.toString();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `query` is the content of `params`, which is a new object on every navigation
   const filters = useMemo(() => parseTokenFilters(params), [query]);
-  // Coins without an agent have their own list and their own reads: they are in none of the tabs above.
+  // The Plain coins tab: only coins without an agent, with their own filter and sort. They are in the tabs above too.
   if (plainCoinsOn && params.get('tab') === PLAIN_TAB) {
     return (
       <div className="flex flex-col gap-4">

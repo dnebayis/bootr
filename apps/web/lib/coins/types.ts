@@ -179,4 +179,5 @@ export const COIN_SORTS: readonly { id: CoinSort; label: string }[] = [
   { id: 'holders', label: 'Holders' },
 ];
 
-export type CoinListFilters = { sort?: CoinSort; privacy?: boolean; creator?: string };
+/** `from` / `to`: launch time, unix seconds. */
+export type CoinListFilters = { sort?: CoinSort; privacy?: boolean; creator?: string; from?: number; to?: number };

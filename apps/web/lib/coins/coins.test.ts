@@ -300,7 +300,8 @@ describe('the docs section of coins without an agent', () => {
     expect(text).toMatch(/Nobody can switch it off/);
     expect(text).toMatch(/earns no dividend on coins they keep private/);
     expect(text).not.toMatch(/anonymous|untraceable/i);
-    expect(text).toContain('457 pairs');
+    expect(text).toContain('with a dollar price on Base (31 pairs)');
+    expect(text).toContain('a pair without one is not offered');
     expect(text).toContain('ends in \`bbbb\`');
   });
 
