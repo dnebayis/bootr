@@ -247,10 +247,10 @@ describe('platform fees from coins without an agent', () => {
     expect(assets[3]).toMatchObject({ currency: OFF_LIST.toLowerCase(), decimals: 18 });
   });
 
-  it('mock mode: the platform recipient has its balances waiting in four assets, and the indexer’s rows give both shares', () => {
+  it('mock mode: the platform recipient has its balances waiting in the seeded coins’ pairs, and the indexer’s rows give both shares', () => {
     const fb = mockCoinAdmin.feeBalances();
     expect(new Set(fb.map((r) => r.kind))).toEqual(new Set(['platform', 'protocol']));
-    expect(shareAssets(fb).map((a) => a.symbol)).toEqual(['ETH', 'USDC', 'cbBTC', 'AAPLc']);
+    expect(shareAssets(fb).map((a) => a.symbol)).toEqual(['ETH', 'USDC', 'cbBTC', 'BNKR', 'AAPLc']);
     expect(shareTotals(fb).platformCreditedUsd).toBeGreaterThan(0);
   });
 });

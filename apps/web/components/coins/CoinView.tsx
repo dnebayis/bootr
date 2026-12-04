@@ -11,7 +11,7 @@ import { chainBadge, explorer } from '@/lib/chains';
 import { COIN_WAIT_SHOWN_MS, useCoin } from '@/lib/coins/indexer';
 import { coinDescriptionOf, coinLinksOf } from '@/lib/coins/metadata';
 import type { Coin, CoinDetail, CoinFeeKind, CoinTrade } from '@/lib/coins/types';
-import { coinFeesTotal, coinMarketCap, coinPoolKey, coinPriceLabel, coinTaxLabel, coinTaxParts, coinVolume } from '@/lib/coins/view';
+import { coinDollars, coinFeesTotal, coinMarketCap, coinPoolKey, coinPriceLabel, coinPriceNote, coinTaxLabel, coinTaxParts, coinVolume } from '@/lib/coins/view';
 import { env } from '@/lib/env';
 import { age, ago, dayLabel, num, pct, price, shortAddr, units, usd } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
@@ -25,6 +25,7 @@ import { Empty, KV, Panel } from '@/components/ui/Panel';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { changeClass, Num, Usd } from '@/components/ui/Ticker';
 import { TokenImage } from '@/components/ui/TokenImage';
+import { CoinChart } from './CoinChart';
 import { CoinMetadataForm } from './CoinMetadataForm';
 import { CoinPrivacyPanel } from './CoinPrivacyPanel';
 import { CoinWithdraw } from './CoinWithdraw';
@@ -258,6 +259,7 @@ export function CoinView({ address }: { address: string }) {
   const pair = pairByAddress(coin.pairedToken);
   const poolKey = coinPoolKey(coin);
   const editable = coin.metadataEditable || coin.metadataLocked;
+  const priceNote = coinPriceNote(coin);
 
   return (
     <div className="flex flex-col gap-6" data-testid="coin-page">
@@ -346,9 +348,9 @@ export function CoinView({ address }: { address: string }) {
         </Stat>
         <Stat label="Age">{age(coin.launchedAt, now)}</Stat>
       </div>
-      {!coin.pairedPriced ? (
-        <p className="-mt-3 text-caption text-mute" data-testid="coin-unpriced">
-          {coin.pairedSymbol} has no dollar price on Bootr yet, so this coin&rsquo;s figures are in {coin.pairedSymbol}.
+      {priceNote ? (
+        <p className="-mt-3 text-caption text-mute" data-testid={coinDollars(coin) ? 'coin-feed-priced' : 'coin-unpriced'}>
+          {priceNote}
         </p>
       ) : null}
 
@@ -358,6 +360,7 @@ export function CoinView({ address }: { address: string }) {
           <CoinTradePanel coin={tradeCoinOf(coin)} poolKey={poolKey} market={marketOf(coin)} />
         </div>
         <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <CoinChart coin={coin} />
           <CoinTaxPanel detail={data} />
           <CoinPrivacyPanel coin={coin} privacy={privacy} isCreator={isCreator} actions={privacy.enabled && coin.privacyWrapper ? <PrivateActions coin={coin} dividends={coin.dividendBps > 0} /> : undefined} />
           <Panel title="Recent trades" bodyClassName="p-0">

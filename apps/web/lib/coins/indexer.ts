@@ -5,11 +5,11 @@
  * (apps/indexer/src/api/coin-routes.ts). These coins are in no agent list and no agent query; in mock mode the reads
  * resolve from `lib/coins/mock.ts`.
  */
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { env } from '../env';
 import { SHARE_KINDS, type CoinFeeBalanceRow } from './admin';
 import { mockCoinAdmin, mockCoins } from './mock';
-import type { CoinDetail, CoinListFilters, CoinPage } from './types';
+import type { Coin, CoinBoardRow, CoinChart, CoinChartInterval, CoinDetail, CoinHolding, CoinListFilters, CoinPage } from './types';
 import { coinListQuery } from './view';
 
 export const COIN_PAGE_SIZE = 48;
@@ -24,6 +24,61 @@ export async function fetchCoins(filters: CoinListFilters, after: string | null 
   const res = await fetch(`${env.indexerUrl}/coins/list?${coinListQuery(filters, after, limit)}`);
   if (!res.ok) throw new Error(`Indexer responded ${res.status} for /coins/list`);
   return (await res.json()) as CoinPage;
+}
+
+async function read<T>(path: string): Promise<T> {
+  const res = await fetch(`${env.indexerUrl}${path}`);
+  if (!res.ok) throw new Error(`Indexer responded ${res.status} for ${path.split('?')[0]}`);
+  return (await res.json()) as T;
+}
+
+/** `GET /coins/trending`: coins traded in the trending window, by the score agent coins are ranked by. */
+export async function fetchCoinsTrending(filters: CoinListFilters, after: string | null = null, limit = COIN_PAGE_SIZE): Promise<CoinPage> {
+  if (env.useMock) {
+    await delay();
+    return mockCoins.trending(filters, after, limit);
+  }
+  return read<CoinPage>(`/coins/trending?${coinListQuery({ ...filters, sort: undefined }, after, limit)}`);
+}
+
+/** `GET /coins/search`: up to 20 coins by name, symbol or address. */
+export async function fetchCoinSearch(q: string): Promise<Coin[]> {
+  if (!q.trim()) return [];
+  if (env.useMock) {
+    await delay(80);
+    return mockCoins.search(q);
+  }
+  return (await read<{ items: Coin[] }>(`/coins/search?q=${encodeURIComponent(q.trim())}`)).items;
+}
+
+/** `GET /coin/:id/chart`, or null for an address that is not a coin of this path. */
+export async function fetchCoinChart(id: string, interval: CoinChartInterval): Promise<CoinChart | null> {
+  if (env.useMock) {
+    await delay();
+    return mockCoins.chart(id, interval);
+  }
+  const res = await fetch(`${env.indexerUrl}/coin/${id.toLowerCase()}/chart?interval=${interval}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Indexer responded ${res.status} for /coin/${id}/chart`);
+  return (await res.json()) as CoinChart;
+}
+
+/** `GET /coins/leaderboards/:board`: the volume and holders boards of these coins. */
+export async function fetchCoinBoard(board: 'volume' | 'holders', period: string): Promise<{ ranked: number; unknown: number; items: CoinBoardRow[] }> {
+  if (env.useMock) {
+    await delay();
+    return mockCoins.board(board, period);
+  }
+  return read(`/coins/leaderboards/${board}?period=${period}`);
+}
+
+/** `GET /coins/held/:owner`: the coins an address holds a public balance of. */
+export async function fetchCoinsHeld(owner: string): Promise<CoinHolding[]> {
+  if (env.useMock) {
+    await delay();
+    return mockCoins.held();
+  }
+  return (await read<{ items: CoinHolding[] }>(`/coins/held/${owner.toLowerCase()}`)).items;
 }
 
 /** A coin's page, or null for an address that is not a coin of this path (the indexer answers 404). */
@@ -81,7 +136,29 @@ export async function fetchShareBalances(): Promise<CoinFeeBalanceRow[]> {
 export const coinKeys = {
   feed: (filters: CoinListFilters) => ['coins', 'feed', filters] as const,
   coin: (id: string) => ['token', id.toLowerCase(), 'coin'] as const,
+  chart: (id: string, interval: CoinChartInterval) => ['token', id.toLowerCase(), 'coin', 'chart', interval] as const,
+  search: (q: string) => ['coins', 'search', q.trim().toLowerCase()] as const,
+  held: (owner: string) => ['profile', owner.toLowerCase(), 'coins-held'] as const,
+  byCreator: (creator: string) => ['profile', creator.toLowerCase(), 'coins'] as const,
 };
+
+/** A coin's candles; asked again every 30 s, and after a trade on this page (the `['token', id]` key). */
+export function useCoinChart(id: string | undefined, interval: CoinChartInterval) {
+  return useQuery({ queryKey: coinKeys.chart(id ?? '', interval), queryFn: () => fetchCoinChart(id!, interval), enabled: !!id, refetchInterval: 30_000, placeholderData: keepPreviousData });
+}
+
+export function useCoinSearch(q: string, enabled = true) {
+  return useQuery({ queryKey: coinKeys.search(q), queryFn: () => fetchCoinSearch(q), enabled: enabled && q.trim().length > 0, placeholderData: keepPreviousData, staleTime: 15_000 });
+}
+
+export function useCoinsHeld(owner: string | undefined, enabled = true) {
+  return useQuery({ queryKey: coinKeys.held(owner ?? ''), queryFn: () => fetchCoinsHeld(owner!), enabled: enabled && !!owner });
+}
+
+/** The coins without an agent an address launched, newest first (at most 100). */
+export function useCoinsByCreator(creator: string | undefined, enabled = true) {
+  return useQuery({ queryKey: coinKeys.byCreator(creator ?? ''), queryFn: async () => (await fetchCoins({ creator: creator!, sort: 'launched' }, null, 100)).items, enabled: enabled && !!creator });
+}
 
 export function useCoinFeed(filters: CoinListFilters, enabled = true) {
   return useInfiniteQuery({

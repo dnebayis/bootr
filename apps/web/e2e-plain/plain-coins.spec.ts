@@ -133,6 +133,8 @@ test('a mock launch with privacy lands on the coin’s own page, and the coin is
   await expect(coin.getByTestId('coin-kind')).toContainText('A coin without an agent');
   await expect(coin.getByTestId('coin-kind')).toContainText('trades against ETH');
   await expect(page.getByTestId('trade-panel')).toBeVisible();
+  // No trade yet: the chart says so rather than failing.
+  await expect(coin.getByTestId('coin-chart-empty')).toContainText('The chart starts with the first trade of $TPOOL.');
 
   await page.getByRole('link', { name: 'Tokens' }).first().click();
   await page.getByTestId('tab-plain').click();
@@ -192,10 +194,35 @@ test('a plain coin’s page: figures, the tax split, trading on its own pool, an
   // Dividends are on for this coin, so the page says what privacy costs a holder.
   await expect(coin.getByTestId('coin-privacy-dividends')).toHaveText('A holder earns no dividend on coins they keep private.');
 
-  // A coin on a pair without a dollar price says so and shows the paired token.
+  // A stock-token pair with a Chainlink price: dollar figures at the pair's price now, and the trade form stays in AAPLc.
   await page.goto('/?tab=plain');
   await page.getByTestId('coins-grid').getByTestId('coin-card').filter({ hasText: 'Orchard' }).click();
-  await expect(page.getByTestId('coin-unpriced')).toContainText('AAPLc has no dollar price on Bootr yet');
-  await expect(page.getByTestId('coin-price')).toContainText('AAPLc');
+  await expect(page.getByTestId('coin-feed-priced')).toHaveText('Dollar figures use AAPLc’s price now ($250) from Chainlink.');
+  await expect(page.getByTestId('coin-price')).toHaveText(/^\$/);
+  await expect(page.getByTestId('coin-stats')).toContainText('$');
   await expect(page.getByTestId('trade-pay-with')).toHaveCount(0);
+  await expect(page.getByTestId('trade-panel')).toContainText('AAPLc');
+
+  // A coin on a pair without a dollar price says so and shows the paired token.
+  await page.goto('/?tab=plain');
+  await page.getByTestId('coins-grid').getByTestId('coin-card').filter({ hasText: 'Night Market' }).click();
+  await expect(page.getByTestId('coin-unpriced')).toContainText('BNKR has no dollar price on Bootr yet');
+  await expect(page.getByTestId('coin-price')).toContainText('BNKR');
+});
+
+test('a plain coin’s chart: candles from its trades with the candle width and the unit to choose, and an empty chart before the first trade', async ({ page }) => {
+  await page.goto('/?tab=plain');
+  await page.getByTestId('coins-grid').getByTestId('coin-card').filter({ hasText: 'Sat Stack' }).click();
+  const chart = page.getByTestId('coin-chart');
+  await expect(chart.getByTestId('coin-chart-svg')).toBeVisible();
+  await expect(chart.getByTestId('coin-candle').first()).toBeVisible();
+  await expect(chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '15m' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(chart.getByTestId('coin-chart-note')).toContainText('Dollar prices use cbBTC’s price now.');
+  await expect(chart.getByTestId('coin-chart-ohlc')).toContainText('$');
+  await chart.getByRole('group', { name: 'Price in' }).getByRole('button', { name: 'cbBTC' }).click();
+  await expect(chart.getByTestId('coin-chart-ohlc')).not.toContainText('$');
+  await expect(chart.getByTestId('coin-chart-note')).toContainText('cbBTC');
+  await chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '1D' }).click();
+  await expect(chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '1D' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(chart.getByTestId('coin-candle')).toHaveCount(1);
 });

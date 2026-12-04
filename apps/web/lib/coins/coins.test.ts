@@ -10,7 +10,7 @@ import { buildCoinContractMetadata, coinDescriptionOf, coinLinksOf, coinMetadata
 import { mockCoins } from './mock';
 import { ETH_PAIR, offeredPairs, pairByAddress, pairGroups, pairMatches, pairOffered, pairReadsAnswered, pairStatesFrom, type PairState } from './pairs';
 import { coinBounds, coinPerTradeLines, coinSettingsProblems, coinStringProblems, coinTradeSplit, devBuyChoices, protocolFeePct, type CoinSettingsInput } from './settings';
-import { circulatingCoins, coinListQuery, coinMarketCap, coinPoolKey, coinPriceLabel, coinTaxLabel, coinTaxParts, coinVolume } from './view';
+import { circulatingCoins, coinDollars, coinFeesTotal, coinListQuery, coinMarketCap, coinPoolKey, coinPriceLabel, coinPriceNote, coinTaxLabel, coinTaxParts, coinVolume } from './view';
 
 const CREATOR = '0x1111111111111111111111111111111111111111' as Address;
 const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as Address;
@@ -199,16 +199,36 @@ describe('a coin’s texts', () => {
 describe('how a coin is shown', () => {
   const list = mockCoins.list({}, null, 50).items;
   const priced = list.find((c) => c.pairedSymbol === 'ETH')!;
-  const unpriced = list.find((c) => c.pairedSymbol === 'cbBTC')!;
+  const fed = list.find((c) => c.pairedSymbol === 'cbBTC')!;
+  const unpriced = list.find((c) => c.pairedSymbol === 'BNKR')!;
 
   it('uses dollars where the pair has a dollar price and the paired token elsewhere', () => {
     expect(coinPriceLabel(priced)).toMatch(/^\$/);
-    expect(coinPriceLabel(unpriced)).toMatch(/ cbBTC$/);
+    expect(coinPriceLabel(unpriced)).toMatch(/ BNKR$/);
     expect(coinMarketCap(priced)).toMatchObject({ label: 'Market cap', usd: priced.marketCapUsd });
-    expect(coinMarketCap(unpriced).value).toMatch(/ cbBTC$/);
+    expect(coinMarketCap(unpriced).value).toMatch(/ BNKR$/);
     expect(coinMarketCap(unpriced).usd).toBeNull();
     expect(coinVolume(priced).label).toBe('Volume 24h');
     expect(coinVolume(unpriced)).toMatchObject({ label: 'Volume, all time', usd: null });
+    expect(coinPriceNote(priced)).toBeNull();
+    expect(coinPriceNote(unpriced)).toBe('BNKR has no dollar price on Bootr yet, so this coin’s figures are in BNKR.');
+    // cbBTC has a Chainlink price: the indexer's `usd` block turns its figures into dollars, at cbBTC's price now.
+    expect(fed.pairedPriced).toBe(false);
+    expect(coinPriceLabel(fed)).toMatch(/^\$/);
+    expect(coinMarketCap(fed).usd).toBeCloseTo(0.92 * 50_000, 6);
+    expect(coinVolume(fed).label).toBe('Volume 24h');
+    expect(coinFeesTotal(fed).usd).toBeGreaterThan(0);
+    expect(coinPriceNote(fed)).toBe('Dollar figures use cbBTC’s price now ($50,000) from Chainlink.');
+  });
+
+  it('an indexer without the `usd` block still gives dollars on ETH and USDC pairs and the pair token elsewhere', () => {
+    const old = { ...fed, usd: undefined };
+    expect(coinDollars(old)).toBeNull();
+    expect(coinMarketCap(old).value).toMatch(/ cbBTC$/);
+    const oldPriced = { ...priced, usd: undefined };
+    expect(coinDollars(oldPriced)).toMatchObject({ source: 'indexer', marketCapUsd: priced.marketCapUsd });
+    // A `usd` block of a pair whose feed went stale is no dollar figure.
+    expect(coinDollars({ ...fed, usd: { ...fed.usd!, source: null, priceUsd: null, marketCapUsd: null } })).toBeNull();
     expect(circulatingCoins({ totalSupply: (10n ** 27n).toString(), deadBalance: (10n ** 26n).toString() })).toBe(900_000_000);
   });
 

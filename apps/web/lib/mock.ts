@@ -16,6 +16,7 @@ import { mockLedger } from './mock-ledger';
 import type {
   Agent,
   AgentActivityItem,
+  TrendingStats,
   AgentLedger,
   AgentApproval,
   AgentApprovals,
@@ -593,7 +594,7 @@ function matchesFilters(t: Token, f: TokenFilters): boolean {
 }
 
 /** Per-wallet trades inside the window, scored by the function the indexer uses. */
-function mockTrending(trades: Trade[], now: number): number {
+function mockTrending(trades: Trade[], now: number): TrendingStats {
   const wallets = new Map<string, TrendingWallet>();
   for (const tr of trades) {
     if (tr.timestamp < now - TRENDING_WINDOW_HOURS * 3600) continue;
@@ -602,7 +603,8 @@ function mockTrending(trades: Trade[], now: number): number {
     w.trades += 1;
     wallets.set(tr.trader, w);
   }
-  return trendingScore([...wallets.values()]);
+  const list = [...wallets.values()];
+  return { score: trendingScore(list), volumeUsd: list.reduce((s, w) => s + w.volumeUsd, 0), trades: list.reduce((s, w) => s + w.trades, 0), traders: list.length };
 }
 
 /** A stable number in 0..1 per (address, salt), for mock figures with no field in the store. */
@@ -694,8 +696,11 @@ export const mock = {
     let list = s.tokens.filter((t) => matchesFilters(t, filters));
     if (tab === 'trending') {
       const now = Math.floor(Date.now() / 1000);
-      const scored = list.map((t) => ({ t, score: mockTrending(s.trades.get(t.id.toLowerCase()) ?? [], now) }));
-      list = scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.t);
+      const scored = list.map((t) => ({ t, trending: mockTrending(s.trades.get(t.id.toLowerCase()) ?? [], now) }));
+      list = scored
+        .filter((x) => x.trending.score > 0)
+        .sort((a, b) => b.trending.score - a.trending.score || b.trending.traders - a.trending.traders || a.t.id.localeCompare(b.t.id))
+        .map((x) => ({ ...x.t, trending: x.trending }));
     } else {
       if (tab === 'graduated') list = list.filter((t) => t.graduated).sort((a, b) => (b.graduatedAt ?? 0) - (a.graduatedAt ?? 0));
       else if (tab === 'mcap') list.sort((a, b) => b.marketCapUsd - a.marketCapUsd);
