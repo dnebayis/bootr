@@ -245,7 +245,8 @@ rpc anvil_setCode "$DEPLOYER" 0x
 rpc anvil_setBalance "$DEPLOYER" 0x56bc75e2d63100000
 # A fixed nonce, far above the one the account has on Base: what it deploys then lands at the same addresses in every
 # run, so the values handed to the web stay the same from one run to the next.
-rpc anvil_setNonce "$DEPLOYER" 0x989680
+DEPLOYER_NONCE=10000000
+rpc anvil_setNonce "$DEPLOYER" "$(printf '0x%x' "$DEPLOYER_NONCE")"
 
 # ------------------------------------------------------------------ 2. the deploy
 
@@ -254,9 +255,23 @@ say "2. deploy: the launch factory suite, then the coin launcher (as the package
 # Read from this node that would be the fork's state filed as Base's own, where a later fork test pinned to the same
 # block number would find it.
 echo "the first run of a fork block reads about 460 token accounts through the fork: several minutes on a public endpoint"
-(cd "$WORK" && clean LAUNCH_FACTORY_OWNER="$ADMIN" LAUNCH_FACTORY_PROTOCOL_FEE_RECIPIENT="$TREASURY" LAUNCH_FACTORY_PRICE_UPDATER="$ADMIN" \
-  "$FORGE" script --root "$ROOT/packages/launch-factory" "$ROOT/packages/launch-factory/script/DeployLaunchFactory.s.sol" \
-  --rpc-url "$RPC" --sender "$DEPLOYER" --unlocked --broadcast --slow --no-storage-caching >"$RUN_DIR/deploy-factory.log" 2>&1) || die "DeployLaunchFactory failed (see $RUN_DIR/deploy-factory.log)"
+deploy_factory() {
+  (cd "$WORK" && clean LAUNCH_FACTORY_OWNER="$ADMIN" LAUNCH_FACTORY_PROTOCOL_FEE_RECIPIENT="$TREASURY" LAUNCH_FACTORY_PRICE_UPDATER="$ADMIN" \
+    "$FORGE" script --root "$ROOT/packages/launch-factory" "$ROOT/packages/launch-factory/script/DeployLaunchFactory.s.sol" \
+    --rpc-url "$RPC" --sender "$DEPLOYER" --unlocked --broadcast --slow --no-storage-caching >>"$RUN_DIR/deploy-factory.log" 2>&1)
+}
+# The script first runs everything locally, reading the fork; a public endpoint that limits requests, or a connection
+# that drops, can make one of those reads fail. Nothing has been sent at that point (the deployer's nonce shows it), and what was read is
+# kept by the node, so the script is simply run again.
+: >"$RUN_DIR/deploy-factory.log"
+attempt=1
+until deploy_factory; do
+  [ "$(lcast nonce "$DEPLOYER")" = "$DEPLOYER_NONCE" ] || die "DeployLaunchFactory failed after it had started sending (see $RUN_DIR/deploy-factory.log)"
+  [ "$attempt" -lt 6 ] || die "DeployLaunchFactory failed $attempt times (see $RUN_DIR/deploy-factory.log)"
+  attempt=$((attempt + 1))
+  echo "the deploy script could not read the fork (the upstream endpoint limited requests or did not answer) and sent nothing: waiting 30 s, then attempt $attempt of 6"
+  sleep 30
+done
 FACTORY="$(node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(j.returns["0"].value.replace(/[()]/g,"").split(",")[7].trim())' "$ROOT/packages/launch-factory/broadcast/DeployLaunchFactory.s.sol/8453/run-latest.json")"
 [[ "$FACTORY" =~ ^0x[0-9a-fA-F]{40}$ ]] || die "the factory's address is not in the broadcast record"
 echo "factory $FACTORY"
@@ -323,7 +338,7 @@ start_indexer live "$INDEXER_PORT" 1
 # ------------------------------------------------------------------ 4. the scenario, 5. the mirror
 
 say "4. the scenario: launches, trades, privacy, edits, payouts"
-step supervisor scripts/local-fork/scenario.ts || FAILED=1
+step supervisor scripts/local-fork/scenario.ts LOCAL_FORK_INDEXER_URL="http://127.0.0.1:${INDEXER_PORT}" || FAILED=1
 [ -f "$RUN_DIR/scenario.json" ] || die "the scenario did not finish (see above)"
 
 say "5. the start-tick mirror: the supervisor's job, dry run and real run"
