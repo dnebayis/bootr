@@ -24,6 +24,7 @@ import {
   eventsOf,
   failures,
   impersonating,
+  isLocalUrl,
   lower,
   mineUntil,
   NATIVE,
@@ -540,6 +541,45 @@ async function main() {
   // the indexer's periodic refresh once more, after everything
   await mineUntil(c, BigInt(d.deployBlock) + 600n);
 
+  // ------------------------------------------------------------------ the chain replaces its last two blocks
+  // Two buys, each in a block of its own. Once the indexer that follows the chain has taken both blocks, the node
+  // replaces them: the same two signed transactions now share one block, in the other order, so each keeps its hash
+  // and gets another block hash and other log indices, and the second buy sits one block earlier than before. What is
+  // recorded is the chain as it is afterwards. Without an indexer to wait for (`LOCAL_FORK_INDEXER_URL`) the step is
+  // left out: a reorg nobody saw proves nothing.
+  const following = (process.env.LOCAL_FORK_INDEXER_URL ?? '').trim();
+  let reorg: Record<string, unknown> | null = null;
+  if (following) {
+    if (!isLocalUrl(following)) throw new Error('LOCAL_FORK_INDEXER_URL is not on this machine');
+    const moved: { from: Account; leg: Leg }[] = [
+      { from: trader, leg: { coin: plainEth, side: 'buy', amountIn: parseEther('0.003'), label: 'plainEth buy that a reorg moves' } },
+      { from: stranger, leg: { coin: later, side: 'buy', amountIn: parseEther('0.004'), label: 'later buy that a reorg moves into an earlier block' } },
+    ];
+    const first: TransactionReceipt[] = [];
+    for (const m of moved) first.push(await send(c, m.from, await swapCall(c, d, m.from, [m.leg])));
+    const raws = await Promise.all(first.map((r) => c.pub.request({ method: 'eth_getRawTransactionByHash' as never, params: [r.transactionHash] as never }) as Promise<Hex>));
+    const tip = first[1]!.blockNumber;
+    let indexed = 0n;
+    for (let i = 0; i < 240 && indexed < tip; i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      const status = (await fetch(`${following.replace(/\/$/, '')}/status`).then((r) => r.json()).catch(() => ({}))) as Record<string, { block?: { number?: number } }>;
+      indexed = BigInt(Object.values(status)[0]?.block?.number ?? 0);
+    }
+    check('the indexer that follows the chain has taken the two blocks about to be replaced', indexed >= tip, `indexed to block ${indexed}, the chain is at ${tip}`);
+    await c.test.request({ method: 'anvil_reorg' as never, params: [2, [[raws[1], 0], [raws[0], 0]]] as never });
+    const second = await Promise.all(first.map((r) => c.pub.getTransactionReceipt({ hash: r.transactionHash })));
+    check(
+      'the chain replaces its last two blocks',
+      second.every((r) => r.status === 'success') && second[0]!.blockNumber === first[0]!.blockNumber && second[1]!.blockNumber === first[0]!.blockNumber && second[0]!.blockHash !== first[0]!.blockHash && second[1]!.transactionIndex === 0 && second[0]!.transactionIndex === 1 && second[0]!.logs[0]!.logIndex !== first[0]!.logs[0]!.logIndex,
+      `block ${first[0]!.blockNumber} was ${first[0]!.blockHash.slice(0, 10)} and is ${second[0]!.blockHash.slice(0, 10)}; it now holds both buys, the second one first, and the first buy's logs start at index ${second[0]!.logs[0]!.logIndex} instead of ${first[0]!.logs[0]!.logIndex}`,
+    );
+    for (const [i, m] of moved.entries()) await checkSwaps(c, d, second[i]!, [m.leg]);
+    reorg = { depth: 2, block: first[0]!.blockNumber, was: first.map((r) => r.blockHash), is: second[0]!.blockHash, txs: first.map((r) => r.transactionHash) };
+    // and the periodic refresh once more after them: the rolling 24-hour sums over every coin (`coinStats`) are
+    // the refresh's, so without it they would leave out the two moved buys that each coin's own figures have
+    await mineUntil(c, BigInt(d.deployBlock) + 900n);
+  }
+
   // ------------------------------------------------------------------ the record
   const head = await c.pub.getBlock({ blockTag: 'latest' });
   const transferEvent = erc20Abi.find((x) => x.type === 'event' && x.name === 'Transfer')!;
@@ -599,6 +639,7 @@ async function main() {
     claims,
     slotUpdates,
     quoteBlocks,
+    reorg,
     notes,
   });
   writeJson(join(stateDir(), 'scenario-checks.json'), checks());

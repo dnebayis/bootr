@@ -71,8 +71,9 @@ otherwise: the factory's deploy script reads about 460 token accounts through th
    asset blocked and admitted again by the owner; payouts from the escrow to the creator, the treasury (twice), the
    dividend tracker and the dead address; coins sent straight to the vault; a holder selling everything; two swaps in one
    transaction; and one block with nine transactions in it, among them a launch with a buy of the new coin behind it
-   and `enablePrivacy` with a wrap into the new wrapper behind it. Every trade's tax is checked against the hook's
-   own rates and every slot's credit against the launcher's weights.
+   and `enablePrivacy` with a wrap into the new wrapper behind it. Last, once the indexer has taken them, the node
+   replaces its last two blocks (`anvil_reorg`): two buys that had a block each now share one, in the other order.
+   Every trade's tax is checked against the hook's own rates and every slot's credit against the launcher's weights.
 5. **Mirror** (`apps/supervisor/scripts/local-fork/mirror.ts`). The supervisor's start-tick job (`src/start-ticks.ts`
    with the real admin signer): the owner moves five pairs on the fork, a dry run plans four and sends nothing, a
    real run with a test key as price updater sets four back and leaves the fifth, which is over the cap, alone. The
@@ -82,7 +83,8 @@ otherwise: the factory's deploy script reads about 460 token accounts through th
    the coin launcher settings. The first two are held, through REST and GraphQL, against the scenario's record: every
    coin with its settings and split, every trade with its exact tax, every credit by kind, every payout, every
    balance, the privacy state, each wrap, the wallet route. They must also answer the same as each other. The third
-   must answer every earlier route and table exactly as the first does.
+   must answer every earlier route and table exactly as the first does. The two buys of the replaced blocks must
+   be one trade each, with their credits, at the block and log index the chain has now.
 
 The run ends with one line per check that did not pass, the totals, and exit 0 only when nothing failed.
 

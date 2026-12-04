@@ -112,6 +112,8 @@ interface Scenario {
   claims: Claim[];
   slotUpdates: { coin: string; slot: number; field: string; from: string; to: string; tx: string }[];
   quoteBlocks: { quote: string; blocked: boolean; tx: string }[];
+  /** Two buys whose blocks the node replaced after the following indexer had taken them (null: the step was left out). */
+  reorg: null | { depth: number; block: Big; was: string[]; is: string; txs: string[] };
 }
 
 // ------------------------------------------------------------------ plumbing
@@ -597,6 +599,31 @@ async function verify(base: string, s: Scenario, ethUsd: number) {
   );
 }
 
+// ------------------------------------------------------------------ the blocks the node replaced
+
+/**
+ * The two buys the node moved into one replacement block: each is one trade, with its credits, at the block and log
+ * index the chain has now, and nothing of the two blocks that were replaced is left (the block after the replacement
+ * block held the second buy before and holds no trade now). An indexer that did not roll back would answer three or
+ * four trades, or the second buy one block too late.
+ */
+async function replaced(base: string, s: Scenario) {
+  const r = s.reorg!;
+  const txs = `[${r.txs.map((t) => JSON.stringify(t)).join(', ')}]`;
+  const want = s.coins.flatMap((c) => c.trades).filter((t) => r.txs.includes(t.tx));
+  const trades = await rows<Row>(base, 'coinTrades', `{ txHash_in: ${txs} }`, 'id txHash blockNumber logIndex');
+  const credits = await rows<Row>(base, 'coinFeeCredits', `{ txHash_in: ${txs} }`, 'id txHash blockNumber logIndex');
+  const wantCredits = want.reduce((n, t) => n + t.credits.length, 0);
+  const next = (BigInt(r.block) + 1n).toString();
+  const left = await rows<Row>(base, 'coinTrades', `{ blockNumber: "${next}" }`, 'id');
+  const placed = want.every((t) => trades.filter((g) => g.txHash === t.tx).length === 1 && trades.some((g) => g.txHash === t.tx && String(g.blockNumber) === t.block && Number(g.logIndex) === t.swapLogIndex));
+  check(
+    'the two blocks the node replaced: each buy once, where the chain has it now',
+    want.length === r.txs.length && trades.length === r.txs.length && placed && credits.length === wantCredits && credits.every((x) => String(x.blockNumber) === r.block) && left.length === 0,
+    `${trades.length} trades and ${credits.length} credits of the ${r.txs.length} moved buys, all in block ${r.block} at log ${trades.map((g) => g.logIndex).join(' and ')}; block ${next} (where the second buy was before) has ${left.length} trades`,
+  );
+}
+
 // ------------------------------------------------------------------ two indexers that must agree
 
 /** Fields that are the time of the answer, not part of it. */
@@ -695,6 +722,7 @@ async function run(dir: string) {
   const at = await waitFor(base, head, label);
   check('the indexer is caught up with the local node', at >= head, `indexed to block ${at}, the node is at ${head}`);
   await verify(base, s, ethUsd);
+  if (s.reorg) await replaced(base, s);
 
   const other = (process.env.INDEXER_OTHER_URL ?? '').trim();
   if (other) {
