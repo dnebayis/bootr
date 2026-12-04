@@ -55,14 +55,34 @@ test('token settings: the platform’s locked share and no agent share, the per-
   await expect(page.getByTestId('summary-trading-tax')).toContainText('2.00% buy · 3.00% sell');
 });
 
-test('the pair picker: grouped with ETH first, searchable, and the dev buy follows the pair', async ({ page }) => {
+test('the pair picker: every pair with a dollar price at once, grouped with ETH first, searchable, keyboard-ready, and the dev buy follows the pair', async ({ page }) => {
   await openPlainForm(page);
   const picker = page.getByTestId('pair-picker');
   await expect(picker.getByTestId('pair-selected')).toContainText('ETH');
   await expect(picker.getByTestId('pair-group-main').getByRole('radio')).toHaveCount(2);
   await expect(picker.getByTestId('pair-group-main').getByRole('radio').first()).toBeChecked();
-  await expect(picker.getByTestId('pair-group-crypto')).toBeVisible();
-  await expect(picker.getByTestId('pair-group-stock')).toContainText('438');
+  // The whole open list, no inner scroll box: 12 crypto pairs (ETH and USDC among them) and 19 stock tokens.
+  await expect(picker.getByTestId('pair-chip')).toHaveCount(31);
+  await expect(picker.getByTestId('pair-group-crypto').getByTestId('pair-chip')).toHaveCount(10);
+  await expect(picker.getByTestId('pair-group-stock').getByTestId('pair-chip')).toHaveCount(19);
+  await expect(picker.getByTestId('pair-search')).toHaveAttribute('placeholder', 'Search 31 pairs by ticker, name or address');
+  expect(await picker.getByTestId('pair-list').evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible');
+  await picker.getByTestId('pair-group-stock').getByTestId('pair-chip').last().scrollIntoViewIfNeeded();
+  await expect(picker.getByTestId('pair-group-stock').getByTestId('pair-chip').last()).toBeVisible();
+  await expect(picker.getByTestId('pair-chip').filter({ hasText: 'cbBTC' })).toHaveAttribute('title', 'cbBTC: Coinbase Wrapped BTC (cbBTC)');
+  await expect(picker.locator('[data-selected="true"]')).toHaveCount(1);
+  await expect(picker.locator('[data-selected="true"]')).toContainText('ETH');
+  // A pair without a dollar price is not offered.
+  await picker.getByTestId('pair-search').fill('bnkr');
+  await expect(picker.getByTestId('pair-list')).toContainText('No pair matches “bnkr”.');
+  await picker.getByTestId('pair-search').fill('');
+  // Keyboard: the arrow keys move along the one radio group.
+  await picker.getByRole('radio', { name: 'ETH, Ether (ETH)' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(picker.getByRole('radio', { name: 'USDC, USD Coin (USDC)' })).toBeChecked();
+  await expect(picker.locator('[data-selected="true"]')).toContainText('USDC');
+  await picker.getByRole('radio', { name: 'USDC, USD Coin (USDC)' }).press('ArrowLeft');
+  await expect(picker.getByRole('radio', { name: 'ETH, Ether (ETH)' })).toBeChecked();
   await expect(page.getByTestId('devbuy-note')).toHaveText('Paid in ETH with the launch. The coins are sent to your wallet.');
 
   await picker.getByTestId('pair-search').fill('aapl');

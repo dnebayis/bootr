@@ -1,13 +1,21 @@
 /**
  * The pair picker of a coin without an agent: what a coin can trade against. The list is data
- * (`@bootr/shared/launch-pairs`: ETH, USDC, the other crypto tokens, the stock tokens); what is offered is the list less
- * what the chain says is closed: a pair the launcher's owner has blocked (`blockedQuote`) or the factory no longer has
- * (`quoteConfig(pair).registered` false). No React and no env.
+ * (`@bootr/shared/launch-pairs`: ETH, USDC, the other crypto tokens, the stock tokens); what is offered is the pairs with
+ * a dollar price (`PRICED_LAUNCH_PAIRS`) less what the chain says is closed: a pair the launcher's owner has blocked
+ * (`blockedQuote`) or the factory no longer has (`quoteConfig(pair).registered` false). No React and no env.
  */
 import { zeroAddress } from 'viem';
 import { LAUNCH_PAIRS, type LaunchPair, type LaunchPairKind } from '@bootr/shared/launch-pairs';
+import { isPricedPair } from '@bootr/shared/pair-prices';
 
 export type { LaunchPair, LaunchPairKind };
+
+/**
+ * The pairs a new coin may be launched on: the list less every pair without a reliable dollar price on Base
+ * (`@bootr/shared/pair-prices`, the same list the indexer prices coins with). A coin already launched on another pair
+ * keeps working; `pairByAddress` still finds its pair.
+ */
+export const PRICED_LAUNCH_PAIRS: readonly LaunchPair[] = LAUNCH_PAIRS.filter((p) => isPricedPair(p.address));
 
 /** The picker's groups, in the order they are shown. ETH and USDC lead the list on their own. */
 export type PairGroupId = 'main' | 'crypto' | 'stock';
@@ -46,10 +54,10 @@ export type PairState = {
 };
 export type PairStates = ReadonlyMap<string, PairState>;
 
-/** True unless a read that succeeded says the pair is blocked on the launcher or gone from the factory. */
+/** True for a pair with a dollar price, unless a read that succeeded says it is blocked on the launcher or gone from the factory. */
 export function pairOffered(pair: Pick<LaunchPair, 'address'>, states: PairStates | null | undefined): boolean {
   const s = states?.get(lc(pair.address));
-  return !(s?.blocked === true || s?.registered === false);
+  return isPricedPair(pair.address) && !(s?.blocked === true || s?.registered === false);
 }
 
 /** The states map from the two reads per pair, in the order of `pairs`: `[blockedQuote, quoteConfig]` for each. */
@@ -92,11 +100,11 @@ export type PairGroup = { id: PairGroupId; label: string; pairs: LaunchPair[]; t
 /**
  * The picker's content: the offered pairs that match `query`, grouped, ETH first. Within a group the list's own order
  * holds (USDC after ETH, the stock tokens by ticker), except that a symbol starting with the query comes before one
- * that only contains it. `limit` caps each group (the stock group has 438 rows); `total` is the count before the cap.
+ * that only contains it. `limit` caps each group; `total` is the count before the cap.
  */
 export function pairGroups(query: string, states?: PairStates | null, opts: { limit?: number; pairs?: readonly LaunchPair[] } = {}): PairGroup[] {
   const q = query.trim().toLowerCase();
-  const all = (opts.pairs ?? LAUNCH_PAIRS).filter((p) => pairOffered(p, states) && pairMatches(p, q));
+  const all = (opts.pairs ?? PRICED_LAUNCH_PAIRS).filter((p) => pairOffered(p, states) && pairMatches(p, q));
   return GROUP_ORDER.map((id) => {
     let pairs = all.filter((p) => pairGroupOf(p) === id);
     if (q) {
@@ -108,6 +116,6 @@ export function pairGroups(query: string, states?: PairStates | null, opts: { li
 }
 
 /** The offered pairs in list order (ETH first), for a default and for "is the chosen pair still offered". */
-export function offeredPairs(states?: PairStates | null, pairs: readonly LaunchPair[] = LAUNCH_PAIRS): LaunchPair[] {
+export function offeredPairs(states?: PairStates | null, pairs: readonly LaunchPair[] = PRICED_LAUNCH_PAIRS): LaunchPair[] {
   return pairs.filter((p) => pairOffered(p, states));
 }

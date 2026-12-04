@@ -5,7 +5,7 @@
  * (apps/indexer/src/api/coin-routes.ts) and the launch form (components/coins). No number of the launcher or the
  * factory is written here: the form reads them live and so should a reader.
  */
-import { LAUNCH_PAIRS } from '@bootr/shared/launch-pairs';
+import { PRICED_LAUNCH_PAIRS } from '@/lib/coins/pairs';
 import { COIN_ADDRESS_SUFFIX } from '@/lib/coins/launch';
 import type { Block } from './content';
 
@@ -13,13 +13,13 @@ export const PLAIN_COIN_BLOCKS: Block[] = [
   { t: 'h2', id: 'plain-coins', text: 'Coins without an agent' },
   {
     t: 'p',
-    text: 'A coin can also launch on its own. `BootrCoinLauncher.launch(params, settings)` creates the coin and its Uniswap v4 pool on Bootr’s launch factory in one transaction, and only those two: the parts an agent needs (treasury, identity, fuel, X account) are not created. On the launch page choose **Without an agent**. The coin has its own page at `/coin/<address>` and is listed under **Plain coins** on the home page, apart from the coins with an agent.',
+    text: 'A coin can also launch on its own. `BootrCoinLauncher.launch(params, settings)` creates the coin and its Uniswap v4 pool on Bootr’s launch factory in one transaction, and only those two: the parts an agent needs (treasury, identity, fuel, X account) are not created. On the launch page choose **Without an agent**. The coin has its own page at `/coin/<address>` and is listed with the coins with an agent on the home page and in search, with a Plain coin mark, and on its own under **Plain coins**.',
   },
   {
     t: 'ul',
     items: [
       `**Address.** The coin’s address ends in \`${COIN_ADDRESS_SUFFIX}\`. The form finds a salt that gives such an address before your wallet is asked, and the launcher’s \`predictToken\` confirms it.`,
-      `**Pair.** What the coin trades against: ETH, USDC, or another crypto or stock token of the list (${LAUNCH_PAIRS.length} pairs in all). A pair the launcher’s owner has blocked (\`blockedQuote\`) or the factory no longer has (\`quoteConfig\`) is not offered. Dollar figures exist for ETH and USDC pairs only; a coin on any other pair shows its price, market cap and volume in the paired token.`,
+      `**Pair.** What the coin trades against: ETH, USDC, or another crypto or stock token with a dollar price on Base (${PRICED_LAUNCH_PAIRS.length} pairs). The price comes from a Chainlink feed for each pair (USDC counts as one dollar); a pair without one is not offered, and neither is a pair the launcher’s owner has blocked (\`blockedQuote\`) or the factory no longer has (\`quoteConfig\`). ETH and USDC pairs have dollar figures at each trade’s price; on the other pairs the price, market cap, volume and chart convert the paired token at its price now. A coin launched earlier on a pair without a price keeps its figures in the paired token.`,
       '**Tax.** A buy tax and a sell tax you set inside the range the launcher (`coinDefaults()`) and the factory (`taxPolicy()`) both accept. The protocol fee comes out of the tax first. Of the rest, the platform’s share is locked at the launcher’s `platformShareBps`, and you split what is left between creator funds (your own row and up to five more recipients), holder dividends and a burn. The protocol fee and the platform’s share go to Bootr.',
       '**Sniper tax.** When on, buys in the first seconds after launch pay a fee that falls to the tax (`taxPolicy().antiSnipeConfiguration`); the extra goes to the protocol fee’s recipient.',
       '**Dev buy.** Optional, inside the launch transaction. On an ETH pair it is paid in ETH. On any other pair it is paid in the paired token, after you approve the launcher for exactly that amount, or in ETH where the launcher’s owner has set a route for the pair (`devBuyRoute`). The form quotes it by simulating the launch, and you sign the least you accept (`minDevBuyOut`).',

@@ -8,7 +8,7 @@ import { plainCoinsEnabled } from './feature';
 import { MOCK_COIN_TERMS } from './launch';
 import { buildCoinContractMetadata, coinDescriptionOf, coinLinksOf, coinMetadataJson, launchIdOfContext } from './metadata';
 import { mockCoins } from './mock';
-import { ETH_PAIR, offeredPairs, pairByAddress, pairGroups, pairMatches, pairOffered, pairReadsAnswered, pairStatesFrom, type PairState } from './pairs';
+import { ETH_PAIR, PRICED_LAUNCH_PAIRS, offeredPairs, pairByAddress, pairGroups, pairMatches, pairOffered, pairReadsAnswered, pairStatesFrom, type PairState } from './pairs';
 import { coinBounds, coinPerTradeLines, coinSettingsProblems, coinStringProblems, coinTradeSplit, devBuyChoices, protocolFeePct, type CoinSettingsInput } from './settings';
 import { circulatingCoins, coinDollars, coinFeesTotal, coinListQuery, coinMarketCap, coinPoolKey, coinPriceLabel, coinPriceNote, coinTaxLabel, coinTaxParts, coinVolume } from './view';
 
@@ -51,12 +51,21 @@ describe('the feature switch', () => {
 });
 
 describe('the pair picker', () => {
-  it('lists every pair, ETH first, then USDC, the crypto tokens and the stock tokens', () => {
+  it('lists every pair with a dollar price, ETH first, then USDC, the crypto tokens and the stock tokens', () => {
     const groups = pairGroups('');
     expect(groups.map((g) => g.id)).toEqual(['main', 'crypto', 'stock']);
     expect(groups[0]!.pairs.map((p) => p.symbol)).toEqual(['ETH', 'USDC']);
-    expect(groups.reduce((n, g) => n + g.total, 0)).toBe(LAUNCH_PAIRS.length);
+    expect(groups.reduce((n, g) => n + g.total, 0)).toBe(PRICED_LAUNCH_PAIRS.length);
     expect(LAUNCH_PAIRS.length).toBe(457);
+    // 12 crypto pairs (ETH and USDC among them) and 19 stock pairs have a Chainlink price on Base.
+    expect(PRICED_LAUNCH_PAIRS.filter((p) => p.kind === 'crypto')).toHaveLength(12);
+    expect(PRICED_LAUNCH_PAIRS.filter((p) => p.kind === 'stock')).toHaveLength(19);
+    expect(groups[1]!.pairs.map((p) => p.symbol)).toEqual(['cbBTC', 'cbDOGE', 'cbXRP', 'cbLTC', 'cbADA', 'cbZEC', 'cbHYPE', 'VVV', 'AERO', 'MORPHO']);
+    // A pair without a price is not offered, though a coin already on it keeps its pair.
+    const bnkr = LAUNCH_PAIRS.find((p) => p.symbol === 'BNKR')!;
+    expect(pairOffered(bnkr, null)).toBe(false);
+    expect(pairGroups('bnkr')).toEqual([]);
+    expect(pairByAddress(bnkr.address)?.symbol).toBe('BNKR');
     expect(groups[2]!.pairs.every((p) => p.kind === 'stock')).toBe(true);
     expect(ETH_PAIR.address).toBe(zeroAddress);
   });
@@ -76,7 +85,7 @@ describe('the pair picker', () => {
   it('caps a group and still says how many matched', () => {
     const stock = pairGroups('', null, { limit: 10 }).find((g) => g.id === 'stock')!;
     expect(stock.pairs).toHaveLength(10);
-    expect(stock.total).toBe(438);
+    expect(stock.total).toBe(19);
   });
 
   it('does not offer a pair the launcher blocked or the factory no longer has', () => {
@@ -91,7 +100,7 @@ describe('the pair picker', () => {
     expect(pairOffered(aapl, states)).toBe(false);
     expect(pairGroups('', states)[0]!.pairs.map((p) => p.symbol)).toEqual(['ETH']);
     expect(pairGroups('aapl', states)).toEqual([]);
-    expect(offeredPairs(states)).toHaveLength(455);
+    expect(offeredPairs(states)).toHaveLength(PRICED_LAUNCH_PAIRS.length - 2);
     expect(coinSettingsProblems(input({ pair: USDC }), bounds, policy, states)[0]).toMatchObject({ field: 'pair', message: expect.stringContaining('USDC is not open') });
   });
 
