@@ -258,6 +258,8 @@ export interface LeaderboardRow {
   detail?: { lastPostAt?: number | null; amountToken?: string };
   token: Pick<Token, 'id' | 'name' | 'symbol' | 'image' | 'creator' | 'source' | 'xHandle'> & { kernel: Address | null; agentId: string | null };
   agent: Pick<Agent, 'id' | 'status'> | null;
+  /** A coin launched without an agent (`/coins/leaderboards/:board`): its page is `/coin/<id>`. */
+  plain?: boolean;
 }
 
 export interface Leaderboard {
@@ -273,6 +275,8 @@ export interface Leaderboard {
   ranked: number;
   /** Rows nobody knows a value for: counted, never ranked. */
   unknown: number;
+  /** Plain coins on a pair without a dollar price: left out of a dollar board. */
+  unpriced?: number;
   items: LeaderboardRow[];
 }
 

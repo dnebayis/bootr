@@ -27,6 +27,10 @@ import { TokenImage } from '@/components/ui/TokenImage';
 import { CreatorFees } from './CreatorFees';
 import { ClankerCreatorFees } from './ClankerCreatorFees';
 import { isClankerSource } from '@/lib/launch-source';
+import { plainCoinsOn } from '@/lib/coins/feature';
+import { useCoinsByCreator, useCoinsHeld } from '@/lib/coins/indexer';
+import { coinMarketCap } from '@/lib/coins/view';
+import { PlainMark } from '@/components/coins/PlainMark';
 
 export function Rows({ n = 3 }: { n?: number }) {
   return (
@@ -127,6 +131,10 @@ export function ProfileView() {
   const now = useNow();
   const launched = useTokensByCreator(isConnected ? address : undefined);
   const holdings = useHoldings(isConnected ? address : undefined);
+  const plainLaunched = useCoinsByCreator(isConnected ? address : undefined, plainCoinsOn);
+  const plainHeld = useCoinsHeld(isConnected ? address : undefined, plainCoinsOn);
+  const plainCoins = plainLaunched.data ?? [];
+  const plainHoldings = plainHeld.data ?? [];
   const fuel = useFuelHistory(isConnected ? address : undefined);
   const launchedKernels = useMemo(() => (launched.data ?? []).map((t) => t.kernel as Address), [launched.data]);
   const rwagmiCoins = useMemo(() => (launched.data ?? []).filter((t) => !isClankerSource(t.source)), [launched.data]);
@@ -161,7 +169,7 @@ export function ProfileView() {
         {launched.isPending ? (
           <Rows />
         ) : !launched.data?.length ? (
-          <Empty action={<LinkButton href="/launch" variant="secondary" size="sm">Launch a coin</LinkButton>}>You have not launched a coin yet.</Empty>
+          <Empty action={<LinkButton href="/launch" variant="secondary" size="sm">Launch a coin</LinkButton>}>{plainCoins.length > 0 ? 'None of your coins has an agent.' : 'You have not launched a coin yet.'}</Empty>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse">
@@ -200,15 +208,26 @@ export function ProfileView() {
         <Panel title="Tokens you launched" bodyClassName="p-0">
           {launched.isPending ? (
             <Rows />
-          ) : !launched.data?.length ? (
+          ) : !launched.data?.length && plainCoins.length === 0 ? (
             <Empty>Nothing launched from this wallet.</Empty>
           ) : (
             <ul className="divide-y divide-hairline">
-              {launched.data.map((t) => (
+              {launched.data?.map((t) => (
                 <li key={t.id}>
                   <Link href={`/token/${t.id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-canvas-sub">
                     <CoinLabel token={t} />
                     <span className="font-mono text-sm text-ink tabular">{usd(t.marketCapUsd)}</span>
+                  </Link>
+                </li>
+              ))}
+              {plainCoins.map((c) => (
+                <li key={c.id} data-testid="profile-plain-coin">
+                  <Link href={`/coin/${c.id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-canvas-sub">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <CoinLabel token={c} />
+                      <PlainMark className="shrink-0" />
+                    </span>
+                    <span className="font-mono text-sm text-ink tabular">{coinMarketCap(c).value}</span>
                   </Link>
                 </li>
               ))}
@@ -219,11 +238,28 @@ export function ProfileView() {
         <Panel title="Bootr coins you hold" bodyClassName="p-0">
           {holdings.isPending ? (
             <Rows />
-          ) : !holdings.data?.length ? (
+          ) : !holdings.data?.length && plainHoldings.length === 0 ? (
             <Empty>No Bootr coins in this wallet.</Empty>
           ) : (
             <ul className="divide-y divide-hairline">
-              {holdings.data.map((h) => (
+              {plainHoldings.map((h) => (
+                <li key={h.coin.id} data-testid="profile-plain-holding">
+                  <Link href={`/coin/${h.coin.id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-canvas-sub">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <TokenImage src={h.coin.image} symbol={h.coin.symbol} size={28} className="rounded-xs" />
+                      <span className="truncate text-sm text-ink">{h.coin.name}</span>
+                      <PlainMark className="shrink-0" />
+                    </span>
+                    <span className="flex items-baseline gap-3 font-mono tabular">
+                      <span className="text-caption text-mute">
+                        {units(h.balance, 18, 0)} ${h.coin.symbol}
+                      </span>
+                      <span className="text-sm text-ink">{h.valueUsd === null ? '—' : usd(h.valueUsd, { compact: false })}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+              {holdings.data?.map((h) => (
                 <li key={h.token.id}>
                   <Link href={`/token/${h.token.id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-canvas-sub">
                     <span className="flex min-w-0 items-center gap-2.5">

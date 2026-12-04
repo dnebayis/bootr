@@ -4,13 +4,14 @@
  * The home grid's query: agent coins alone where a list has no plain coin (or plain coins are switched off), both kinds
  * merged otherwise (`lib/home-feed.ts`). Pages carry the merge cursor, so "Load more" continues both sources.
  */
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { plainCoinsOn } from './coins/feature';
-import { fetchCoins, fetchCoinsTrending } from './coins/indexer';
+import { fetchCoinBoard, fetchCoins, fetchCoinsTrending } from './coins/indexer';
 import { agentItem, mergeOrder, mergePage, mergeSort, plainSourceOf, type FeedItem, type MergeCursor } from './home-feed';
-import { fetchTokens, PAGE_SIZE, qk } from './indexer';
+import { fetchLeaderboard, fetchTokens, PAGE_SIZE, qk } from './indexer';
+import { mergeBoard, PLAIN_BOARDS } from './leaderboards';
 import type { TokenFilters } from './token-filters';
-import type { TokenTab } from './types';
+import type { BoardId, BoardPeriod, TokenTab } from './types';
 
 type FeedPage = { items: FeedItem[]; next: MergeCursor | string | null };
 
@@ -37,5 +38,21 @@ export function useHomeFeed(tab: TokenTab, filters: TokenFilters) {
     getNextPageParam: (last) => last.next ?? undefined,
     // Plain coins have no stream hints: a list that shows them asks again by itself.
     ...(plain ? { refetchInterval: 30_000 } : {}),
+  });
+}
+
+/** A leaderboard, with plain coins merged in on the boards they take part in (volume and holders). */
+export function useBoard(board: BoardId, period: BoardPeriod) {
+  const plain = plainCoinsOn && PLAIN_BOARDS.includes(board);
+  return useQuery({
+    queryKey: [...qk.leaderboard(board, period), plain ? 'with-plain' : 'agents'],
+    queryFn: async () => {
+      if (!plain) return fetchLeaderboard(board, period);
+      const [agents, coins] = await Promise.all([fetchLeaderboard(board, period), fetchCoinBoard(board as 'volume' | 'holders', period)]);
+      return mergeBoard(agents, coins);
+    },
+    staleTime: 15_000,
+    refetchInterval: 60_000,
+    retry: 1,
   });
 }

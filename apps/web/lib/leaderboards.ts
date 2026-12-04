@@ -2,7 +2,8 @@
  * What the leaderboards page says about each board. The periods mirror `BOARDS` in `apps/indexer/src/api/lists.ts`
  * (`leaderboards.test.ts` reads them back): only what the indexed data can answer.
  */
-import type { BoardId, BoardPeriod } from './types';
+import type { CoinBoardRow } from './coins/types';
+import type { BoardId, BoardPeriod, Leaderboard, LeaderboardRow } from './types';
 
 export type BoardMeta = { id: BoardId; label: string; short: string; metric: string; description: string; empty: string; periods: readonly BoardPeriod[] };
 
@@ -67,4 +68,27 @@ export function periodLabel(p: BoardPeriod): string {
 /** `2026-11-05 14:03 UTC`, the same for everyone who reads the page. */
 export function clockUtc(unixSeconds: number): string {
   return `${new Date(unixSeconds * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
+
+/** The boards plain coins take part in (`/coins/leaderboards/:board`): volume and holders. The others are about agents or burns. */
+export const PLAIN_BOARDS: readonly BoardId[] = ['volume', 'holders'];
+
+/**
+ * A board with plain coins in it: both tops merged by value, largest first (an agent coin first on a tie), cut to the
+ * agent board's length and ranked again. Each source's top is complete down to its own cut, so the merged top is too.
+ * Plain coins on a pair without a dollar price are counted in `unpriced`, not in `unknown`.
+ */
+export function mergeBoard(board: Leaderboard, plain: { ranked: number; unknown: number; items: CoinBoardRow[] }, limit = Math.max(board.items.length, 50)): Leaderboard {
+  const plainRows: LeaderboardRow[] = plain.items.map((r) => ({
+    rank: 0,
+    value: r.value,
+    plain: true,
+    agent: null,
+    token: { id: r.coin.id, name: r.coin.name, symbol: r.coin.symbol, image: r.coin.image, creator: r.coin.creator, xHandle: null, kernel: null, agentId: null },
+  }));
+  const merged = [...board.items.map((r, i) => ({ r, i, plain: 0 })), ...plainRows.map((r, i) => ({ r, i, plain: 1 }))]
+    .sort((a, b) => b.r.value - a.r.value || a.plain - b.plain || a.i - b.i)
+    .slice(0, limit)
+    .map(({ r }, i) => ({ ...r, rank: i + 1 }));
+  return { ...board, items: merged, ranked: board.ranked + plain.ranked, unpriced: (board.unpriced ?? 0) + plain.unknown };
 }
