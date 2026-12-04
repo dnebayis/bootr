@@ -214,9 +214,21 @@ describe('agent coins’ endpoints and coins without an agent do not meet', () =
     '/stream': 'hints from `token`, `trade`, `agent`',
     '/internal/agent/:kernel/social': 'writes the social store for a kernel in `agent`',
   };
-  const added = ['/coins/list', '/coin/:id', '/coin/:id/privacy', '/wallet/:address/privacy'];
+  const added = [
+    '/coins/list',
+    '/coin/:id',
+    '/coin/:id/privacy',
+    '/wallet/:address/privacy',
+    // The plain coins in the site's general lists, the coin page's chart and the dollar prices of their pairs.
+    '/coins/pair-prices',
+    '/coins/trending',
+    '/coins/search',
+    '/coins/leaderboards/:board',
+    '/coins/held/:owner',
+    '/coin/:id/chart',
+  ];
 
-  it('every route that existed before is accounted for, and the four new ones are the only additions', () => {
+  it('every route that existed before is accounted for, and the routes of this path are the only additions', () => {
     const index = source('./index.ts');
     expect(routesIn(index).filter((r) => r !== '*').sort()).toEqual(Object.keys(before).sort());
     expect(routesIn(source('./coin-routes.ts')).sort()).toEqual([...added].sort());
@@ -238,6 +250,12 @@ describe('agent coins’ endpoints and coins without an agent do not meet', () =
     expect(used.length).toBeGreaterThan(5);
     expect(used.filter((t) => !coinFamily.has(t))).toEqual([]);
     expect(tablesIn(source('./coins.ts')).size).toBe(0);
+    expect(tablesIn(source('./coin-usd.ts')).size).toBe(0);
+    expect(tablesIn(source('./pair-prices.ts')).size).toBe(0);
+    // Only this path's routes read the pair prices: no agent route or helper gains a dollar source from them.
+    for (const file of ['./index.ts', './stream.ts', './lists.ts', './platform-feed.ts', './platform-fees.ts', './wallet-slots.ts']) {
+      expect(source(file), file).not.toMatch(/pair-prices|coin-usd/);
+    }
   });
 
   it('the snapshot and the handlers of the agent coins do not write a table of this path, and this path’s write none of theirs', () => {
