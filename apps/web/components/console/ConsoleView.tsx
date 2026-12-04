@@ -32,6 +32,7 @@ import { PlatformFeesPanel } from './PlatformFees';
 import { DatasetPanel } from './DatasetPanel';
 import { OwnerNote, useOwner } from './owner';
 import { CoinLauncherPanel } from './CoinLauncherPanel';
+import { LaunchFactoryPanel } from './LaunchFactoryPanel';
 
 const th = 'px-4 py-2 text-left text-caption font-normal text-mute';
 const td = 'px-4 py-2.5 align-middle';
@@ -542,7 +543,12 @@ export function ConsoleView({ admin, initialConfig }: { admin: string; initialCo
       </div>
       <LauncherDefaultsPanel />
       <LaunchFeePanel />
-      {coinLauncher ? <CoinLauncherPanel launcher={coinLauncher} /> : null}
+      {coinLauncher ? (
+        <>
+          <CoinLauncherPanel launcher={coinLauncher} />
+          <LaunchFactoryPanel launcher={coinLauncher} />
+        </>
+      ) : null}
       <PlatformConfigPanel initial={initialConfig} />
       <AgentsPanel agents={list} loading={agents.isPending} />
       <DormantPanel agents={list} loading={agents.isPending} />

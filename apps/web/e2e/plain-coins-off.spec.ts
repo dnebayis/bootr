@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ADMIN_COOKIE, newSessionId, signToken } from '../lib/server/session-core';
 import { fakeInjectedWallet } from './fake-wallet';
 
 /**
@@ -45,4 +46,14 @@ test('switch unset: no wallet page of private balances and no link to it in the 
   await account.click();
   await expect(page.getByRole('menuitem', { name: 'Copy address' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Private balances' })).toHaveCount(0);
+});
+
+test('switch unset: the admin console has none of the panels of these coins', async ({ page, context, baseURL }) => {
+  const token = await signToken({ k: 'admin', a: process.env.ADMIN_ADDRESSES!.split(',')[0]!, e: Math.floor(Date.now() / 1000) + 600, s: newSessionId() });
+  await context.addCookies([{ name: ADMIN_COOKIE, value: token, url: baseURL! }]);
+  await page.goto(`/console-${process.env.ADMIN_CONSOLE_SLUG!}`);
+  await expect(page.getByRole('heading', { name: 'Launch fee' })).toBeVisible();
+  const order = await page.locator('section h2').allTextContents();
+  expect(order.slice(0, 3)).toEqual(['Launcher defaults', 'Launch fee', 'Platform config']);
+  for (const name of ['Coin launcher', 'Launch factory', 'Platform fees from coins without an agent']) expect(order).not.toContain(name);
 });

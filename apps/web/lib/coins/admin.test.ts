@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BaseError, ContractFunctionRevertedError, encodeErrorResult, parseEther, zeroAddress, type Address } from 'viem';
-import { LAUNCH_PAIRS } from '@bootr/shared/launch-pairs';
+import { LAUNCH_PAIRS, LAUNCH_PAIRS_SOURCE_FACTORY } from '@bootr/shared/launch-pairs';
 import { coinLauncherAbi } from '../abi/coinLauncher.abi';
 import { launchFactoryAdminAbi } from '../abi/launchAdmin';
-import { blockedFrom, checkCoinDefaults, checkLaunchFee, coinDefaultsDraft, coinDefaultsEqual, INCO_WRAPPER_FACTORY, ownerWriteProblem, privateLaunchesState, readCoinLauncherAdmin, type CoinDefaultsLimits } from './admin';
+import { blockedFrom, checkCoinDefaults, checkLaunchFee, coinDefaultsDraft, coinDefaultsEqual, INCO_WRAPPER_FACTORY, mirrorStatus, ownerWriteProblem, privateLaunchesState, readCoinLauncherAdmin, readStartTickGaps, shareAssets, shareRecipients, shareTotals, startTickGaps, startTickHealthFrom, type CoinDefaultsLimits, type CoinFeeBalanceRow } from './admin';
 import { MOCK_COIN_TERMS } from './launch';
 import { mockCoinAdmin } from './mock';
 
@@ -127,5 +127,130 @@ describe('the owner’s reverts in words', () => {
     expect(ownerWriteProblem(encodeErrorResult({ abi: launchFactoryAdminAbi, errorName: 'ReentrancyGuardReentrantCall' }))).toBe('The contract refuses this (ReentrancyGuardReentrantCall). Nothing was sent.');
     expect(ownerWriteProblem(reverted('0xdeadbeef'))).toBe('The transaction would revert. Nothing was sent.');
     expect(ownerWriteProblem(new Error('User rejected the request.'))).toBeNull();
+  });
+});
+
+describe('the start-tick mirror', () => {
+  const NOW = Date.parse('2026-12-04T12:00:00Z');
+  const run = { at: '2026-12-04T11:48:00Z', ran: true, dryRun: false, tracked: 457, equal: 452, planned: 3, updated: 3, capped: 0, misaligned: 0, unlisted: 0, failure: null, sourceQuietDays: 2 };
+
+  it('takes the supervisor’s /health startTicks field by field and refuses anything else', () => {
+    expect(startTickHealthFrom({ ok: true, startTicks: run })).toEqual(run);
+    expect(startTickHealthFrom({ ok: true, startTicks: null })).toBeNull();
+    expect(startTickHealthFrom({ ok: true })).toBeNull();
+    expect(startTickHealthFrom(null)).toBeNull();
+    expect(startTickHealthFrom({ startTicks: { ...run, tracked: -1 } })).toBeNull();
+    expect(startTickHealthFrom({ startTicks: { ...run, at: 'yesterday' } })).toBeNull();
+    expect(startTickHealthFrom({ startTicks: { ...run, failure: 'nonsense', sourceQuietDays: 'x' } })).toEqual({ ...run, failure: null, sourceQuietDays: null });
+  });
+
+  it('a clean run: compared, sent, skipped, unlisted and the source’s last change', () => {
+    const s = mirrorStatus(run, NOW);
+    expect(s.tone).toBe('ok');
+    expect(s.headline).toBe('Last run 12 min ago.');
+    expect(s.facts).toEqual([
+      { label: 'Pairs compared', value: '457 (452 already equal)' },
+      { label: 'Updates sent', value: '3 of 3' },
+      { label: 'Skipped, over the cap', value: '0' },
+      { label: 'Skipped, off the tick grid', value: '0' },
+      { label: 'Unlisted on the source', value: '0' },
+      { label: 'Last change seen on the source', value: '2 days ago' },
+    ]);
+  });
+
+  it('a pair over the cap, a dry run, a failed batch, a run that could not read, no run, no supervisor', () => {
+    expect(mirrorStatus({ ...run, capped: 1 }, NOW).tone).toBe('warn');
+    const dry = mirrorStatus({ ...run, dryRun: true, updated: 0, sourceQuietDays: 0 }, NOW);
+    expect(dry.headline).toBe('Last run 12 min ago, dry run.');
+    expect(dry.facts[1]).toEqual({ label: 'Updates planned (dry run, none sent)', value: '3' });
+    expect(dry.facts[5]!.value).toBe('today');
+    expect(mirrorStatus({ ...run, updated: 1, failure: 'receipt' }, NOW)).toMatchObject({ tone: 'warn', headline: 'Last run 12 min ago: a batch reverted or was not confirmed.' });
+    expect(mirrorStatus({ ...run, ran: false, failure: 'reads', at: '2026-12-04T09:00:00Z' }, NOW)).toEqual({ tone: 'warn', headline: 'Last run 3 h ago did not get to compare: could not read the factories.', facts: [] });
+    expect(mirrorStatus(null, NOW)).toEqual({ tone: 'off', headline: 'The start-tick mirror is off or has not run since the supervisor started.', facts: [] });
+    expect(mirrorStatus(run, NOW, false).headline).toBe('The supervisor did not answer, so the mirror’s last run is unknown.');
+  });
+
+  it('the pairs further apart than the cap, the furthest first; unregistered pairs are not compared, failed reads counted', () => {
+    const pairs = LAUNCH_PAIRS.slice(0, 6);
+    const cfg = (registered: boolean, tick: number) => ({ status: 'success' as const, result: [registered, 18, tick] });
+    const ours = [cfg(true, -1000), cfg(true, -1000), cfg(true, 200), cfg(false, 0), { status: 'failure' as const }, cfg(true, 5000)];
+    const source = [cfg(true, -1000), cfg(true, 2200), cfg(true, 2400), cfg(true, 9000), cfg(true, 0), cfg(true, -1000)];
+    const r = startTickGaps(pairs, ours, source, 3000);
+    expect(r).toMatchObject({ compared: 4, differing: 3, unread: 1 });
+    expect(r.gaps.map((g) => [g.pair.symbol, g.ours, g.source, g.move])).toEqual([
+      [pairs[5]!.symbol, 5000, -1000, 6000],
+      [pairs[1]!.symbol, -1000, 2200, 3200],
+    ]);
+  });
+
+  it('reads both factories’ quoteConfig of every pair, ours first', async () => {
+    const asked: string[] = [];
+    const client = {
+      multicall: async ({ contracts }: { contracts: { address: string; functionName: string }[] }) => {
+        asked.push(`${contracts[0]!.address}:${contracts[0]!.functionName}:${contracts.length}`);
+        return contracts.map(() => ({ status: 'success', result: [true, 18, 0] }));
+      },
+    } as never;
+    const r = await readStartTickGaps(client, '0x00000000000000000000000000000000000fac70');
+    expect(asked).toEqual([`0x00000000000000000000000000000000000fac70:quoteConfig:${LAUNCH_PAIRS.length}`, `${LAUNCH_PAIRS_SOURCE_FACTORY}:quoteConfig:${LAUNCH_PAIRS.length}`]);
+    expect(r).toMatchObject({ compared: LAUNCH_PAIRS.length, differing: 0, gaps: [] });
+  });
+});
+
+describe('platform fees from coins without an agent', () => {
+  const PROTOCOL = '0x000000000000000000000000000000000000c0de' as Address;
+  const EARLIER = '0x000000000000000000000000000000000000ea71' as Address;
+  const CBBTC = LAUNCH_PAIRS.find((p) => p.symbol === 'cbBTC')!.address;
+  const OFF_LIST = '0x9999999999999999999999999999999999999999' as Address;
+  const row = (over: Partial<CoinFeeBalanceRow>): CoinFeeBalanceRow => ({
+    recipient: RECIPIENT,
+    asset: zeroAddress,
+    coin: '0x3660612c2783162b4dc15e9dbaa460e79fcbbbbb',
+    kind: 'platform',
+    credited: '100',
+    claimed: '40',
+    outstanding: '60',
+    creditedUsd: 10,
+    claimedUsd: 4,
+    ...over,
+  });
+  const rows = [
+    row({}),
+    row({ kind: 'protocol', recipient: PROTOCOL, creditedUsd: 5, claimedUsd: 1 }),
+    row({ kind: 'antiSnipe', recipient: PROTOCOL, creditedUsd: 2, claimedUsd: 0 }),
+    row({ kind: 'dividendRedirected', recipient: PROTOCOL, coin: '0xcc2ea48cdc6e34f4e73094c74b269778841cbbbb', asset: CBBTC, creditedUsd: 0, claimedUsd: 0 }),
+    row({ recipient: EARLIER, coin: '0xcc2ea48cdc6e34f4e73094c74b269778841cbbbb', creditedUsd: 3, claimedUsd: 3 }),
+    row({ kind: 'creator', recipient: '0x1111111111111111111111111111111111111111', asset: OFF_LIST, creditedUsd: 99, claimedUsd: 99 }),
+  ];
+
+  it('dollar totals per share: the protocol’s share counts its anti-snipe and redirected dividends; creator rows count nothing', () => {
+    expect(shareTotals(rows)).toEqual({ platformCreditedUsd: 13, platformClaimedUsd: 7, protocolCreditedUsd: 7, protocolClaimedUsd: 1, coins: 2 });
+    expect(shareTotals([])).toEqual({ platformCreditedUsd: 0, platformClaimedUsd: 0, protocolCreditedUsd: 0, protocolClaimedUsd: 0, coins: 0 });
+  });
+
+  it('the current recipients first, an earlier one the indexer saw after, one entry per address with all its roles', () => {
+    expect(shareRecipients(RECIPIENT, PROTOCOL, rows)).toEqual([
+      { address: RECIPIENT, roles: ['platform'], current: true },
+      { address: PROTOCOL, roles: ['protocol'], current: true },
+      { address: EARLIER, roles: ['platform'], current: false },
+    ]);
+    // On Bootr's factory the protocol's recipient may be the platform's own wallet.
+    expect(shareRecipients(RECIPIENT, RECIPIENT.toUpperCase().replace('0X', '0x') as Address, [])).toEqual([{ address: RECIPIENT, roles: ['platform', 'protocol'], current: true }]);
+    expect(shareRecipients(null, null, [])).toEqual([]);
+  });
+
+  it('the assets to read: ETH and USDC always, then every credited pair in list order, then one off the list by address', () => {
+    expect(shareAssets([]).map((a) => a.symbol)).toEqual(['ETH', 'USDC']);
+    const assets = shareAssets(rows);
+    expect(assets.map((a) => a.symbol)).toEqual(['ETH', 'USDC', 'cbBTC', '0x9999…9999']);
+    expect(assets[2]).toEqual({ currency: CBBTC, symbol: 'cbBTC', decimals: 8, side: 'paired' });
+    expect(assets[3]).toMatchObject({ currency: OFF_LIST.toLowerCase(), decimals: 18 });
+  });
+
+  it('mock mode: the platform recipient has its balances waiting in four assets, and the indexer’s rows give both shares', () => {
+    const fb = mockCoinAdmin.feeBalances();
+    expect(new Set(fb.map((r) => r.kind))).toEqual(new Set(['platform', 'protocol']));
+    expect(shareAssets(fb).map((a) => a.symbol)).toEqual(['ETH', 'USDC', 'cbBTC', 'AAPLc']);
+    expect(shareTotals(fb).platformCreditedUsd).toBeGreaterThan(0);
   });
 });
