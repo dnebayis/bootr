@@ -195,6 +195,43 @@ function build(seed: Seed, i: number, now: number): CoinDetail {
 
 let store: CoinDetail[] | null = null;
 
+/** A decimal amount in an asset's raw units (at most eight decimals of precision, like the rest of this file). */
+function rawUnits(amount: number, decimals: number): bigint {
+  const shown = Math.min(decimals, 8);
+  return BigInt(Math.round(amount * 10 ** shown)) * 10n ** BigInt(decimals - shown);
+}
+
+/** What a seeded creator has waiting, per kind of pair: a round amount in the paired asset. */
+const CREATOR_OWED: Record<string, number> = { ETH: 0.0421, USDC: 18.5 };
+/** The platform recipient's balance per paired asset, before any mock withdrawal. */
+const PLATFORM_OWED: Record<string, number> = { ETH: 0.315, USDC: 126.4, cbBTC: 0.00042, AAPLc: 0.75 };
+
+/**
+ * Mock mode's fee escrow: one balance per (recipient, currency) as `owed(recipient, currency)` keeps it, across every
+ * coin. Seeded with each seeded coin's creator (in its paired asset) and the platform recipient (in each paired asset).
+ * A mock withdrawal empties one balance, as `claimFor` does.
+ */
+let ledger: Map<string, bigint> | null = null;
+const ledgerKey = (recipient: string, currency: string) => `${recipient.toLowerCase()}-${currency.toLowerCase()}`;
+
+function escrow(): Map<string, bigint> {
+  if (!ledger) {
+    ledger = new Map();
+    for (const d of coins()) {
+      const c = d.coin;
+      const key = ledgerKey(c.creator, c.pairedToken);
+      ledger.set(key, (ledger.get(key) ?? 0n) + rawUnits(CREATOR_OWED[c.pairedSymbol] ?? 1.25, c.pairedDecimals));
+    }
+    for (const [symbol, amount] of Object.entries(PLATFORM_OWED)) {
+      const pair = LAUNCH_PAIRS.find((p) => p.symbol === symbol);
+      if (pair) ledger.set(ledgerKey(MOCK_COIN_TERMS.defaults.platformRecipient, pair.address), rawUnits(amount, pair.decimals));
+    }
+  }
+  return ledger;
+}
+
+
+
 function coins(): CoinDetail[] {
   if (!store) {
     const now = Date.now() / 1000;
@@ -292,6 +329,16 @@ export const mockCoins = {
       accounts: p.accounts + (move.newAccount ? 1 : 0),
     };
     d.coin = { ...d.coin, wrappedTotal };
+  },
+  /** The mock fee escrow's `owed(recipient, currency)` (raw units; 0 for a balance never credited). */
+  owed(recipient: string, currency: string): bigint {
+    return escrow().get(ledgerKey(recipient, currency)) ?? 0n;
+  },
+  /** Mock mode's `claimFor(recipient, currency)`: pays the whole balance out (it reverts on zero on chain). */
+  claim(recipient: string, currency: string): bigint {
+    const amount = mockCoins.owed(recipient, currency);
+    escrow().set(ledgerKey(recipient, currency), 0n);
+    return amount;
   },
   /** Mock mode's `enablePrivacy`, and the creator's metadata edits. */
   update(id: string, patch: { privacy?: true; image?: string; metadata?: string; lock?: true }) {

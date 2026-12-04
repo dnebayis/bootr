@@ -26,6 +26,7 @@ import { changeClass, Num, Usd } from '@/components/ui/Ticker';
 import { TokenImage } from '@/components/ui/TokenImage';
 import { CoinMetadataForm } from './CoinMetadataForm';
 import { CoinPrivacyPanel } from './CoinPrivacyPanel';
+import { CoinWithdraw } from './CoinWithdraw';
 import { PrivacyMark } from './PrivacyMark';
 import { CoinSplitBar } from './CoinSplitBar';
 import { PairKindIcon } from './PairPicker';
@@ -349,6 +350,7 @@ export function CoinView({ address }: { address: string }) {
           </Panel>
         </div>
         <aside className="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-2">
+          <CoinWithdraw detail={data} wallet={wallet} />
           <Panel title="The coin">
             <dl data-testid="coin-facts">
               <KV label="Paired with">{coin.pairedSymbol}</KV>
