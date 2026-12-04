@@ -7,7 +7,8 @@
  */
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { env } from '../env';
-import { mockCoins } from './mock';
+import { SHARE_KINDS, type CoinFeeBalanceRow } from './admin';
+import { mockCoinAdmin, mockCoins } from './mock';
 import type { CoinDetail, CoinListFilters, CoinPage } from './types';
 import { coinListQuery } from './view';
 
@@ -35,6 +36,42 @@ export async function fetchCoin(id: string): Promise<CoinDetail | null> {
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Indexer responded ${res.status} for /coin/${id}`);
   return (await res.json()) as CoinDetail;
+}
+
+/** Pages of 1000 rows asked at most: far above the coins there are, and a bound on a runaway read. */
+const SHARE_PAGES_MAX = 20;
+
+/**
+ * The indexer's `coinFeeBalance` rows of the platform's and the protocol's shares across every coin without an agent,
+ * from its GraphQL (`coinFeeBalances`, filtered by kind, 1000 rows a page). For the admin console's totals and to find
+ * recipients a coin launched with before the current ones.
+ */
+export async function fetchShareBalances(): Promise<CoinFeeBalanceRow[]> {
+  if (env.useMock) {
+    await delay();
+    return mockCoinAdmin.feeBalances();
+  }
+  const query = /* GraphQL */ `
+    query ShareBalances($kinds: [String!], $after: String) {
+      coinFeeBalances(where: { kind_in: $kinds }, limit: 1000, after: $after) {
+        items { recipient asset coin kind credited claimed outstanding creditedUsd claimedUsd }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  `;
+  const rows: CoinFeeBalanceRow[] = [];
+  let after: string | null = null;
+  for (let page = 0; page < SHARE_PAGES_MAX; page++) {
+    const res = await fetch(`${env.indexerUrl}/graphql`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query, variables: { kinds: SHARE_KINDS, after } }) });
+    if (!res.ok) throw new Error(`Indexer responded ${res.status} for coinFeeBalances`);
+    const json = (await res.json()) as { data?: { coinFeeBalances: { items: CoinFeeBalanceRow[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } }; errors?: { message: string }[] };
+    if (json.errors?.length || !json.data) throw new Error(json.errors?.map((e) => e.message).join('; ') || 'Empty indexer response');
+    const { items, pageInfo } = json.data.coinFeeBalances;
+    rows.push(...items.map((r) => ({ ...r, creditedUsd: Number(r.creditedUsd), claimedUsd: Number(r.claimedUsd) })));
+    if (!pageInfo.hasNextPage || !pageInfo.endCursor) break;
+    after = pageInfo.endCursor;
+  }
+  return rows;
 }
 
 /**

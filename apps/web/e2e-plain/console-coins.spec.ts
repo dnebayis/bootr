@@ -112,3 +112,36 @@ test('launch factory: roles, the tax policy read-only, Accept ownership, and the
   await expect(gaps).toContainText('AAPLc');
   await expect(gaps).toContainText('3,600 ticks');
 });
+
+test('platform fees from coins without an agent: the escrow’s balances per asset with Withdraw, and the indexer’s totals', async ({ page, context, baseURL }) => {
+  await openConsole(page, context, baseURL);
+  const panel = page.getByTestId('coin-platform-fees');
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('claimFor(recipient, asset)');
+  // Mock mode's platform recipient is also the factory's protocol fee recipient: one entry, both roles.
+  const recipient = panel.getByTestId('coin-share-recipient');
+  await expect(recipient).toHaveCount(1);
+  await expect(recipient).toContainText('platform share, protocol share');
+  await expect(recipient.getByTestId('coin-share-eth')).toContainText('0.315 ETH');
+  await expect(recipient.getByTestId('coin-share-usdc')).toContainText('126.4 USDC');
+  await expect(recipient.getByTestId('coin-share-cbbtc')).toContainText('0.00042 cbBTC');
+  await expect(recipient.getByTestId('coin-share-aaplc')).toContainText('0.75 AAPLc');
+
+  await recipient.getByTestId('coin-share-eth').getByRole('button', { name: 'Withdraw ETH' }).click();
+  await expect(page.getByText('Mock: Withdraw ETH to 0x0000…b007 sent')).toBeVisible();
+  await expect(recipient.getByTestId('coin-share-eth')).toContainText('0 ETH');
+  await expect(recipient.getByTestId('coin-share-eth').getByRole('button', { name: 'Withdraw ETH' })).toBeDisabled();
+  await expect(recipient.getByTestId('coin-share-usdc')).toContainText('126.4 USDC');
+
+  const totals = panel.getByTestId('coin-share-totals');
+  await expect(totals).toContainText('Credited, platform share$');
+  await expect(totals).toContainText('Credited, protocol share$');
+  await expect(totals).toContainText('Coins6');
+});
+
+test('the agent coins’ console panels are where they were, and the new panels sit after the launcher panels', async ({ page, context, baseURL }) => {
+  await openConsole(page, context, baseURL);
+  const order = await page.locator('section h2').allTextContents();
+  expect(order.slice(0, 5)).toEqual(['Launcher defaults', 'Launch fee', 'Coin launcher', 'Launch factory', 'Platform fees from coins without an agent']);
+  expect(order).toContain('Platform fees');
+});
