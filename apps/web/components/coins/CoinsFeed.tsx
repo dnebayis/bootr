@@ -85,7 +85,7 @@ export function CoinsFeed({ filters }: { filters: CoinListFilters }) {
                 Load more
               </Button>
             ) : (
-              <span className="font-mono text-caption text-mute">{coins.length} coins</span>
+              <span className="font-mono text-caption text-mute">{coins.length} {coins.length === 1 ? 'coin' : 'coins'}</span>
             )}
           </div>
         </>
