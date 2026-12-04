@@ -26,12 +26,15 @@ export function useEscrowWithdraw({
   assets,
   enabled = true,
   onDone,
+  label = (a) => `Withdraw ${a.symbol}`,
 }: {
   escrow: Address | undefined;
   recipient: Address | undefined;
   assets: readonly ClaimAsset[];
   enabled?: boolean;
   onDone?: () => void;
+  /** The toast's name of a withdrawal; unique per recipient where several share a page. */
+  label?: (a: Pick<ClaimAsset, 'symbol'>) => string;
 }) {
   const live = !env.useMock && !!escrow && !!recipient && enabled;
   const { address: me } = useConnection();
@@ -54,21 +57,21 @@ export function useEscrowWithdraw({
     return r?.status === 'success' ? (r.result as bigint) : null;
   });
   const rows: Withdrawable[] = withdrawableOf(assets, amounts);
-  const labelOf = (a: Pick<ClaimAsset, 'symbol'>) => `Withdraw ${a.symbol}`;
+  const labelOf = label;
 
   const withdraw = async (a: ClaimAsset): Promise<boolean> => {
-    const label = labelOf(a);
+    const name = labelOf(a);
     if (env.useMock) {
       if (!recipient) return false;
       mockCoins.claim(recipient, a.currency);
-      toast.success(`Mock: ${label} sent`);
+      toast.success(`Mock: ${name} sent`);
       setMockTick((n) => n + 1);
       onDone?.();
       return true;
     }
     if (!escrow || !recipient || !me || !client) return false;
     const r = await run(
-      label,
+      name,
       async () => {
         // Simulated from the connected wallet first: a revert is shown in words and the wallet is never asked.
         await client.simulateContract({ address: escrow, abi: launchFeeEscrowAbi, functionName: 'claimFor', args: [recipient, a.currency], account: me });

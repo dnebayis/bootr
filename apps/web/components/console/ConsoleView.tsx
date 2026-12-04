@@ -11,6 +11,7 @@ import { erc20Abi } from '@/lib/abi/erc20';
 import { contracts, USDC_DECIMALS } from '@/lib/contracts';
 import { appChain, explorer } from '@/lib/chains';
 import { env } from '@/lib/env';
+import { coinLauncher } from '@/lib/coins/feature';
 import { useAgents } from '@/lib/indexer';
 import { useNow } from '@/lib/hooks';
 import { useTxRunner } from '@/lib/tx';
@@ -29,25 +30,11 @@ import { cn } from '@/components/ui/cn';
 import { GasChip, GasForm } from '@/components/token/GasForm';
 import { PlatformFeesPanel } from './PlatformFees';
 import { DatasetPanel } from './DatasetPanel';
+import { OwnerNote, useOwner } from './owner';
+import { CoinLauncherPanel } from './CoinLauncherPanel';
 
 const th = 'px-4 py-2 text-left text-caption font-normal text-mute';
 const td = 'px-4 py-2.5 align-middle';
-
-function useOwner(address: Address | undefined, abi: typeof launcherAbi | typeof guardianAbi) {
-  return useReadContract({ address, abi, functionName: 'owner', chainId: appChain.id, query: { enabled: !!address && !env.useMock } });
-}
-
-function OwnerNote({ owner, label }: { owner: Address | undefined; label: string }) {
-  const { address } = useConnection();
-  if (env.useMock) return <span className="font-mono text-micro text-mute">MOCK</span>;
-  if (!owner) return null;
-  const me = address?.toLowerCase() === owner.toLowerCase();
-  return (
-    <span className={cn('font-mono text-micro', me ? 'text-mute' : 'text-danger')} title={`${label} owner ${owner}`}>
-      {me ? 'OWNER CONNECTED' : `OWNER ${shortAddr(owner, 6, 4)}`}
-    </span>
-  );
-}
 
 // ------------------------------------------------------------------ launcher defaults
 
@@ -555,6 +542,7 @@ export function ConsoleView({ admin, initialConfig }: { admin: string; initialCo
       </div>
       <LauncherDefaultsPanel />
       <LaunchFeePanel />
+      {coinLauncher ? <CoinLauncherPanel launcher={coinLauncher} /> : null}
       <PlatformConfigPanel initial={initialConfig} />
       <AgentsPanel agents={list} loading={agents.isPending} />
       <DormantPanel agents={list} loading={agents.isPending} />

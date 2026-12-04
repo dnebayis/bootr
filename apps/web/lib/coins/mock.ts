@@ -4,10 +4,12 @@
  * coin here. Nothing in this file is read against a chain.
  */
 import { keccak256, toHex, type Address } from 'viem';
-import { LAUNCH_PAIRS } from '@bootr/shared/launch-pairs';
+import { LAUNCH_PAIRS, type LaunchPair } from '@bootr/shared/launch-pairs';
+import { INCO_WRAPPER_FACTORY } from '../abi/incoPrivacy';
 import { poolIdOf } from '../swap/core';
 import { MOCK_COIN_TERMS } from './launch';
-import { coinTradeSplit, type CoinTokenSettings } from './settings';
+import type { CoinFeeBalanceRow, CoinLauncherAdmin, LaunchFactoryAdmin, StartTickGap, StartTickHealth } from './admin';
+import { coinTradeSplit, type CoinDefaults, type CoinTokenSettings } from './settings';
 import type { Coin, CoinDetail, CoinFeeKind, CoinFeeSlot, CoinListFilters, CoinPage, CoinTrade } from './types';
 
 const SUPPLY = 1_000_000_000n * 10n ** 18n;
@@ -352,5 +354,99 @@ export const mockCoins = {
     if (patch.image) d.coin = { ...d.coin, image: patch.image, metadataUpdatedAt: now };
     if (patch.metadata) d.coin = { ...d.coin, metadata: patch.metadata, metadataUpdatedAt: now };
     if (patch.lock) d.coin = { ...d.coin, metadataEditable: false, metadataLocked: true };
+  },
+};
+
+// ------------------------------------------------------------------ the admin console
+
+/** The mock owner of the coin launcher and the launch factory; the factory has a pending owner, so Accept ownership shows. */
+const MOCK_OWNER = '0x00000000000000000000000000000000000000a1' as Address;
+const MOCK_PENDING_OWNER = '0x000000000000000000000000000000000000e2e1' as Address;
+
+type AdminState = { launcher: CoinLauncherAdmin; blocked: Set<string>; factory: LaunchFactoryAdmin };
+let adminState: AdminState | null = null;
+
+function adminStore(): AdminState {
+  if (!adminState) {
+    adminState = {
+      launcher: {
+        owner: MOCK_OWNER,
+        pendingOwner: null,
+        paused: false,
+        defaults: { ...MOCK_COIN_TERMS.defaults },
+        minPlatformBps: 1000,
+        launchFeeWei: MOCK_COIN_TERMS.launchFeeWei,
+        maxLaunchFeeWei: 5n * 10n ** 16n,
+        wrapperFactory: INCO_WRAPPER_FACTORY,
+        factory: MOCK_COIN_TERMS.factory,
+        feeEscrow: '0x000000000000000000000000000000000000e5c0',
+        maxRewardRows: 6,
+        maxLockedShareBps: 5000,
+        maxTaxCeilingBps: 100_000,
+      },
+      blocked: new Set([LAUNCH_PAIRS.find((p) => p.symbol === 'cbDOGE')!.address.toLowerCase()]),
+      factory: { owner: MOCK_OWNER, pendingOwner: MOCK_PENDING_OWNER, priceUpdater: null, launchesEnabled: true, policy: { ...MOCK_COIN_TERMS.policy }, tickSpacing: 200 },
+    };
+  }
+  return adminState;
+}
+
+/**
+ * Mock mode's coin launcher and launch factory for the admin console: the deploy script's defaults, one blocked pair,
+ * a pending owner on the factory, a last run of the start-tick mirror with one pair over the cap, and the indexer's
+ * rows of the platform's and the protocol's shares. The owner's writes change this state, as the chain would.
+ */
+export const mockCoinAdmin = {
+  launcher(): CoinLauncherAdmin {
+    const l = adminStore().launcher;
+    return { ...l, defaults: { ...l.defaults } };
+  },
+  blocked(): LaunchPair[] {
+    const b = adminStore().blocked;
+    return LAUNCH_PAIRS.filter((p) => b.has(p.address.toLowerCase()));
+  },
+  factory(): LaunchFactoryAdmin {
+    return { ...adminStore().factory };
+  },
+  startTicks(nowMs = Date.now()): StartTickHealth {
+    return { at: new Date(nowMs - 12 * 60_000).toISOString(), ran: true, dryRun: false, tracked: 457, equal: 452, planned: 3, updated: 3, capped: 1, misaligned: 0, unlisted: 1, failure: null, sourceQuietDays: 2 };
+  },
+  startTickGaps(): { gaps: StartTickGap[]; compared: number; differing: number; unread: number } {
+    const pair = LAUNCH_PAIRS.find((p) => p.symbol === 'AAPLc') ?? LAUNCH_PAIRS[LAUNCH_PAIRS.length - 1]!;
+    return { gaps: [{ pair, ours: -69_000, source: -65_400, move: 3_600 }], compared: 457, differing: 4, unread: 0 };
+  },
+  /** The indexer's `coinFeeBalance` rows of the two shares, one per seeded coin and share. */
+  feeBalances(): CoinFeeBalanceRow[] {
+    const terms = MOCK_COIN_TERMS;
+    return coins().flatMap((d) => {
+      const c = d.coin;
+      const row = (kind: string, recipient: Address, usdAmount: number, claimedShare: number): CoinFeeBalanceRow => {
+        const credited = rawUnits(c.pairedPriced ? usdAmount / (c.pairedSymbol === 'ETH' ? ETH_USD : 1) : 0.5, c.pairedDecimals);
+        const claimed = (credited * BigInt(Math.round(claimedShare * 100))) / 100n;
+        return { recipient, asset: c.pairedToken, coin: c.id, kind, credited: credited.toString(), claimed: claimed.toString(), outstanding: (credited - claimed).toString(), creditedUsd: usdAmount, claimedUsd: usdAmount * claimedShare };
+      };
+      return [row('platform', terms.defaults.platformRecipient, d.fees.byKind.platform.creditedUsd, 0.4), row('protocol', terms.policy.protocolRecipient, d.fees.byKind.protocol.creditedUsd, 0.25)];
+    });
+  },
+  setPaused(paused: boolean) {
+    adminStore().launcher.paused = paused;
+  },
+  setDefaults(d: CoinDefaults) {
+    adminStore().launcher.defaults = { ...d };
+  },
+  setLaunchFee(wei: bigint) {
+    adminStore().launcher.launchFeeWei = wei;
+  },
+  setWrapperFactory(wrapperFactory: Address | null) {
+    adminStore().launcher.wrapperFactory = wrapperFactory;
+  },
+  setBlocked(quote: Address, blocked: boolean) {
+    const b = adminStore().blocked;
+    if (blocked) b.add(quote.toLowerCase());
+    else b.delete(quote.toLowerCase());
+  },
+  acceptFactoryOwnership() {
+    const f = adminStore().factory;
+    if (f.pendingOwner) adminStore().factory = { ...f, owner: f.pendingOwner, pendingOwner: null };
   },
 };
