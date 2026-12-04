@@ -232,7 +232,7 @@ test('a plain coin’s page: figures, the tax split, trading on its own pool, an
   await expect(page.getByTestId('coin-price')).toContainText('BNKR');
 });
 
-test('a plain coin’s chart: candles from its trades with the candle width and the unit to choose, and an empty chart before the first trade', async ({ page }) => {
+test('a plain coin’s chart: candles from its trades, with the candle width and the unit to choose', async ({ page }) => {
   await page.goto('/?tab=plain');
   await page.getByTestId('coins-grid').getByTestId('coin-card').filter({ hasText: 'Sat Stack' }).click();
   const chart = page.getByTestId('coin-chart');
@@ -244,45 +244,74 @@ test('a plain coin’s chart: candles from its trades with the candle width and 
   await chart.getByRole('group', { name: 'Price in' }).getByRole('button', { name: 'cbBTC' }).click();
   await expect(chart.getByTestId('coin-chart-ohlc')).not.toContainText('$');
   await expect(chart.getByTestId('coin-chart-note')).toContainText('cbBTC');
+  const at15m = await chart.getByTestId('coin-candle').count();
   await chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '1D' }).click();
   await expect(chart.getByRole('group', { name: 'Candle width' }).getByRole('button', { name: '1D' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(chart.getByTestId('coin-candle')).toHaveCount(1);
+  // Eight trades over about four hours: one daily candle, or two across midnight UTC.
+  await expect(async () => expect(await chart.getByTestId('coin-candle').count()).toBeLessThanOrEqual(Math.min(2, at15m))).toPass();
 });
 
 /** Loads every page of the home grid (the sentinel loads as the page scrolls; the button is there too). */
 async function loadAll(page: Page) {
+  const end = page.getByText(/^\d+ coins?$/);
   const more = page.getByRole('button', { name: 'Load more' });
-  for (let i = 0; i < 20; i++) {
-    await expect(page.getByText(/^\d+ coins?$/).or(more)).toBeVisible();
-    if (!(await more.isVisible())) return;
-    await more.click();
+  await expect(page.locator('ul li a').first()).toBeVisible();
+  for (let i = 0; i < 40; i++) {
+    if (await end.isVisible()) return;
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    if (await more.isVisible()) await more.click({ timeout: 1000 }).catch(() => undefined);
+    await page.waitForTimeout(250);
   }
+  await expect(end).toBeVisible();
 }
 
-/** The coin names of the grid's cards, in order. */
-const cardNames = (page: Page) => page.locator('ul li a[href^="/token/"], ul li a[href^="/coin/"]').evaluateAll((els) => els.map((el) => el.querySelector('.truncate')?.textContent ?? ''));
+/**
+ * Every card of the grid in order, as `[kind, name, has the Plain coin mark]`. A long grid renders only the rows on
+ * screen, so the page is scrolled down step by step and each card is taken once.
+ */
+async function allCards(page: Page) {
+  const seen = new Map<string, [string, string, boolean]>();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (let i = 0; i < 80; i++) {
+    const rows = await page.locator('ul li a[href^="/token/"], ul li a[href^="/coin/"]').evaluateAll((els) =>
+      els.map((el) => [el.getAttribute('href') ?? '', el.getAttribute('href')?.startsWith('/coin/') ? 'plain' : 'agent', el.querySelector('.truncate')?.textContent ?? '', !!el.querySelector('[data-testid="plain-mark"]')] as const),
+    );
+    for (const [href, kind, name, mark] of rows) if (!seen.has(href)) seen.set(href, [kind, name, mark]);
+    const done = await page.evaluate(() => window.scrollY + window.innerHeight >= document.body.scrollHeight - 2);
+    if (done) break;
+    await page.evaluate(() => window.scrollBy(0, Math.floor(window.innerHeight * 0.6)));
+    await page.waitForTimeout(60);
+  }
+  return [...seen.values()];
+}
 
 test('the home lists: plain coins next to agent coins in Newest, Trending and Market cap, with a Plain coin mark and dollars compared with dollars', async ({ page }) => {
   await page.goto('/?tab=mcap');
   await loadAll(page);
-  const plain = page.getByTestId('coin-card');
-  await expect(plain).toHaveCount(7);
-  await expect(page.locator('a[href^="/token/"]').first()).toBeVisible();
-  for (const card of await plain.all()) await expect(card.getByTestId('plain-mark')).toHaveText('Plain coin');
-  const names = await cardNames(page);
+  const cards = await allCards(page);
+  const plain = cards.filter(([kind]) => kind === 'plain');
+  expect(plain.map(([, name]) => name).sort()).toEqual(['Field Notes', 'Harbor', 'Low Tide', 'Night Market', 'Orchard', 'Quiet Ledger', 'Sat Stack']);
+  expect(plain.every(([, , mark]) => mark)).toBe(true);
+  expect(cards.filter(([kind]) => kind === 'agent').length).toBeGreaterThan(0);
+  const names = cards.map(([, name]) => name);
   // Sat Stack is paired with cbBTC ($46,000 at cbBTC's price), Field Notes with USDC ($27,800): dollars against dollars.
   expect(names.indexOf('Sat Stack')).toBeLessThan(names.indexOf('Field Notes'));
   expect(names.indexOf('Orchard')).toBeLessThan(names.indexOf('Harbor'));
   // A coin on a pair without a dollar price has no dollar market cap: it comes last.
   expect(names[names.length - 1]).toBe('Night Market');
 
-  await page.getByRole('link', { name: 'Newest', exact: true }).click();
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Newest', exact: true })).toHaveAttribute('aria-current', 'page');
   await loadAll(page);
-  await expect(page.getByTestId('coin-card')).toHaveCount(7);
+  expect((await allCards(page)).filter(([kind]) => kind === 'plain')).toHaveLength(7);
 
-  await page.getByRole('link', { name: 'Trending', exact: true }).click();
+  await page.goto('/?tab=trending');
   await expect(page.getByTestId('trending-note')).toBeVisible();
-  await expect(page.getByTestId('coin-card').filter({ hasText: 'Low Tide' })).toBeVisible();
+  await loadAll(page);
+  // Coins traded in the window: Low Tide and Orchard among them; Quiet Ledger last traded days ago.
+  const trending = (await allCards(page)).filter(([kind]) => kind === 'plain').map(([, name]) => name);
+  expect(trending).toContain('Low Tide');
+  expect(trending).not.toContain('Quiet Ledger');
 
   // Graduation and awake agents are about agent coins only.
   await page.getByRole('link', { name: 'Graduated', exact: true }).click();

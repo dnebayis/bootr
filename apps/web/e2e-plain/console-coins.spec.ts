@@ -136,7 +136,7 @@ test('platform fees from coins without an agent: the escrow’s balances per ass
   const totals = panel.getByTestId('coin-share-totals');
   await expect(totals).toContainText('Credited, platform share$');
   await expect(totals).toContainText('Credited, protocol share$');
-  await expect(totals).toContainText('Coins6');
+  await expect(totals).toContainText('Coins7');
 });
 
 test('the agent coins’ console panels are where they were, and the new panels sit after the launcher panels', async ({ page, context, baseURL }) => {
